@@ -1,0 +1,578 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 56;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		AD3383632EF90E2200B5A7F0 /* HiBarApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = AD3383622EF90E2200B5A7F0 /* HiBarApp.swift */; };
+		AD3383652EF90E2200B5A7F0 /* ContentView.swift in Sources */ = {isa = PBXBuildFile; fileRef = AD3383642EF90E2200B5A7F0 /* ContentView.swift */; };
+		AD3383672EF90E2400B5A7F0 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = AD3383662EF90E2400B5A7F0 /* Assets.xcassets */; };
+		AD33836A2EF90E2400B5A7F0 /* Preview Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = AD3383692EF90E2400B5A7F0 /* Preview Assets.xcassets */; };
+		AD3383752EF90E2400B5A7F0 /* HiBarTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = AD3383742EF90E2400B5A7F0 /* HiBarTests.swift */; };
+		AD33837F2EF90E2400B5A7F0 /* HiBarUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = AD33837E2EF90E2400B5A7F0 /* HiBarUITests.swift */; };
+		AD3383812EF90E2400B5A7F0 /* HiBarUITestsLaunchTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = AD3383802EF90E2400B5A7F0 /* HiBarUITestsLaunchTests.swift */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXContainerItemProxy section */
+		AD3383712EF90E2400B5A7F0 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = AD3383572EF90E2200B5A7F0 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = AD33835E2EF90E2200B5A7F0;
+			remoteInfo = HiBar;
+		};
+		AD33837B2EF90E2400B5A7F0 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = AD3383572EF90E2200B5A7F0 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = AD33835E2EF90E2200B5A7F0;
+			remoteInfo = HiBar;
+		};
+/* End PBXContainerItemProxy section */
+
+/* Begin PBXFileReference section */
+		AD33835F2EF90E2200B5A7F0 /* HiBar.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = HiBar.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		AD3383622EF90E2200B5A7F0 /* HiBarApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HiBarApp.swift; sourceTree = "<group>"; };
+		AD3383642EF90E2200B5A7F0 /* ContentView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ContentView.swift; sourceTree = "<group>"; };
+		AD3383662EF90E2400B5A7F0 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+		AD3383692EF90E2400B5A7F0 /* Preview Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = "Preview Assets.xcassets"; sourceTree = "<group>"; };
+		AD33836B2EF90E2400B5A7F0 /* HiBar.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = HiBar.entitlements; sourceTree = "<group>"; };
+		AD3383702EF90E2400B5A7F0 /* HiBarTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = HiBarTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		AD3383742EF90E2400B5A7F0 /* HiBarTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HiBarTests.swift; sourceTree = "<group>"; };
+		AD33837A2EF90E2400B5A7F0 /* HiBarUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = HiBarUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		AD33837E2EF90E2400B5A7F0 /* HiBarUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HiBarUITests.swift; sourceTree = "<group>"; };
+		AD3383802EF90E2400B5A7F0 /* HiBarUITestsLaunchTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HiBarUITestsLaunchTests.swift; sourceTree = "<group>"; };
+/* End PBXFileReference section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		AD33835C2EF90E2200B5A7F0 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		AD33836D2EF90E2400B5A7F0 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		AD3383772EF90E2400B5A7F0 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXFrameworksBuildPhase section */
+
+/* Begin PBXGroup section */
+		AD3383562EF90E2200B5A7F0 = {
+			isa = PBXGroup;
+			children = (
+				AD3383612EF90E2200B5A7F0 /* HiBar */,
+				AD3383732EF90E2400B5A7F0 /* HiBarTests */,
+				AD33837D2EF90E2400B5A7F0 /* HiBarUITests */,
+				AD3383602EF90E2200B5A7F0 /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+		AD3383602EF90E2200B5A7F0 /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				AD33835F2EF90E2200B5A7F0 /* HiBar.app */,
+				AD3383702EF90E2400B5A7F0 /* HiBarTests.xctest */,
+				AD33837A2EF90E2400B5A7F0 /* HiBarUITests.xctest */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+		AD3383612EF90E2200B5A7F0 /* HiBar */ = {
+			isa = PBXGroup;
+			children = (
+				AD3383622EF90E2200B5A7F0 /* HiBarApp.swift */,
+				AD3383642EF90E2200B5A7F0 /* ContentView.swift */,
+				AD3383662EF90E2400B5A7F0 /* Assets.xcassets */,
+				AD33836B2EF90E2400B5A7F0 /* HiBar.entitlements */,
+				AD3383682EF90E2400B5A7F0 /* Preview Content */,
+			);
+			path = HiBar;
+			sourceTree = "<group>";
+		};
+		AD3383682EF90E2400B5A7F0 /* Preview Content */ = {
+			isa = PBXGroup;
+			children = (
+				AD3383692EF90E2400B5A7F0 /* Preview Assets.xcassets */,
+			);
+			path = "Preview Content";
+			sourceTree = "<group>";
+		};
+		AD3383732EF90E2400B5A7F0 /* HiBarTests */ = {
+			isa = PBXGroup;
+			children = (
+				AD3383742EF90E2400B5A7F0 /* HiBarTests.swift */,
+			);
+			path = HiBarTests;
+			sourceTree = "<group>";
+		};
+		AD33837D2EF90E2400B5A7F0 /* HiBarUITests */ = {
+			isa = PBXGroup;
+			children = (
+				AD33837E2EF90E2400B5A7F0 /* HiBarUITests.swift */,
+				AD3383802EF90E2400B5A7F0 /* HiBarUITestsLaunchTests.swift */,
+			);
+			path = HiBarUITests;
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		AD33835E2EF90E2200B5A7F0 /* HiBar */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = AD3383842EF90E2400B5A7F0 /* Build configuration list for PBXNativeTarget "HiBar" */;
+			buildPhases = (
+				AD33835B2EF90E2200B5A7F0 /* Sources */,
+				AD33835C2EF90E2200B5A7F0 /* Frameworks */,
+				AD33835D2EF90E2200B5A7F0 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = HiBar;
+			productName = HiBar;
+			productReference = AD33835F2EF90E2200B5A7F0 /* HiBar.app */;
+			productType = "com.apple.product-type.application";
+		};
+		AD33836F2EF90E2400B5A7F0 /* HiBarTests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = AD3383872EF90E2400B5A7F0 /* Build configuration list for PBXNativeTarget "HiBarTests" */;
+			buildPhases = (
+				AD33836C2EF90E2400B5A7F0 /* Sources */,
+				AD33836D2EF90E2400B5A7F0 /* Frameworks */,
+				AD33836E2EF90E2400B5A7F0 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				AD3383722EF90E2400B5A7F0 /* PBXTargetDependency */,
+			);
+			name = HiBarTests;
+			productName = HiBarTests;
+			productReference = AD3383702EF90E2400B5A7F0 /* HiBarTests.xctest */;
+			productType = "com.apple.product-type.bundle.unit-test";
+		};
+		AD3383792EF90E2400B5A7F0 /* HiBarUITests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = AD33838A2EF90E2400B5A7F0 /* Build configuration list for PBXNativeTarget "HiBarUITests" */;
+			buildPhases = (
+				AD3383762EF90E2400B5A7F0 /* Sources */,
+				AD3383772EF90E2400B5A7F0 /* Frameworks */,
+				AD3383782EF90E2400B5A7F0 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				AD33837C2EF90E2400B5A7F0 /* PBXTargetDependency */,
+			);
+			name = HiBarUITests;
+			productName = HiBarUITests;
+			productReference = AD33837A2EF90E2400B5A7F0 /* HiBarUITests.xctest */;
+			productType = "com.apple.product-type.bundle.ui-testing";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		AD3383572EF90E2200B5A7F0 /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = 1;
+				LastSwiftUpdateCheck = 1530;
+				LastUpgradeCheck = 1530;
+				TargetAttributes = {
+					AD33835E2EF90E2200B5A7F0 = {
+						CreatedOnToolsVersion = 15.3;
+					};
+					AD33836F2EF90E2400B5A7F0 = {
+						CreatedOnToolsVersion = 15.3;
+						TestTargetID = AD33835E2EF90E2200B5A7F0;
+					};
+					AD3383792EF90E2400B5A7F0 = {
+						CreatedOnToolsVersion = 15.3;
+						TestTargetID = AD33835E2EF90E2200B5A7F0;
+					};
+				};
+			};
+			buildConfigurationList = AD33835A2EF90E2200B5A7F0 /* Build configuration list for PBXProject "HiBar" */;
+			compatibilityVersion = "Xcode 14.0";
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				en,
+				Base,
+			);
+			mainGroup = AD3383562EF90E2200B5A7F0;
+			productRefGroup = AD3383602EF90E2200B5A7F0 /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				AD33835E2EF90E2200B5A7F0 /* HiBar */,
+				AD33836F2EF90E2400B5A7F0 /* HiBarTests */,
+				AD3383792EF90E2400B5A7F0 /* HiBarUITests */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		AD33835D2EF90E2200B5A7F0 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				AD33836A2EF90E2400B5A7F0 /* Preview Assets.xcassets in Resources */,
+				AD3383672EF90E2400B5A7F0 /* Assets.xcassets in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		AD33836E2EF90E2400B5A7F0 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		AD3383782EF90E2400B5A7F0 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		AD33835B2EF90E2200B5A7F0 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				AD3383652EF90E2200B5A7F0 /* ContentView.swift in Sources */,
+				AD3383632EF90E2200B5A7F0 /* HiBarApp.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		AD33836C2EF90E2400B5A7F0 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				AD3383752EF90E2400B5A7F0 /* HiBarTests.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		AD3383762EF90E2400B5A7F0 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				AD33837F2EF90E2400B5A7F0 /* HiBarUITests.swift in Sources */,
+				AD3383812EF90E2400B5A7F0 /* HiBarUITestsLaunchTests.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		AD3383722EF90E2400B5A7F0 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = AD33835E2EF90E2200B5A7F0 /* HiBar */;
+			targetProxy = AD3383712EF90E2400B5A7F0 /* PBXContainerItemProxy */;
+		};
+		AD33837C2EF90E2400B5A7F0 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = AD33835E2EF90E2200B5A7F0 /* HiBar */;
+			targetProxy = AD33837B2EF90E2400B5A7F0 /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
+
+/* Begin XCBuildConfiguration section */
+		AD3383822EF90E2400B5A7F0 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				ASSETCATALOG_COMPILER_GENERATE_SWIFT_ASSET_SYMBOL_EXTENSIONS = YES;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++20";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_TESTABILITY = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu17;
+				GCC_DYNAMIC_NO_PIC = NO;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_OPTIMIZATION_LEVEL = 0;
+				GCC_PREPROCESSOR_DEFINITIONS = (
+					"DEBUG=1",
+					"$(inherited)",
+				);
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				LOCALIZATION_PREFERS_STRING_CATALOGS = YES;
+				MACOSX_DEPLOYMENT_TARGET = 14.2;
+				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
+				MTL_FAST_MATH = YES;
+				ONLY_ACTIVE_ARCH = YES;
+				SDKROOT = macosx;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "DEBUG $(inherited)";
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+			};
+			name = Debug;
+		};
+		AD3383832EF90E2400B5A7F0 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				ASSETCATALOG_COMPILER_GENERATE_SWIFT_ASSET_SYMBOL_EXTENSIONS = YES;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++20";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				ENABLE_NS_ASSERTIONS = NO;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu17;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				LOCALIZATION_PREFERS_STRING_CATALOGS = YES;
+				MACOSX_DEPLOYMENT_TARGET = 14.2;
+				MTL_ENABLE_DEBUG_INFO = NO;
+				MTL_FAST_MATH = YES;
+				SDKROOT = macosx;
+				SWIFT_COMPILATION_MODE = wholemodule;
+			};
+			name = Release;
+		};
+		AD3383852EF90E2400B5A7F0 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_ENTITLEMENTS = HiBar/HiBar.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				COMBINE_HIDPI_IMAGES = YES;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_ASSET_PATHS = "\"HiBar/Preview Content\"";
+				ENABLE_PREVIEWS = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_KEY_NSHumanReadableCopyright = "";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+				);
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.1more.HiBar;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_VERSION = 5.0;
+			};
+			name = Debug;
+		};
+		AD3383862EF90E2400B5A7F0 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_ENTITLEMENTS = HiBar/HiBar.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				COMBINE_HIDPI_IMAGES = YES;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_ASSET_PATHS = "\"HiBar/Preview Content\"";
+				ENABLE_PREVIEWS = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_KEY_NSHumanReadableCopyright = "";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+				);
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.1more.HiBar;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_VERSION = 5.0;
+			};
+			name = Release;
+		};
+		AD3383882EF90E2400B5A7F0 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_EMBED_SWIFT_STANDARD_LIBRARIES = YES;
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				GENERATE_INFOPLIST_FILE = YES;
+				MACOSX_DEPLOYMENT_TARGET = 14.2;
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.1more.HiBarTests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_EMIT_LOC_STRINGS = NO;
+				SWIFT_VERSION = 5.0;
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/HiBar.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/HiBar";
+			};
+			name = Debug;
+		};
+		AD3383892EF90E2400B5A7F0 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_EMBED_SWIFT_STANDARD_LIBRARIES = YES;
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				GENERATE_INFOPLIST_FILE = YES;
+				MACOSX_DEPLOYMENT_TARGET = 14.2;
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.1more.HiBarTests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_EMIT_LOC_STRINGS = NO;
+				SWIFT_VERSION = 5.0;
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/HiBar.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/HiBar";
+			};
+			name = Release;
+		};
+		AD33838B2EF90E2400B5A7F0 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_EMBED_SWIFT_STANDARD_LIBRARIES = YES;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				GENERATE_INFOPLIST_FILE = YES;
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.1more.HiBarUITests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_EMIT_LOC_STRINGS = NO;
+				SWIFT_VERSION = 5.0;
+				TEST_TARGET_NAME = HiBar;
+			};
+			name = Debug;
+		};
+		AD33838C2EF90E2400B5A7F0 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_EMBED_SWIFT_STANDARD_LIBRARIES = YES;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				GENERATE_INFOPLIST_FILE = YES;
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.1more.HiBarUITests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_EMIT_LOC_STRINGS = NO;
+				SWIFT_VERSION = 5.0;
+				TEST_TARGET_NAME = HiBar;
+			};
+			name = Release;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		AD33835A2EF90E2200B5A7F0 /* Build configuration list for PBXProject "HiBar" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				AD3383822EF90E2400B5A7F0 /* Debug */,
+				AD3383832EF90E2400B5A7F0 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		AD3383842EF90E2400B5A7F0 /* Build configuration list for PBXNativeTarget "HiBar" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				AD3383852EF90E2400B5A7F0 /* Debug */,
+				AD3383862EF90E2400B5A7F0 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		AD3383872EF90E2400B5A7F0 /* Build configuration list for PBXNativeTarget "HiBarTests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				AD3383882EF90E2400B5A7F0 /* Debug */,
+				AD3383892EF90E2400B5A7F0 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		AD33838A2EF90E2400B5A7F0 /* Build configuration list for PBXNativeTarget "HiBarUITests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				AD33838B2EF90E2400B5A7F0 /* Debug */,
+				AD33838C2EF90E2400B5A7F0 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+/* End XCConfigurationList section */
+	};
+	rootObject = AD3383572EF90E2200B5A7F0 /* Project object */;
+}
