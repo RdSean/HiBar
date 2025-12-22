@@ -1,0 +1,185 @@
+import Cocoa
+import SwiftUI
+
+class AppDelegate: NSObject, NSApplicationDelegate {
+    var statusItem: NSStatusItem!
+    var appState = AppState()
+    var popover: NSPopover!
+    var detailPanel: NSPanel!
+    var contextMenu: NSMenu!
+    
+    func applicationDidFinishLaunching(_ notification: Notification) {
+        // 1. Create Status Item
+        statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
+        
+        // 2. Setup Context Menu
+        setupContextMenu()
+
+        // 3. Setup Popover (Input)
+        popover = NSPopover()
+        popover.contentSize = NSSize(width: 320, height: 200)
+        popover.behavior = .transient
+        popover.contentViewController = NSHostingController(rootView: InputView(appState: appState, onClose: { [weak self] in
+            self?.popover.performClose(nil)
+        }))
+        
+        // 4. Setup Detail Panel (Hover)
+        createDetailPanel()
+        
+        // 5. Setup Menu Bar View
+        if let button = statusItem.button {
+            // Remove default styling/image/title so our SwiftUI view controls it completely
+            button.image = nil
+            button.title = ""
+            
+            let menuBarView = MenuBarView(
+                appState: appState,
+                onHoverChange: { [weak self] isHovering in
+                    self?.handleHover(isHovering)
+                },
+                onClick: { [weak self] in
+                    self?.togglePopover()
+                },
+                onSecondaryClick: { [weak self] in
+                     self?.showContextMenu()
+                }
+            )
+            
+            let hostingView = MenuBarHostingView(rootView: menuBarView)
+            hostingView.onRightClick = { [weak self] in
+                self?.showContextMenu()
+            }
+            hostingView.translatesAutoresizingMaskIntoConstraints = false
+            
+            // Important: Allow the hosting view to pass clicks through if needed, 
+            // but here we are handling clicks in SwiftUI, so we keep interaction enabled.
+            
+            button.addSubview(hostingView)
+            
+            // Constraints to fill the button. 
+            // This ensures the button grows/shrinks with the SwiftUI content.
+            NSLayoutConstraint.activate([
+                hostingView.topAnchor.constraint(equalTo: button.topAnchor),
+                hostingView.bottomAnchor.constraint(equalTo: button.bottomAnchor),
+                hostingView.leadingAnchor.constraint(equalTo: button.leadingAnchor),
+                hostingView.trailingAnchor.constraint(equalTo: button.trailingAnchor)
+            ])
+        }
+    }
+    
+    func setupContextMenu() {
+        contextMenu = NSMenu()
+        
+        // Settings
+        let settingsItem = NSMenuItem(title: NSLocalizedString("Settings", comment: "Settings"), action: #selector(openSettings), keyEquivalent: ",")
+        contextMenu.addItem(settingsItem)
+        
+        contextMenu.addItem(NSMenuItem.separator())
+        
+        // Quit
+        let quitItem = NSMenuItem(title: NSLocalizedString("Quit", comment: "Quit"), action: #selector(quitApp), keyEquivalent: "q")
+        contextMenu.addItem(quitItem)
+    }
+
+    @objc func openSettings() {
+        // Re-use the popover as the "Settings" interface since we added the toggle there
+        // Or we could create a separate window. For now, let's open the popover.
+        togglePopover()
+    }
+
+    @objc func quitApp() {
+        NSApp.terminate(nil)
+    }
+
+    func showContextMenu() {
+        statusItem.menu = contextMenu
+        statusItem.button?.performClick(nil)
+        statusItem.menu = nil // Reset so normal clicks work again
+    }
+    
+    func createDetailPanel() {
+        // Create a borderless, floating panel
+        detailPanel = NSPanel(
+            contentRect: NSRect(x: 0, y: 0, width: 250, height: 100),
+            styleMask: [.nonactivatingPanel, .fullSizeContentView], 
+            backing: .buffered,
+            defer: false
+        )
+        detailPanel.isFloatingPanel = true
+        detailPanel.level = .floating // Show above most things
+        detailPanel.collectionBehavior = [.canJoinAllSpaces, .transient]
+        detailPanel.backgroundColor = .clear
+        detailPanel.hasShadow = true
+        
+        // Background blur effect
+        let contentView = DetailView(appState: appState)
+            .background(VisualEffectView(material: .hudWindow, blendingMode: .behindWindow))
+            .cornerRadius(8)
+            
+        detailPanel.contentView = NSHostingView(rootView: contentView)
+    }
+    
+    func togglePopover() {
+        if let button = statusItem.button {
+            if popover.isShown {
+                popover.performClose(nil)
+            } else {
+                // Hide detail panel if showing
+                detailPanel.orderOut(nil)
+                
+                popover.show(relativeTo: button.bounds, of: button, preferredEdge: .minY)
+                // Activate app to ensure text field focus
+                NSApp.activate(ignoringOtherApps: true)
+            }
+        }
+    }
+    
+    func handleHover(_ isHovering: Bool) {
+        // Do not show detail if popover (editor) is open
+        if popover.isShown { return }
+        
+        if isHovering {
+            if let button = statusItem.button, let window = button.window {
+                let buttonRect = window.convertToScreen(button.frame)
+                let panelSize = detailPanel.contentView?.fittingSize ?? CGSize(width: 250, height: 100)
+                detailPanel.setContentSize(panelSize)
+                
+                // Calculate position: Centered below the menu item
+                let x = buttonRect.origin.x + (buttonRect.width - panelSize.width) / 2
+                let y = buttonRect.origin.y - panelSize.height - 5
+                
+                detailPanel.setFrameOrigin(NSPoint(x: x, y: y))
+                detailPanel.orderFront(nil)
+            }
+        } else {
+            detailPanel.orderOut(nil)
+        }
+    }
+}
+
+// Reusable VisualEffectView
+struct VisualEffectView: NSViewRepresentable {
+    let material: NSVisualEffectView.Material
+    let blendingMode: NSVisualEffectView.BlendingMode
+
+    func makeNSView(context: Context) -> NSVisualEffectView {
+        let visualEffectView = NSVisualEffectView()
+        visualEffectView.material = material
+        visualEffectView.blendingMode = blendingMode
+        visualEffectView.state = .active
+        return visualEffectView
+    }
+
+    func updateNSView(_ nsView: NSVisualEffectView, context: Context) {
+        nsView.material = material
+        nsView.blendingMode = blendingMode
+    }
+}
+
+class MenuBarHostingView<Content: View>: NSHostingView<Content> {
+    var onRightClick: (() -> Void)?
+
+    override func rightMouseDown(with event: NSEvent) {
+        onRightClick?()
+    }
+}

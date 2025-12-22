@@ -8,12 +8,18 @@
 
 /* Begin PBXBuildFile section */
 		AD3383632EF90E2200B5A7F0 /* HiBarApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = AD3383622EF90E2200B5A7F0 /* HiBarApp.swift */; };
-		AD3383652EF90E2200B5A7F0 /* ContentView.swift in Sources */ = {isa = PBXBuildFile; fileRef = AD3383642EF90E2200B5A7F0 /* ContentView.swift */; };
 		AD3383672EF90E2400B5A7F0 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = AD3383662EF90E2400B5A7F0 /* Assets.xcassets */; };
 		AD33836A2EF90E2400B5A7F0 /* Preview Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = AD3383692EF90E2400B5A7F0 /* Preview Assets.xcassets */; };
 		AD3383752EF90E2400B5A7F0 /* HiBarTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = AD3383742EF90E2400B5A7F0 /* HiBarTests.swift */; };
 		AD33837F2EF90E2400B5A7F0 /* HiBarUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = AD33837E2EF90E2400B5A7F0 /* HiBarUITests.swift */; };
 		AD3383812EF90E2400B5A7F0 /* HiBarUITestsLaunchTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = AD3383802EF90E2400B5A7F0 /* HiBarUITestsLaunchTests.swift */; };
+		AD3383912EF9147700B5A7F0 /* DetailView.swift in Sources */ = {isa = PBXBuildFile; fileRef = AD33838D2EF9147700B5A7F0 /* DetailView.swift */; };
+		AD3383922EF9147700B5A7F0 /* InputView.swift in Sources */ = {isa = PBXBuildFile; fileRef = AD33838E2EF9147700B5A7F0 /* InputView.swift */; };
+		AD3383932EF9147700B5A7F0 /* MenuBarView.swift in Sources */ = {isa = PBXBuildFile; fileRef = AD33838F2EF9147700B5A7F0 /* MenuBarView.swift */; };
+		AD3383972EF914FE00B5A7F0 /* AppDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = AD3383942EF914FD00B5A7F0 /* AppDelegate.swift */; };
+		AD3383982EF914FE00B5A7F0 /* AppState.swift in Sources */ = {isa = PBXBuildFile; fileRef = AD3383952EF914FD00B5A7F0 /* AppState.swift */; };
+		AD3383992EF914FE00B5A7F0 /* Info.plist in Resources */ = {isa = PBXBuildFile; fileRef = AD3383962EF914FE00B5A7F0 /* Info.plist */; };
+		AD33839B2EF914FE00B5A7F0 /* Localizable.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = AD33839A2EF914FE00B5A7F0 /* Localizable.xcstrings */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -36,7 +42,6 @@
 /* Begin PBXFileReference section */
 		AD33835F2EF90E2200B5A7F0 /* HiBar.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = HiBar.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		AD3383622EF90E2200B5A7F0 /* HiBarApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HiBarApp.swift; sourceTree = "<group>"; };
-		AD3383642EF90E2200B5A7F0 /* ContentView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ContentView.swift; sourceTree = "<group>"; };
 		AD3383662EF90E2400B5A7F0 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		AD3383692EF90E2400B5A7F0 /* Preview Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = "Preview Assets.xcassets"; sourceTree = "<group>"; };
 		AD33836B2EF90E2400B5A7F0 /* HiBar.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = HiBar.entitlements; sourceTree = "<group>"; };
@@ -45,6 +50,13 @@
 		AD33837A2EF90E2400B5A7F0 /* HiBarUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = HiBarUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		AD33837E2EF90E2400B5A7F0 /* HiBarUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HiBarUITests.swift; sourceTree = "<group>"; };
 		AD3383802EF90E2400B5A7F0 /* HiBarUITestsLaunchTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HiBarUITestsLaunchTests.swift; sourceTree = "<group>"; };
+		AD33838D2EF9147700B5A7F0 /* DetailView.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = DetailView.swift; sourceTree = "<group>"; };
+		AD33838E2EF9147700B5A7F0 /* InputView.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = InputView.swift; sourceTree = "<group>"; };
+		AD33838F2EF9147700B5A7F0 /* MenuBarView.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = MenuBarView.swift; sourceTree = "<group>"; };
+		AD3383942EF914FD00B5A7F0 /* AppDelegate.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = AppDelegate.swift; sourceTree = "<group>"; };
+		AD3383952EF914FD00B5A7F0 /* AppState.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = AppState.swift; sourceTree = "<group>"; };
+		AD3383962EF914FE00B5A7F0 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
+		AD33839A2EF914FE00B5A7F0 /* Localizable.xcstrings */ = {isa = PBXFileReference; lastKnownFileType = text.json.xcstrings; path = Localizable.xcstrings; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -96,9 +108,13 @@
 			isa = PBXGroup;
 			children = (
 				AD3383622EF90E2200B5A7F0 /* HiBarApp.swift */,
-				AD3383642EF90E2200B5A7F0 /* ContentView.swift */,
 				AD3383662EF90E2400B5A7F0 /* Assets.xcassets */,
 				AD33836B2EF90E2400B5A7F0 /* HiBar.entitlements */,
+				AD3383942EF914FD00B5A7F0 /* AppDelegate.swift */,
+				AD3383952EF914FD00B5A7F0 /* AppState.swift */,
+				AD3383962EF914FE00B5A7F0 /* Info.plist */,
+				AD33839A2EF914FE00B5A7F0 /* Localizable.xcstrings */,
+				AD3383902EF9147700B5A7F0 /* Views */,
 				AD3383682EF90E2400B5A7F0 /* Preview Content */,
 			);
 			path = HiBar;
@@ -127,6 +143,16 @@
 				AD3383802EF90E2400B5A7F0 /* HiBarUITestsLaunchTests.swift */,
 			);
 			path = HiBarUITests;
+			sourceTree = "<group>";
+		};
+		AD3383902EF9147700B5A7F0 /* Views */ = {
+			isa = PBXGroup;
+			children = (
+				AD33838D2EF9147700B5A7F0 /* DetailView.swift */,
+				AD33838E2EF9147700B5A7F0 /* InputView.swift */,
+				AD33838F2EF9147700B5A7F0 /* MenuBarView.swift */,
+			);
+			path = Views;
 			sourceTree = "<group>";
 		};
 /* End PBXGroup section */
@@ -215,6 +241,7 @@
 			knownRegions = (
 				en,
 				Base,
+				"zh-Hans",
 			);
 			mainGroup = AD3383562EF90E2200B5A7F0;
 			productRefGroup = AD3383602EF90E2200B5A7F0 /* Products */;
@@ -235,6 +262,8 @@
 			files = (
 				AD33836A2EF90E2400B5A7F0 /* Preview Assets.xcassets in Resources */,
 				AD3383672EF90E2400B5A7F0 /* Assets.xcassets in Resources */,
+				AD3383992EF914FE00B5A7F0 /* Info.plist in Resources */,
+				AD33839B2EF914FE00B5A7F0 /* Localizable.xcstrings in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -259,8 +288,12 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
-				AD3383652EF90E2200B5A7F0 /* ContentView.swift in Sources */,
+				AD3383922EF9147700B5A7F0 /* InputView.swift in Sources */,
+				AD3383932EF9147700B5A7F0 /* MenuBarView.swift in Sources */,
 				AD3383632EF90E2200B5A7F0 /* HiBarApp.swift in Sources */,
+				AD3383982EF914FE00B5A7F0 /* AppState.swift in Sources */,
+				AD3383972EF914FE00B5A7F0 /* AppDelegate.swift in Sources */,
+				AD3383912EF9147700B5A7F0 /* DetailView.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -426,7 +459,10 @@
 				CURRENT_PROJECT_VERSION = 1;
 				DEVELOPMENT_ASSET_PATHS = "\"HiBar/Preview Content\"";
 				ENABLE_PREVIEWS = YES;
-				GENERATE_INFOPLIST_FILE = YES;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = HiBar/Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = HiBar;
+				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.productivity";
 				INFOPLIST_KEY_NSHumanReadableCopyright = "";
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
@@ -449,9 +485,11 @@
 				CODE_SIGN_STYLE = Automatic;
 				COMBINE_HIDPI_IMAGES = YES;
 				CURRENT_PROJECT_VERSION = 1;
-				DEVELOPMENT_ASSET_PATHS = "\"HiBar/Preview Content\"";
 				ENABLE_PREVIEWS = YES;
-				GENERATE_INFOPLIST_FILE = YES;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = HiBar/Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = HiBar;
+				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.productivity";
 				INFOPLIST_KEY_NSHumanReadableCopyright = "";
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
