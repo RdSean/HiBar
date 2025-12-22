@@ -20,6 +20,9 @@
 		AD3383982EF914FE00B5A7F0 /* AppState.swift in Sources */ = {isa = PBXBuildFile; fileRef = AD3383952EF914FD00B5A7F0 /* AppState.swift */; };
 		AD3383992EF914FE00B5A7F0 /* Info.plist in Resources */ = {isa = PBXBuildFile; fileRef = AD3383962EF914FE00B5A7F0 /* Info.plist */; };
 		AD33839B2EF914FE00B5A7F0 /* Localizable.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = AD33839A2EF914FE00B5A7F0 /* Localizable.xcstrings */; };
+		AD33839B2EF92E4700B5A7F0 /* UsageStatsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = AD33839A2EF92E4700B5A7F0 /* UsageStatsView.swift */; };
+		AD3383AD2EF9331D00B5A7F0 /* ContributionGraphView.swift in Sources */ = {isa = PBXBuildFile; fileRef = AD3383AC2EF9331D00B5A7F0 /* ContributionGraphView.swift */; };
+		AD3383B02EF9345B00B5A7F0 /* AppUsageTracker.swift in Sources */ = {isa = PBXBuildFile; fileRef = AD3383AE2EF9345B00B5A7F0 /* AppUsageTracker.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -57,6 +60,9 @@
 		AD3383952EF914FD00B5A7F0 /* AppState.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = AppState.swift; sourceTree = "<group>"; };
 		AD3383962EF914FE00B5A7F0 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
 		AD33839A2EF914FE00B5A7F0 /* Localizable.xcstrings */ = {isa = PBXFileReference; lastKnownFileType = text.json.xcstrings; path = Localizable.xcstrings; sourceTree = "<group>"; };
+		AD33839A2EF92E4700B5A7F0 /* UsageStatsView.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = UsageStatsView.swift; sourceTree = "<group>"; };
+		AD3383AC2EF9331D00B5A7F0 /* ContributionGraphView.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = ContributionGraphView.swift; sourceTree = "<group>"; };
+		AD3383AE2EF9345B00B5A7F0 /* AppUsageTracker.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = AppUsageTracker.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -110,6 +116,7 @@
 				AD3383622EF90E2200B5A7F0 /* HiBarApp.swift */,
 				AD3383662EF90E2400B5A7F0 /* Assets.xcassets */,
 				AD33836B2EF90E2400B5A7F0 /* HiBar.entitlements */,
+				AD3383AF2EF9345B00B5A7F0 /* Models */,
 				AD3383942EF914FD00B5A7F0 /* AppDelegate.swift */,
 				AD3383952EF914FD00B5A7F0 /* AppState.swift */,
 				AD3383962EF914FE00B5A7F0 /* Info.plist */,
@@ -148,11 +155,21 @@
 		AD3383902EF9147700B5A7F0 /* Views */ = {
 			isa = PBXGroup;
 			children = (
+				AD3383AC2EF9331D00B5A7F0 /* ContributionGraphView.swift */,
 				AD33838D2EF9147700B5A7F0 /* DetailView.swift */,
 				AD33838E2EF9147700B5A7F0 /* InputView.swift */,
 				AD33838F2EF9147700B5A7F0 /* MenuBarView.swift */,
+				AD33839A2EF92E4700B5A7F0 /* UsageStatsView.swift */,
 			);
 			path = Views;
+			sourceTree = "<group>";
+		};
+		AD3383AF2EF9345B00B5A7F0 /* Models */ = {
+			isa = PBXGroup;
+			children = (
+				AD3383AE2EF9345B00B5A7F0 /* AppUsageTracker.swift */,
+			);
+			path = Models;
 			sourceTree = "<group>";
 		};
 /* End PBXGroup section */
@@ -291,7 +308,10 @@
 				AD3383922EF9147700B5A7F0 /* InputView.swift in Sources */,
 				AD3383932EF9147700B5A7F0 /* MenuBarView.swift in Sources */,
 				AD3383632EF90E2200B5A7F0 /* HiBarApp.swift in Sources */,
+				AD3383AD2EF9331D00B5A7F0 /* ContributionGraphView.swift in Sources */,
+				AD3383B02EF9345B00B5A7F0 /* AppUsageTracker.swift in Sources */,
 				AD3383982EF914FE00B5A7F0 /* AppState.swift in Sources */,
+				AD33839B2EF92E4700B5A7F0 /* UsageStatsView.swift in Sources */,
 				AD3383972EF914FE00B5A7F0 /* AppDelegate.swift in Sources */,
 				AD3383912EF9147700B5A7F0 /* DetailView.swift in Sources */,
 			);

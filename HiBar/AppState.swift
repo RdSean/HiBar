@@ -2,7 +2,9 @@ import SwiftUI
 import Combine
 import ServiceManagement
 
+
 class AppState: ObservableObject {
+    @Published var usageTracker = AppUsageTracker()
     @AppStorage("currentText") var currentText: String = "HiBar Focus"
     @AppStorage("detailText") var detailText: String = "Hover me to see more details about your current task."
     @AppStorage("launchAtLogin") var launchAtLogin: Bool = false {

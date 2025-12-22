@@ -2,6 +2,7 @@ import SwiftUI
 
 struct DetailView: View {
     @ObservedObject var appState: AppState
+    var onHoverChange: ((Bool) -> Void)? = nil
     
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
@@ -14,8 +15,15 @@ struct DetailView: View {
             Text(appState.detailText)
                 .font(.body)
                 .fixedSize(horizontal: false, vertical: true)
+            
+            Divider()
+            
+            UsageStatsView(usageTracker: appState.usageTracker)
         }
         .padding()
-        .frame(width: 250)
+        .frame(width: 300)
+        .onHover { hovering in
+            onHoverChange?(hovering)
+        }
     }
 }

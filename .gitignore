@@ -1,1 +1,34 @@
+# Xcode
+#
+# gitignore contributors: checkout the wiki page for more info: https://github.com/github/gitignore/wiki/Xcode
+# MacOS
+.DS_Store
+
+# Build results
+build/
+DerivedData/
+
+# User settings
+xcuserdata/
+*.xcuserdatad
+*.xccheckout
+*.moved-aside
+*.xcuserstate
+
+# Swift Package Manager
+#
+# Add this line if you want to avoid checking in source code from Swift Package Manager dependencies.
+# .build/
+.swiftpm/xcode/package.xcworkspace/contents.xcworkspacedata
+.swiftpm/configuration/user-settings.plist
+
+# Apple scripts
+*.scpt
+
+# Project files
+!default.mode1v3
+!default.mode2v3
+!default.perspectivev3
+
+# Custom (Original)
 fontawesome-free-7.1.0-desktop/

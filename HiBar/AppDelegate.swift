@@ -8,6 +8,10 @@ class AppDelegate: NSObject, NSApplicationDelegate {
     var detailPanel: NSPanel!
     var contextMenu: NSMenu!
     
+    private var isHoveringIcon = false
+    private var isHoveringPanel = false
+    private var closeTimer: Timer?
+    
     func applicationDidFinishLaunching(_ notification: Notification) {
         // 1. Create Status Item
         statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
@@ -112,7 +116,10 @@ class AppDelegate: NSObject, NSApplicationDelegate {
         detailPanel.hasShadow = true
         
         // Background blur effect
-        let contentView = DetailView(appState: appState)
+        let contentView = DetailView(appState: appState, onHoverChange: { [weak self] isHovering in
+            self?.isHoveringPanel = isHovering
+            self?.updateDetailVisibility()
+        })
             .background(VisualEffectView(material: .hudWindow, blendingMode: .behindWindow))
             .cornerRadius(8)
             
@@ -125,6 +132,10 @@ class AppDelegate: NSObject, NSApplicationDelegate {
                 popover.performClose(nil)
             } else {
                 // Hide detail panel if showing
+                closeTimer?.invalidate()
+                closeTimer = nil
+                isHoveringIcon = false
+                isHoveringPanel = false
                 detailPanel.orderOut(nil)
                 
                 popover.show(relativeTo: button.bounds, of: button, preferredEdge: .minY)
@@ -135,24 +146,44 @@ class AppDelegate: NSObject, NSApplicationDelegate {
     }
     
     func handleHover(_ isHovering: Bool) {
+        isHoveringIcon = isHovering
+        updateDetailVisibility()
+    }
+
+    private func updateDetailVisibility() {
         // Do not show detail if popover (editor) is open
         if popover.isShown { return }
         
-        if isHovering {
-            if let button = statusItem.button, let window = button.window {
-                let buttonRect = window.convertToScreen(button.frame)
-                let panelSize = detailPanel.contentView?.fittingSize ?? CGSize(width: 250, height: 100)
-                detailPanel.setContentSize(panelSize)
-                
-                // Calculate position: Centered below the menu item
-                let x = buttonRect.origin.x + (buttonRect.width - panelSize.width) / 2
-                let y = buttonRect.origin.y - panelSize.height - 5
-                
-                detailPanel.setFrameOrigin(NSPoint(x: x, y: y))
-                detailPanel.orderFront(nil)
+        if isHoveringIcon || isHoveringPanel {
+            // Cancel any pending close timer
+            closeTimer?.invalidate()
+            closeTimer = nil
+            
+            if !detailPanel.isVisible {
+                if let button = statusItem.button, let window = button.window {
+                    let buttonRect = window.convertToScreen(button.frame)
+                    let panelSize = detailPanel.contentView?.fittingSize ?? CGSize(width: 300, height: 100)
+                    detailPanel.setContentSize(panelSize)
+                    
+                    // Calculate position: Centered below the menu item
+                    let x = buttonRect.origin.x + (buttonRect.width - panelSize.width) / 2
+                    let y = buttonRect.origin.y - panelSize.height - 5
+                    
+                    detailPanel.setFrameOrigin(NSPoint(x: x, y: y))
+                    detailPanel.orderFront(nil)
+                }
             }
         } else {
-            detailPanel.orderOut(nil)
+            // Delay closing to allow moving mouse from icon to panel
+            if closeTimer == nil {
+                closeTimer = Timer.scheduledTimer(withTimeInterval: 0.2, repeats: false) { [weak self] _ in
+                    guard let self = self else { return }
+                    if !self.isHoveringIcon && !self.isHoveringPanel {
+                        self.detailPanel.orderOut(nil)
+                    }
+                    self.closeTimer = nil
+                }
+            }
         }
     }
 }
