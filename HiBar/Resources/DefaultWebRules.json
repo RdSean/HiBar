@@ -1,0 +1,48 @@
+{
+  "rules": {
+    "coding": [
+      "github.com",
+      "stackoverflow.com",
+      "developer.apple.com",
+      "gitlab.com"
+    ],
+    "utility": [
+      "google.com",
+      "bing.com",
+      "baidu.com"
+    ],
+    "video": [
+      "youtube.com",
+      "bilibili.com",
+      "netflix.com"
+    ],
+    "socialMedia": [
+      "twitter.com",
+      "x.com",
+      "facebook.com",
+      "instagram.com",
+      "linkedin.com",
+      "weibo.com"
+    ],
+    "learning": [
+      "zhihu.com",
+      "coursera.org",
+      "udemy.com",
+      "edx.org"
+    ],
+    "communication": [
+      "docs.google.com",
+      "notion.so",
+      "mail.google.com",
+      "outlook.live.com"
+    ],
+    "design": [
+      "figma.com"
+    ],
+    "shopping": [
+      "taobao.com",
+      "jd.com",
+      "amazon.com"
+    ]
+  }
+}

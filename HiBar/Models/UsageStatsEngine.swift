@@ -5,9 +5,18 @@ struct AppUsageStats: Codable {
     var durationInSeconds: TimeInterval = 0
     var category: AppCategory = .uncategorized
     
+    // Web specific stats (Optional, only for browsers)
+    var webStats: [String: WebUsageStats] = [:] // Domain -> WebUsageStats
+    
     var durationInMinutes: Int {
         return Int(durationInSeconds / 60)
     }
+}
+
+struct WebUsageStats: Codable {
+    var duration: TimeInterval = 0
+    var category: WebCategory = .uncategorized
+    var visitCount: Int = 0
 }
 
 struct DailySummary: Codable, Identifiable {
@@ -16,11 +25,15 @@ struct DailySummary: Codable, Identifiable {
     let totalDuration: TimeInterval
     let totalSwitches: Int
     var hourlyActivity: [Int: Double] = [:] // 0-23
-    var categoryBreakdown: [String: TimeInterval] = [:] // Use String as key for Codable compatibility
+    var categoryBreakdown: [String: TimeInterval] = [:] // AppCategory.rawValue -> Duration
+    
+    // Optional: Web breakdown summary if needed in future
+    // var webCategoryBreakdown: [String: TimeInterval] = [:]
 }
 
 class UsageStatsEngine {
     private let categorizer: UsageCategorizer
+    let webCategorizer = WebCategorizer() // Integrate WebCategorizer, make it internal/public to access rules
     
     init(categorizer: UsageCategorizer = RuleBasedCategorizer()) {
         self.categorizer = categorizer
@@ -36,17 +49,91 @@ class UsageStatsEngine {
         if isSwitch {
             stats.switchCount += 1
         }
-        // Update category if it's uncategorized or if we want to ensure it's up to date
+        
+        // 1. App Categorization
         if stats.category == .uncategorized {
             stats.category = categorizer.categorize(appName: appName, bundleId: bundleId)
         }
+        
+        // 2. Browser / Web Categorization Logic
+        if let bid = bundleId, let browserType = getBrowserType(from: bid) {
+            // If it is a browser, try to get current URL and categorize it
+            // Note: This is a synchronous call in update loop. 
+            // In production, we might want to cache the last active URL or fetch it asynchronously.
+            // For simplicity in this iteration, we fetch it here but be mindful of AppleScript perf.
+            
+            // Only fetch URL if duration > 0 (tracking time) or isSwitch (just switched to it)
+            // To avoid excessive AppleScript calls, we might want to rate limit this or only do it on switch/periodic checks.
+            // Here we do a simple check:
+            
+            if let url = BrowserMonitor.getActiveURL(for: browserType) {
+                let (webCat, domain) = webCategorizer.categorize(url: url)
+                
+                if let domain = domain {
+                    var webStat = stats.webStats[domain] ?? WebUsageStats(category: webCat)
+                    // If we are tracking duration, add it to this domain
+                    // NOTE: This assumes the user stayed on this domain for the whole 'duration'.
+                    // In reality, user might switch tabs. 
+                    // For V1, we assume active tab doesn't change frequently within the timer tick (1s or 60s).
+                    if !isSwitch {
+                        webStat.duration += duration
+                    } else {
+                        webStat.visitCount += 1
+                    }
+                    stats.webStats[domain] = webStat
+                    
+                    // Override App Category based on Web Category (Mapping)
+                    // E.g. Chrome is 'Productivity' by default, but if on YouTube, it becomes 'Entertainment'
+                    // This makes the top-level stats more accurate.
+                    // We only override if we have a valid mapping.
+                    // However, an App might visit multiple domains in one session. 
+                    // This simple override updates the *App's* category for the *entire* daily entry based on the *latest* domain, which is wrong.
+                    // We should probably NOT override the App's static category here, 
+                    // OR we need to split AppUsageStats into finer time slices (too complex for now).
+                    // BETTER APPROACH: 
+                    // Keep App Category static (e.g. Browser = Productivity/Utility).
+                    // BUT when calculating 'CategoryBreakdown' for the chart, we can look into webStats.
+                    
+                    // Alternative: Dynamic Category? 
+                    // For now, let's keep App Category as is (Productivity), 
+                    // but we can expose a 'Refined Category' in the UI if needed.
+                }
+            }
+        }
+        
         dailyStats[appName] = stats
+    }
+    
+    private func getBrowserType(from bundleId: String) -> BrowserType? {
+        let type = BrowserType.from(bundleId: bundleId)
+        return type == .unknown ? nil : type
     }
     
     func calculateCategoryBreakdown(dailyStats: [String: AppUsageStats]) -> [String: TimeInterval] {
         var breakdown: [String: TimeInterval] = [:]
+        
         for stats in dailyStats.values {
-            breakdown[stats.category.rawValue, default: 0] += stats.durationInSeconds
+            // Refined Breakdown Logic:
+            // If the app has webStats, use them to distribute duration into categories
+            if !stats.webStats.isEmpty {
+                let totalWebDuration = stats.webStats.values.reduce(0) { $0 + $1.duration }
+                
+                // 1. Distribute web duration
+                for webStat in stats.webStats.values {
+                    let mappedCat = webStat.category.appCategory
+                    breakdown[mappedCat.rawValue, default: 0] += webStat.duration
+                }
+                
+                // 2. Remaining duration (app usage - web usage tracked) goes to App's default category
+                // This handles time where URL capture failed or was ignored.
+                let remaining = max(0, stats.durationInSeconds - totalWebDuration)
+                if remaining > 0 {
+                    breakdown[stats.category.rawValue, default: 0] += remaining
+                }
+            } else {
+                // No web stats, just use App category
+                breakdown[stats.category.rawValue, default: 0] += stats.durationInSeconds
+            }
         }
         return breakdown
     }

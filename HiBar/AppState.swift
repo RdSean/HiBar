@@ -5,7 +5,10 @@ import ServiceManagement
 
 class AppState: ObservableObject {
     @Published var usageTracker = AppUsageTracker()
+    var webCategorizer: WebCategorizer { usageTracker.webCategorizer } // Proxy accessor
+    
     private var trackerCancellable: AnyCancellable?
+    private var webRulesCancellable: AnyCancellable?
     
     @AppStorage("currentText") var currentText: String = "HiBar Focus"
     @AppStorage("detailText") var detailText: String = "Hover me to see more details about your current task."
@@ -18,6 +21,11 @@ class AppState: ObservableObject {
     init() {
         // Bridge usageTracker updates to AppState
         trackerCancellable = usageTracker.objectWillChange.sink { [weak self] _ in
+            self?.objectWillChange.send()
+        }
+        
+        // Bridge webCategorizer updates to AppState (for settings UI updates)
+        webRulesCancellable = usageTracker.webCategorizer.objectWillChange.sink { [weak self] _ in
             self?.objectWillChange.send()
         }
         

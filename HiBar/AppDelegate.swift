@@ -7,6 +7,7 @@ class AppDelegate: NSObject, NSApplicationDelegate {
     var popover: NSPopover!
     var detailPanel: NSPanel!
     var contextMenu: NSMenu!
+    var settingsWindow: NSWindow?
     
     private var isHoveringIcon = false
     private var isHoveringPanel = false
@@ -48,13 +49,17 @@ class AppDelegate: NSObject, NSApplicationDelegate {
                     self?.toggleDetailPersistence()
                 },
                 onSecondaryClick: { [weak self] in
-                     self?.togglePopover()
+                     self?.statusItem.menu = self?.contextMenu
+                     self?.statusItem.button?.performClick(nil)
+                     self?.statusItem.menu = nil
                 }
             )
             
             let hostingView = MenuBarHostingView(rootView: menuBarView)
             hostingView.onRightClick = { [weak self] in
-                self?.togglePopover()
+                self?.statusItem.menu = self?.contextMenu
+                self?.statusItem.button?.performClick(nil)
+                self?.statusItem.menu = nil
             }
             hostingView.translatesAutoresizingMaskIntoConstraints = false
             
@@ -89,9 +94,23 @@ class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     @objc func openSettings() {
-        // Re-use the popover as the "Settings" interface since we added the toggle there
-        // Or we could create a separate window. For now, let's open the popover.
-        togglePopover()
+        if settingsWindow == nil {
+            let settingsView = SettingsView(appState: appState)
+            let window = NSWindow(
+                contentRect: NSRect(x: 0, y: 0, width: 500, height: 400),
+                styleMask: [.titled, .closable, .resizable],
+                backing: .buffered,
+                defer: false
+            )
+            window.title = NSLocalizedString("Settings", comment: "")
+            window.contentView = NSHostingView(rootView: settingsView)
+            window.center()
+            window.isReleasedWhenClosed = false
+            settingsWindow = window
+        }
+        
+        settingsWindow?.makeKeyAndOrderFront(nil)
+        NSApp.activate(ignoringOtherApps: true)
     }
 
     @objc func quitApp() {

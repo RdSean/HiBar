@@ -27,6 +27,12 @@
 		AD3383B62EFA3FCB00B5A7F0 /* AppCategory.swift in Sources */ = {isa = PBXBuildFile; fileRef = AD3383B32EFA3FCB00B5A7F0 /* AppCategory.swift */; };
 		AD3383B72EFA3FCB00B5A7F0 /* UsageStatsEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = AD3383B42EFA3FCB00B5A7F0 /* UsageStatsEngine.swift */; };
 		AD3383B82EFA3FCB00B5A7F0 /* UsageCategorizer.swift in Sources */ = {isa = PBXBuildFile; fileRef = AD3383B52EFA3FCB00B5A7F0 /* UsageCategorizer.swift */; };
+		AD3383BB2EFA5C9A00B5A7F0 /* SettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = AD3383BA2EFA5C9A00B5A7F0 /* SettingsView.swift */; };
+		AD3383C02EFA5CAA00B5A7F0 /* BrowserMonitor.swift in Sources */ = {isa = PBXBuildFile; fileRef = AD3383BC2EFA5CAA00B5A7F0 /* BrowserMonitor.swift */; };
+		AD3383C12EFA5CAA00B5A7F0 /* WebCategorizer.swift in Sources */ = {isa = PBXBuildFile; fileRef = AD3383BD2EFA5CAA00B5A7F0 /* WebCategorizer.swift */; };
+		AD3383C22EFA5CAA00B5A7F0 /* URLProcessor.swift in Sources */ = {isa = PBXBuildFile; fileRef = AD3383BE2EFA5CAA00B5A7F0 /* URLProcessor.swift */; };
+		AD3383C32EFA5CAA00B5A7F0 /* WebCategory.swift in Sources */ = {isa = PBXBuildFile; fileRef = AD3383BF2EFA5CAA00B5A7F0 /* WebCategory.swift */; };
+		AD3383C62EFA5CF100B5A7F0 /* DefaultWebRules.json in Resources */ = {isa = PBXBuildFile; fileRef = AD3383C42EFA5CF100B5A7F0 /* DefaultWebRules.json */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -72,6 +78,12 @@
 		AD3383B42EFA3FCB00B5A7F0 /* UsageStatsEngine.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = UsageStatsEngine.swift; sourceTree = "<group>"; };
 		AD3383B52EFA3FCB00B5A7F0 /* UsageCategorizer.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = UsageCategorizer.swift; sourceTree = "<group>"; };
 		AD3383B92EFA44DB00B5A7F0 /* common software.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = "common software.md"; sourceTree = "<group>"; };
+		AD3383BA2EFA5C9A00B5A7F0 /* SettingsView.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = SettingsView.swift; sourceTree = "<group>"; };
+		AD3383BC2EFA5CAA00B5A7F0 /* BrowserMonitor.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = BrowserMonitor.swift; sourceTree = "<group>"; };
+		AD3383BD2EFA5CAA00B5A7F0 /* WebCategorizer.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = WebCategorizer.swift; sourceTree = "<group>"; };
+		AD3383BE2EFA5CAA00B5A7F0 /* URLProcessor.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = URLProcessor.swift; sourceTree = "<group>"; };
+		AD3383BF2EFA5CAA00B5A7F0 /* WebCategory.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = WebCategory.swift; sourceTree = "<group>"; };
+		AD3383C42EFA5CF100B5A7F0 /* DefaultWebRules.json */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = text.json; path = DefaultWebRules.json; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -125,6 +137,7 @@
 				AD3383622EF90E2200B5A7F0 /* HiBarApp.swift */,
 				AD3383662EF90E2400B5A7F0 /* Assets.xcassets */,
 				AD33836B2EF90E2400B5A7F0 /* HiBar.entitlements */,
+				AD3383C52EFA5CF100B5A7F0 /* Resources */,
 				AD3383AF2EF9345B00B5A7F0 /* Models */,
 				AD3383942EF914FD00B5A7F0 /* AppDelegate.swift */,
 				AD3383952EF914FD00B5A7F0 /* AppState.swift */,
@@ -165,6 +178,7 @@
 		AD3383902EF9147700B5A7F0 /* Views */ = {
 			isa = PBXGroup;
 			children = (
+				AD3383BA2EFA5C9A00B5A7F0 /* SettingsView.swift */,
 				AD3383B12EF9479900B5A7F0 /* ActivityPeriodView.swift */,
 				AD3383AC2EF9331D00B5A7F0 /* ContributionGraphView.swift */,
 				AD33838D2EF9147700B5A7F0 /* DetailView.swift */,
@@ -178,12 +192,24 @@
 		AD3383AF2EF9345B00B5A7F0 /* Models */ = {
 			isa = PBXGroup;
 			children = (
+				AD3383BC2EFA5CAA00B5A7F0 /* BrowserMonitor.swift */,
+				AD3383BE2EFA5CAA00B5A7F0 /* URLProcessor.swift */,
+				AD3383BD2EFA5CAA00B5A7F0 /* WebCategorizer.swift */,
+				AD3383BF2EFA5CAA00B5A7F0 /* WebCategory.swift */,
 				AD3383B32EFA3FCB00B5A7F0 /* AppCategory.swift */,
 				AD3383B52EFA3FCB00B5A7F0 /* UsageCategorizer.swift */,
 				AD3383B42EFA3FCB00B5A7F0 /* UsageStatsEngine.swift */,
 				AD3383AE2EF9345B00B5A7F0 /* AppUsageTracker.swift */,
 			);
 			path = Models;
+			sourceTree = "<group>";
+		};
+		AD3383C52EFA5CF100B5A7F0 /* Resources */ = {
+			isa = PBXGroup;
+			children = (
+				AD3383C42EFA5CF100B5A7F0 /* DefaultWebRules.json */,
+			);
+			path = Resources;
 			sourceTree = "<group>";
 		};
 /* End PBXGroup section */
@@ -292,6 +318,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				AD33836A2EF90E2400B5A7F0 /* Preview Assets.xcassets in Resources */,
+				AD3383C62EFA5CF100B5A7F0 /* DefaultWebRules.json in Resources */,
 				AD3383672EF90E2400B5A7F0 /* Assets.xcassets in Resources */,
 				AD3383992EF914FE00B5A7F0 /* Info.plist in Resources */,
 				AD33839B2EF914FE00B5A7F0 /* Localizable.xcstrings in Resources */,
@@ -322,13 +349,18 @@
 				AD3383B82EFA3FCB00B5A7F0 /* UsageCategorizer.swift in Sources */,
 				AD3383922EF9147700B5A7F0 /* InputView.swift in Sources */,
 				AD3383932EF9147700B5A7F0 /* MenuBarView.swift in Sources */,
+				AD3383C02EFA5CAA00B5A7F0 /* BrowserMonitor.swift in Sources */,
+				AD3383C32EFA5CAA00B5A7F0 /* WebCategory.swift in Sources */,
 				AD3383B62EFA3FCB00B5A7F0 /* AppCategory.swift in Sources */,
 				AD3383632EF90E2200B5A7F0 /* HiBarApp.swift in Sources */,
 				AD3383AD2EF9331D00B5A7F0 /* ContributionGraphView.swift in Sources */,
 				AD3383B02EF9345B00B5A7F0 /* AppUsageTracker.swift in Sources */,
+				AD3383C22EFA5CAA00B5A7F0 /* URLProcessor.swift in Sources */,
+				AD3383BB2EFA5C9A00B5A7F0 /* SettingsView.swift in Sources */,
 				AD3383982EF914FE00B5A7F0 /* AppState.swift in Sources */,
 				AD3383B22EF9479900B5A7F0 /* ActivityPeriodView.swift in Sources */,
 				AD33839B2EF92E4700B5A7F0 /* UsageStatsView.swift in Sources */,
+				AD3383C12EFA5CAA00B5A7F0 /* WebCategorizer.swift in Sources */,
 				AD3383972EF914FE00B5A7F0 /* AppDelegate.swift in Sources */,
 				AD3383912EF9147700B5A7F0 /* DetailView.swift in Sources */,
 				AD3383B72EFA3FCB00B5A7F0 /* UsageStatsEngine.swift in Sources */,

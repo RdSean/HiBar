@@ -18,6 +18,7 @@ class AppUsageTracker: ObservableObject {
     private let idleAppName = NSLocalizedString("Idle", comment: "App name for idle time")
     
     private let statsEngine = UsageStatsEngine()
+    var webCategorizer: WebCategorizer { statsEngine.webCategorizer } // Expose for UI
     
     /// 获取从指定开始时间起的 24 小时活动数据
     /// - Parameter startHour: 开始的小时（如 6 表示 6:00 AM）
