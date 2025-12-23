@@ -24,6 +24,9 @@
 		AD3383AD2EF9331D00B5A7F0 /* ContributionGraphView.swift in Sources */ = {isa = PBXBuildFile; fileRef = AD3383AC2EF9331D00B5A7F0 /* ContributionGraphView.swift */; };
 		AD3383B02EF9345B00B5A7F0 /* AppUsageTracker.swift in Sources */ = {isa = PBXBuildFile; fileRef = AD3383AE2EF9345B00B5A7F0 /* AppUsageTracker.swift */; };
 		AD3383B22EF9479900B5A7F0 /* ActivityPeriodView.swift in Sources */ = {isa = PBXBuildFile; fileRef = AD3383B12EF9479900B5A7F0 /* ActivityPeriodView.swift */; };
+		AD3383B62EFA3FCB00B5A7F0 /* AppCategory.swift in Sources */ = {isa = PBXBuildFile; fileRef = AD3383B32EFA3FCB00B5A7F0 /* AppCategory.swift */; };
+		AD3383B72EFA3FCB00B5A7F0 /* UsageStatsEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = AD3383B42EFA3FCB00B5A7F0 /* UsageStatsEngine.swift */; };
+		AD3383B82EFA3FCB00B5A7F0 /* UsageCategorizer.swift in Sources */ = {isa = PBXBuildFile; fileRef = AD3383B52EFA3FCB00B5A7F0 /* UsageCategorizer.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -65,6 +68,10 @@
 		AD3383AC2EF9331D00B5A7F0 /* ContributionGraphView.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = ContributionGraphView.swift; sourceTree = "<group>"; };
 		AD3383AE2EF9345B00B5A7F0 /* AppUsageTracker.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = AppUsageTracker.swift; sourceTree = "<group>"; };
 		AD3383B12EF9479900B5A7F0 /* ActivityPeriodView.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = ActivityPeriodView.swift; sourceTree = "<group>"; };
+		AD3383B32EFA3FCB00B5A7F0 /* AppCategory.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = AppCategory.swift; sourceTree = "<group>"; };
+		AD3383B42EFA3FCB00B5A7F0 /* UsageStatsEngine.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = UsageStatsEngine.swift; sourceTree = "<group>"; };
+		AD3383B52EFA3FCB00B5A7F0 /* UsageCategorizer.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = UsageCategorizer.swift; sourceTree = "<group>"; };
+		AD3383B92EFA44DB00B5A7F0 /* common software.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = "common software.md"; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -125,6 +132,7 @@
 				AD33839A2EF914FE00B5A7F0 /* Localizable.xcstrings */,
 				AD3383902EF9147700B5A7F0 /* Views */,
 				AD3383682EF90E2400B5A7F0 /* Preview Content */,
+				AD3383B92EFA44DB00B5A7F0 /* common software.md */,
 			);
 			path = HiBar;
 			sourceTree = "<group>";
@@ -170,6 +178,9 @@
 		AD3383AF2EF9345B00B5A7F0 /* Models */ = {
 			isa = PBXGroup;
 			children = (
+				AD3383B32EFA3FCB00B5A7F0 /* AppCategory.swift */,
+				AD3383B52EFA3FCB00B5A7F0 /* UsageCategorizer.swift */,
+				AD3383B42EFA3FCB00B5A7F0 /* UsageStatsEngine.swift */,
 				AD3383AE2EF9345B00B5A7F0 /* AppUsageTracker.swift */,
 			);
 			path = Models;
@@ -308,8 +319,10 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				AD3383B82EFA3FCB00B5A7F0 /* UsageCategorizer.swift in Sources */,
 				AD3383922EF9147700B5A7F0 /* InputView.swift in Sources */,
 				AD3383932EF9147700B5A7F0 /* MenuBarView.swift in Sources */,
+				AD3383B62EFA3FCB00B5A7F0 /* AppCategory.swift in Sources */,
 				AD3383632EF90E2200B5A7F0 /* HiBarApp.swift in Sources */,
 				AD3383AD2EF9331D00B5A7F0 /* ContributionGraphView.swift in Sources */,
 				AD3383B02EF9345B00B5A7F0 /* AppUsageTracker.swift in Sources */,
@@ -318,6 +331,7 @@
 				AD33839B2EF92E4700B5A7F0 /* UsageStatsView.swift in Sources */,
 				AD3383972EF914FE00B5A7F0 /* AppDelegate.swift in Sources */,
 				AD3383912EF9147700B5A7F0 /* DetailView.swift in Sources */,
+				AD3383B72EFA3FCB00B5A7F0 /* UsageStatsEngine.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

@@ -31,12 +31,24 @@ struct InputView: View {
             
             Divider()
             
-            VStack(alignment: .leading, spacing: 8) {
+            VStack(alignment: .leading, spacing: 10) {
                 Text("Settings")
                     .font(.headline)
                 
                 Toggle("Launch at Login", isOn: $appState.launchAtLogin)
                     .toggleStyle(.checkbox)
+                
+                VStack(alignment: .leading, spacing: 4) {
+                    let minutes = Int(appState.usageTracker.idleThreshold / 60)
+                    Text(String(format: NSLocalizedString("Idle Timeout: %d minutes", comment: ""), minutes))
+                        .font(.caption)
+                    
+                    Slider(value: Binding(
+                        get: { appState.usageTracker.idleThreshold / 60 },
+                        set: { appState.usageTracker.idleThreshold = $0 * 60 }
+                    ), in: 1...60, step: 1)
+                }
+                .padding(.top, 4)
             }
             
             HStack {

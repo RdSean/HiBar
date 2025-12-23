@@ -44,8 +44,85 @@
         }
       }
     },
-    "%lldm" : {
-
+    "%lldm · %lld" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$lldm · %2$lld"
+          }
+        }
+      }
+    },
+    "category_Development" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "开发"
+          }
+        }
+      }
+    },
+    "category_Entertainment" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "娱乐"
+          }
+        }
+      }
+    },
+    "category_Idle" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "发呆"
+          }
+        }
+      }
+    },
+    "category_Productivity" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "生产力"
+          }
+        }
+      }
+    },
+    "category_Social" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "社交"
+          }
+        }
+      }
+    },
+    "category_Uncategorized" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "未分类"
+          }
+        }
+      }
+    },
+    "category_Utility" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "工具"
+          }
+        }
+      }
     },
     "Coding Activity Periods" : {
       "extractionState" : "manual",
@@ -98,6 +175,27 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "悬停在这里查看任务详情。"
+          }
+        }
+      }
+    },
+    "Idle" : {
+      "comment" : "App name for idle time",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "发呆"
+          }
+        }
+      }
+    },
+    "Idle Timeout: %d minutes" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "空闲超时: %d 分钟"
           }
         }
       }

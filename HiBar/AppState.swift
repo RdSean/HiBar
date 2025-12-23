@@ -5,6 +5,8 @@ import ServiceManagement
 
 class AppState: ObservableObject {
     @Published var usageTracker = AppUsageTracker()
+    private var trackerCancellable: AnyCancellable?
+    
     @AppStorage("currentText") var currentText: String = "HiBar Focus"
     @AppStorage("detailText") var detailText: String = "Hover me to see more details about your current task."
     @AppStorage("launchAtLogin") var launchAtLogin: Bool = false {
@@ -14,6 +16,11 @@ class AppState: ObservableObject {
     }
     
     init() {
+        // Bridge usageTracker updates to AppState
+        trackerCancellable = usageTracker.objectWillChange.sink { [weak self] _ in
+            self?.objectWillChange.send()
+        }
+        
         // Ensure launch at login state is in sync on startup
         updateLaunchAtLogin(launchAtLogin)
     }

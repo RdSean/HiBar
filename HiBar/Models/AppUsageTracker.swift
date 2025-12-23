@@ -2,28 +2,22 @@ import Foundation
 import AppKit
 import Combine
 
-struct AppUsageStats: Codable {
-    var switchCount: Int = 0
-    var durationInSeconds: TimeInterval = 0
-    
-    var durationInMinutes: Int {
-        return Int(durationInSeconds / 60)
-    }
-}
-
-struct DailySummary: Codable, Identifiable {
-    var id: String { date }
-    let date: String
-    let totalDuration: TimeInterval
-    let totalSwitches: Int
-    var hourlyActivity: [Int: Double] = [:] // 0-23
-}
-
 class AppUsageTracker: ObservableObject {
     @Published var dailyStats: [String: AppUsageStats] = [:]
     @Published var totalSwitches: Int = 0
     @Published var historyUsageStats: [DailySummary] = []
     @Published var currentHourlyActivity: [Int: Double] = [:] // 今日小时分布
+    
+    // Idle detection (发呆检测)
+    @Published var idleThreshold: TimeInterval = 300 { // 默认 5 分钟无操作视为发呆
+        didSet {
+            UserDefaults.standard.set(idleThreshold, forKey: "idleThreshold")
+        }
+    }
+    private var isCurrentlyIdle: Bool = false
+    private let idleAppName = NSLocalizedString("Idle", comment: "App name for idle time")
+    
+    private let statsEngine = UsageStatsEngine()
     
     /// 获取从指定开始时间起的 24 小时活动数据
     /// - Parameter startHour: 开始的小时（如 6 表示 6:00 AM）
@@ -136,6 +130,13 @@ class AppUsageTracker: ObservableObject {
     }
     
     private func handleAppSwitch(to newApp: String) {
+        if isCurrentlyIdle {
+            // 如果在空闲状态下切换应用，意味着用户回来了，Idle 逻辑会在 updateCurrentAppDuration 中自动处理
+            // 这里只需要确保不打断 Idle 的退出逻辑即可
+            updateCurrentAppDuration()
+            return
+        }
+        
         checkDayTransition()
         
         let now = Date()
@@ -143,9 +144,8 @@ class AppUsageTracker: ObservableObject {
         // Update duration for the previous app
         if let lastApp = currentApp, let lastTime = lastSwitchTime {
             let duration = now.timeIntervalSince(lastTime)
-            var stats = dailyStats[lastApp] ?? AppUsageStats()
-            stats.durationInSeconds += duration
-            dailyStats[lastApp] = stats
+            statsEngine.updateStats(dailyStats: &dailyStats, appName: lastApp, bundleId: nil, duration: duration, isSwitch: false)
+            updateHourlyActivity(duration: duration)
         }
         
         // Update for new app
@@ -153,26 +153,63 @@ class AppUsageTracker: ObservableObject {
         lastSwitchTime = now
         totalSwitches += 1
         
-        var stats = dailyStats[newApp] ?? AppUsageStats()
-        stats.switchCount += 1
-        dailyStats[newApp] = stats
+        statsEngine.updateStats(dailyStats: &dailyStats, appName: newApp, bundleId: nil, duration: 0, isSwitch: true)
+    }
+    
+    private func updateHourlyActivity(duration: Double) {
+        guard let lastTime = lastSwitchTime else { return }
+        let hour = Calendar.current.component(.hour, from: lastTime)
+        currentHourlyActivity[hour, default: 0] += duration
+    }
+
+    private func getSystemIdleTime() -> TimeInterval {
+        return CGEventSource.secondsSinceLastEventType(.hidSystemState, eventType: CGEventType(rawValue: ~0)!)
     }
     
     private func updateCurrentAppDuration() {
-        guard let app = currentApp, let lastTime = lastSwitchTime else { return }
+        guard let lastApp = currentApp, let lastTime = lastSwitchTime else { return }
+        
         let now = Date()
         let duration = now.timeIntervalSince(lastTime)
+        let idleTime = getSystemIdleTime()
         
-        // 更新 App 统计
-        var stats = dailyStats[app] ?? AppUsageStats()
-        stats.durationInSeconds += duration
-        dailyStats[app] = stats
-        
-        // 更新小时分布
-        let hour = Calendar.current.component(.hour, from: lastTime)
-        currentHourlyActivity[hour, default: 0] += duration
-        
-        lastSwitchTime = now
+        // 如果系统空闲时间超过阈值，且当前还未标记为 Idle
+        if idleTime >= idleThreshold && !isCurrentlyIdle {
+            // 1. 结算当前 App 直到它变为空闲前的时间 (总时长 - 空闲时长)
+            let activeDuration = max(0, duration - idleTime)
+            if activeDuration > 0 {
+                statsEngine.updateStats(dailyStats: &dailyStats, appName: lastApp, bundleId: nil, duration: activeDuration, isSwitch: false)
+                updateHourlyActivity(duration: activeDuration)
+            }
+            
+            // 2. 切换到 Idle 模式
+            isCurrentlyIdle = true
+            currentApp = idleAppName
+            lastSwitchTime = now.addingTimeInterval(-idleTime) // 将开始时间设为进入空闲的那一刻
+            
+            // 3. 记录 Idle 的时间
+            statsEngine.updateStats(dailyStats: &dailyStats, appName: idleAppName, bundleId: nil, duration: idleTime, isSwitch: true)
+            updateHourlyActivity(duration: idleTime)
+            
+        } else if idleTime < idleThreshold && isCurrentlyIdle {
+            // 如果之前是 Idle 模式，现在用户动了
+            // 1. 结算 Idle 时间
+            statsEngine.updateStats(dailyStats: &dailyStats, appName: idleAppName, bundleId: nil, duration: duration, isSwitch: false)
+            updateHourlyActivity(duration: duration)
+            
+            // 2. 切回最前端 App
+            isCurrentlyIdle = false
+            if let frontmostApp = NSWorkspace.shared.frontmostApplication?.localizedName {
+                currentApp = frontmostApp
+                lastSwitchTime = now
+                statsEngine.updateStats(dailyStats: &dailyStats, appName: frontmostApp, bundleId: nil, duration: 0, isSwitch: true)
+            }
+        } else {
+            // 正常状态累加
+            statsEngine.updateStats(dailyStats: &dailyStats, appName: lastApp, bundleId: nil, duration: duration, isSwitch: false)
+            updateHourlyActivity(duration: duration)
+            lastSwitchTime = now
+        }
     }
     
     private func checkDayTransition() {
@@ -181,10 +218,9 @@ class AppUsageTracker: ObservableObject {
         if today != lastSaveDate {
             updateCurrentAppDuration()
             
-            let totalDuration = dailyStats.values.reduce(0) { $0 + $1.durationInSeconds }
-            let summary = DailySummary(
-                date: lastSaveDate, 
-                totalDuration: totalDuration, 
+            let summary = statsEngine.createSummary(
+                date: lastSaveDate,
+                dailyStats: dailyStats,
                 totalSwitches: totalSwitches,
                 hourlyActivity: currentHourlyActivity
             )
@@ -238,6 +274,11 @@ class AppUsageTracker: ObservableObject {
             self.dailyStats = decoded
         }
         self.totalSwitches = UserDefaults.standard.integer(forKey: "totalAppSwitches")
+        
+        let savedThreshold = UserDefaults.standard.double(forKey: "idleThreshold")
+        if savedThreshold > 0 {
+            self.idleThreshold = savedThreshold
+        }
     }
 
     private func loadMockData() {
@@ -273,12 +314,29 @@ class AppUsageTracker: ObservableObject {
                     }
                 }
                 
-                mockHistory.append(DailySummary(
+                // Mock 分类数据
+                var mockDailyStats: [String: AppUsageStats] = [:]
+                let mockApps = [
+                    ("Xcode", "com.apple.dt.Xcode"),
+                    ("Trae", "com.1more.Trae"),
+                    ("Chrome", "com.google.Chrome"),
+                    ("微信", "com.tencent.xinWeChat"),
+                    ("Music", "com.apple.Music")
+                ]
+                
+                for (name, bid) in mockApps {
+                    let appDuration = duration * Double.random(in: 0.1...0.4)
+                    statsEngine.updateStats(dailyStats: &mockDailyStats, appName: name, bundleId: bid, duration: appDuration, isSwitch: true)
+                }
+                
+                let summary = statsEngine.createSummary(
                     date: dateString,
-                    totalDuration: duration,
+                    dailyStats: mockDailyStats,
                     totalSwitches: switches,
                     hourlyActivity: hourly
-                ))
+                )
+                
+                mockHistory.append(summary)
             }
             
             // 下一天

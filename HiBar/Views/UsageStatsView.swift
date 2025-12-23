@@ -28,6 +28,52 @@ struct UsageStatsView: View {
         return max(maxVal, 3600)
     }
     
+    // 分类统计汇总
+    private var categoryBreakdown: [(category: AppCategory, duration: TimeInterval)] {
+        var breakdown: [AppCategory: TimeInterval] = [:]
+        for stats in usageTracker.dailyStats.values {
+            breakdown[stats.category, default: 0] += stats.durationInSeconds
+        }
+        return breakdown.map { (category: $0.key, duration: $0.value) }.sorted { $0.duration > $1.duration }
+    }
+    
+    private var categoryBreakdownView: some View {
+        let total = categoryBreakdown.reduce(0) { $0 + $1.duration }
+        guard total > 0 else { return AnyView(EmptyView()) }
+        
+        return AnyView(
+            VStack(alignment: .leading, spacing: 6) {
+                GeometryReader { geo in
+                    HStack(spacing: 1) {
+                        ForEach(categoryBreakdown, id: \.category.id) { item in
+                            let width = CGFloat(item.duration / total) * geo.size.width
+                            RoundedRectangle(cornerRadius: 1)
+                                .fill(item.category.color)
+                                .frame(width: max(0, width), height: 4)
+                        }
+                    }
+                }
+                .frame(height: 4)
+                
+                // 分类图例
+                ScrollView(.horizontal, showsIndicators: false) {
+                    HStack(spacing: 12) {
+                        ForEach(categoryBreakdown, id: \.category.id) { item in
+                            HStack(spacing: 4) {
+                                Circle()
+                                    .fill(item.category.color)
+                                    .frame(width: 6, height: 6)
+                                Text(item.category.displayName)
+                                    .font(.system(size: 9))
+                                    .foregroundColor(.secondary)
+                            }
+                        }
+                    }
+                }
+            }
+        )
+    }
+    
     // 统计摘要
     private var summaryText: some View {
         let todayTotal = usageTracker.dailyStats.values.reduce(0.0) { $0 + $1.durationInSeconds }
@@ -68,6 +114,8 @@ struct UsageStatsView: View {
             
             // 效率汇总
             summaryText
+            
+            categoryBreakdownView
             
             Divider()
             
