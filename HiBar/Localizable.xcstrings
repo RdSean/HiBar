@@ -15,6 +15,9 @@
         }
       }
     },
+    "%lld rules" : {
+
+    },
     "%lld sec" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -36,6 +39,9 @@
           }
         }
       }
+    },
+    "%lld 分钟" : {
+
     },
     "%lld:00 - %lldm" : {
       "localizations" : {
@@ -68,7 +74,16 @@
         }
       }
     },
-    "All Rules" : {
+    "Add Rule" : {
+
+    },
+    "App Rules" : {
+
+    },
+    "App Rules Configuration" : {
+
+    },
+    "Cancel" : {
 
     },
     "Category" : {
@@ -170,6 +185,9 @@
         }
       }
     },
+    "Coming Soon..." : {
+
+    },
     "Custom Rules" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -192,7 +210,7 @@
         }
       }
     },
-    "Default" : {
+    "Delete Rule" : {
 
     },
     "Details (Shown on hover)" : {
@@ -228,6 +246,12 @@
         }
       }
     },
+    "Edit" : {
+
+    },
+    "Edit Rule" : {
+
+    },
     "General" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -262,6 +286,7 @@
       }
     },
     "Idle Timeout: %d minutes" : {
+      "extractionState" : "stale",
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
@@ -336,6 +361,12 @@
         }
       }
     },
+    "Reset to Default" : {
+
+    },
+    "Save" : {
+
+    },
     "Search" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -346,6 +377,12 @@
           }
         }
       }
+    },
+    "Search domains..." : {
+
+    },
+    "Select a setting" : {
+
     },
     "Settings" : {
       "extractionState" : "manual",
@@ -565,6 +602,63 @@
           }
         }
       }
+    },
+    "之后停止移动光标" : {
+
+    },
+    "之后停止统计" : {
+
+    },
+    "之后开始移动" : {
+
+    },
+    "光标:" : {
+
+    },
+    "光标移动速度:" : {
+
+    },
+    "切换用户时结束会话" : {
+
+    },
+    "在闲置" : {
+
+    },
+    "屏幕锁定时允许显示器睡眠" : {
+
+    },
+    "开机启动" : {
+
+    },
+    "快" : {
+
+    },
+    "快速切换用户:" : {
+
+    },
+    "慢" : {
+
+    },
+    "显示器关闭后立即锁定屏幕" : {
+
+    },
+    "移动光标间隔为" : {
+
+    },
+    "规则" : {
+
+    },
+    "较慢的移动会稍微增加 CPU 使用率" : {
+
+    },
+    "通用" : {
+
+    },
+    "通过检测光标移动作为确定不活动状态" : {
+
+    },
+    "锁定屏幕:" : {
+
     }
   },
   "version" : "1.0"

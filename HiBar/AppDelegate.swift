@@ -97,15 +97,18 @@ class AppDelegate: NSObject, NSApplicationDelegate {
         if settingsWindow == nil {
             let settingsView = SettingsView(appState: appState)
             let window = NSWindow(
-                contentRect: NSRect(x: 0, y: 0, width: 500, height: 400),
-                styleMask: [.titled, .closable, .resizable],
+                contentRect: NSRect(x: 0, y: 0, width: 700, height: 500),
+                styleMask: [.titled, .closable, .miniaturizable, .resizable, .fullSizeContentView],
                 backing: .buffered,
                 defer: false
             )
-            window.title = NSLocalizedString("Settings", comment: "")
-            window.contentView = NSHostingView(rootView: settingsView)
+            window.title = NSLocalizedString("Settings", comment: "Settings")
             window.center()
             window.isReleasedWhenClosed = false
+            window.titlebarAppearsTransparent = true
+            window.toolbarStyle = .unified
+            
+            window.contentView = NSHostingView(rootView: settingsView)
             settingsWindow = window
         }
         
@@ -114,13 +117,7 @@ class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     @objc func quitApp() {
-        NSApp.terminate(nil)
-    }
-
-    func showContextMenu() {
-        statusItem.menu = contextMenu
-        statusItem.button?.performClick(nil)
-        statusItem.menu = nil // Reset so normal clicks work again
+        NSApplication.shared.terminate(nil)
     }
     
     func createDetailPanel() {
@@ -295,13 +292,5 @@ struct VisualEffectView: NSViewRepresentable {
     func updateNSView(_ nsView: NSVisualEffectView, context: Context) {
         nsView.material = material
         nsView.blendingMode = blendingMode
-    }
-}
-
-class MenuBarHostingView<Content: View>: NSHostingView<Content> {
-    var onRightClick: (() -> Void)?
-
-    override func rightMouseDown(with event: NSEvent) {
-        onRightClick?()
     }
 }

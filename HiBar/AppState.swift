@@ -18,6 +18,20 @@ class AppState: ObservableObject {
         }
     }
     
+    // MARK: - Advanced Monitoring Settings (Matches Reference UI)
+    @AppStorage("monitorCursorMovement") var monitorCursorMovement: Bool = false
+    @AppStorage("stopOnDisplaySleep") var stopOnDisplaySleep: Bool = false
+    @AppStorage("allowDisplaySleepWhileLocked") var allowDisplaySleepWhileLocked: Bool = false
+    
+    // Cursor Simulation (UI Placeholders)
+    @AppStorage("simulateCursorMovement") var simulateCursorMovement: Bool = false
+    @AppStorage("cursorMoveInterval") var cursorMoveInterval: Int = 1 // Minutes
+    @AppStorage("startCursorMoveAfter") var startCursorMoveAfter: Int = 5 // Minutes
+    @AppStorage("cursorMoveSpeed") var cursorMoveSpeed: Double = 0.5
+    @AppStorage("stopCursorMoveAfter") var stopCursorMoveAfter: Int = 30 // Minutes
+    @AppStorage("stopCursorMoveEnabled") var stopCursorMoveEnabled: Bool = false
+    @AppStorage("fastUserSwitchingEndsSession") var fastUserSwitchingEndsSession: Bool = false
+    
     init() {
         // Bridge usageTracker updates to AppState
         trackerCancellable = usageTracker.objectWillChange.sink { [weak self] _ in
@@ -34,8 +48,14 @@ class AppState: ObservableObject {
     }
     
     private func updateLaunchAtLogin(_ enabled: Bool) {
+        // SMAppService requires the app to be signed and usually in /Applications to work correctly.
+        // In DEBUG builds, this will often fail with "Operation not permitted", so we skip it to avoid error noise.
+        #if DEBUG
+        print("DEBUG: Skipping SMAppService registration (Launch at Login). This requires a signed release build.")
+        return
+        #else
         let service = SMAppService.mainApp
-        try? service.register() // We don't necessarily want to register/unregister every time if it's already in sync, but SMAppService is idempotent for status.
+        // Note: We don't try? service.register() unconditionally first because that might be redundant/slow
         
         if enabled {
             if service.status != .enabled {
@@ -54,5 +74,6 @@ class AppState: ObservableObject {
                 }
             }
         }
+        #endif
     }
 }

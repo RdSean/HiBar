@@ -78,7 +78,7 @@ class AppUsageTracker: ObservableObject {
         
         // 如果历史数据为空，加载 Mock 数据以便观察热力图效果
         if historyUsageStats.isEmpty {
-            loadMockData()
+        loadMockData()
         }
         
         // Initialize current app immediately

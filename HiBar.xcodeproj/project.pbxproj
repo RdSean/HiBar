@@ -33,6 +33,7 @@
 		AD3383C22EFA5CAA00B5A7F0 /* URLProcessor.swift in Sources */ = {isa = PBXBuildFile; fileRef = AD3383BE2EFA5CAA00B5A7F0 /* URLProcessor.swift */; };
 		AD3383C32EFA5CAA00B5A7F0 /* WebCategory.swift in Sources */ = {isa = PBXBuildFile; fileRef = AD3383BF2EFA5CAA00B5A7F0 /* WebCategory.swift */; };
 		AD3383C62EFA5CF100B5A7F0 /* DefaultWebRules.json in Resources */ = {isa = PBXBuildFile; fileRef = AD3383C42EFA5CF100B5A7F0 /* DefaultWebRules.json */; };
+		AD3383C82EFA765400B5A7F0 /* MenuBarHostingView.swift in Sources */ = {isa = PBXBuildFile; fileRef = AD3383C72EFA765300B5A7F0 /* MenuBarHostingView.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -84,6 +85,7 @@
 		AD3383BE2EFA5CAA00B5A7F0 /* URLProcessor.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = URLProcessor.swift; sourceTree = "<group>"; };
 		AD3383BF2EFA5CAA00B5A7F0 /* WebCategory.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = WebCategory.swift; sourceTree = "<group>"; };
 		AD3383C42EFA5CF100B5A7F0 /* DefaultWebRules.json */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = text.json; path = DefaultWebRules.json; sourceTree = "<group>"; };
+		AD3383C72EFA765300B5A7F0 /* MenuBarHostingView.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = MenuBarHostingView.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -178,6 +180,7 @@
 		AD3383902EF9147700B5A7F0 /* Views */ = {
 			isa = PBXGroup;
 			children = (
+				AD3383C72EFA765300B5A7F0 /* MenuBarHostingView.swift */,
 				AD3383BA2EFA5C9A00B5A7F0 /* SettingsView.swift */,
 				AD3383B12EF9479900B5A7F0 /* ActivityPeriodView.swift */,
 				AD3383AC2EF9331D00B5A7F0 /* ContributionGraphView.swift */,
@@ -363,6 +366,7 @@
 				AD3383C12EFA5CAA00B5A7F0 /* WebCategorizer.swift in Sources */,
 				AD3383972EF914FE00B5A7F0 /* AppDelegate.swift in Sources */,
 				AD3383912EF9147700B5A7F0 /* DetailView.swift in Sources */,
+				AD3383C82EFA765400B5A7F0 /* MenuBarHostingView.swift in Sources */,
 				AD3383B72EFA3FCB00B5A7F0 /* UsageStatsEngine.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;

@@ -1,71 +1,256 @@
 import SwiftUI
 
-struct SettingsView: View {
-    @ObservedObject var appState: AppState
+// MARK: - Navigation Enum
+enum SettingsPage: String, CaseIterable, Identifiable {
+    case general = "通用"
+    case appRules = "应用规则"
+    case webRules = "浏览器规则"
     
-    var body: some View {
-        TabView {
-            GeneralSettingsView(appState: appState)
-                .tabItem {
-                    Label("General", systemImage: "gear")
-                }
-            
-            WebRulesSettingsView(webCategorizer: appState.webCategorizer)
-                .tabItem {
-                    Label("Web Rules", systemImage: "globe")
-                }
+    var id: String { rawValue }
+    
+    var icon: String {
+        switch self {
+        case .general: return "gear"
+        case .appRules: return "square.grid.2x2"
+        case .webRules: return "globe"
         }
-        .frame(width: 500, height: 400)
-        .padding()
     }
 }
 
+// MARK: - Main Settings View
+struct SettingsView: View {
+    @ObservedObject var appState: AppState
+    @State private var selectedPage: SettingsPage? = .general
+    
+    var body: some View {
+        NavigationView {
+            // Sidebar
+            List(selection: $selectedPage) {
+                Section(header: Text("通用")) {
+                    NavigationLink(destination: GeneralSettingsView(appState: appState), tag: SettingsPage.general, selection: $selectedPage) {
+                        Label(SettingsPage.general.rawValue, systemImage: SettingsPage.general.icon)
+                    }
+                }
+                
+                Section(header: Text("规则")) {
+                    NavigationLink(destination: AppRulesSettingsView(), tag: SettingsPage.appRules, selection: $selectedPage) {
+                        Label(SettingsPage.appRules.rawValue, systemImage: SettingsPage.appRules.icon)
+                    }
+                    
+                    NavigationLink(destination: WebRulesSettingsView(webCategorizer: appState.webCategorizer), tag: SettingsPage.webRules, selection: $selectedPage) {
+                        Label(SettingsPage.webRules.rawValue, systemImage: SettingsPage.webRules.icon)
+                    }
+                }
+            }
+            .listStyle(SidebarListStyle())
+            .frame(minWidth: 200)
+            
+            // Initial Detail View
+            if let page = selectedPage {
+                switch page {
+                case .general: GeneralSettingsView(appState: appState)
+                case .appRules: AppRulesSettingsView()
+                case .webRules: WebRulesSettingsView(webCategorizer: appState.webCategorizer)
+                }
+            } else {
+                Text("Select a setting")
+                    .foregroundColor(.secondary)
+            }
+        }
+        .frame(minWidth: 700, minHeight: 500)
+    }
+}
+
+// MARK: - General Settings View
 struct GeneralSettingsView: View {
     @ObservedObject var appState: AppState
     
+    // Helper for formatting minutes
+    private let timeOptions = [1, 2, 3, 5, 10, 15, 30, 45, 60]
+    
     var body: some View {
-        Form {
-            Section {
-                Toggle("Launch at Login", isOn: $appState.launchAtLogin)
-            }
-            
-            Section {
-                let minutes = Int(appState.usageTracker.idleThreshold / 60)
-                Text(String(format: NSLocalizedString("Idle Timeout: %d minutes", comment: ""), minutes))
+        ScrollView {
+            VStack(alignment: .leading, spacing: 24) {
                 
-                Slider(value: Binding(
-                    get: { appState.usageTracker.idleThreshold / 60 },
-                    set: { appState.usageTracker.idleThreshold = $0 * 60 }
-                ), in: 1...60, step: 1)
+                // Group 1: Lock Screen / Idle Detection
+                HStack(alignment: .top) {
+                    Text("锁定屏幕:")
+                        .frame(width: 80, alignment: .trailing)
+                        .padding(.top, 4)
+                    
+                    VStack(alignment: .leading, spacing: 12) {
+                        // Launch at Login (Moved here for better grouping or keep separate?) 
+                        // Let's stick to the reference style mostly.
+                        // Reference has "Lock Screen: [checkbox] after [picker] minutes"
+                        
+                        HStack {
+                            Toggle("", isOn: Binding(
+                                get: { appState.usageTracker.idleThreshold > 0 },
+                                set: { if !$0 { appState.usageTracker.idleThreshold = 0 } else { appState.usageTracker.idleThreshold = 60 * 5 } }
+                            ))
+                            .labelsHidden()
+                            
+                            Text("在闲置")
+                            Picker("", selection: Binding(
+                                get: { Int(appState.usageTracker.idleThreshold / 60) },
+                                set: { appState.usageTracker.idleThreshold = Double($0 * 60) }
+                            )) {
+                                ForEach(timeOptions, id: \.self) { minute in
+                                    Text("\(minute) 分钟").tag(minute)
+                                }
+                            }
+                            .frame(width: 80)
+                            .labelsHidden()
+                            Text("之后停止统计") // Adapted for HiBar context
+                        }
+                        
+                        Toggle("通过检测光标移动作为确定不活动状态", isOn: $appState.monitorCursorMovement)
+                        Toggle("显示器关闭后立即锁定屏幕", isOn: $appState.stopOnDisplaySleep)
+                        Toggle("屏幕锁定时允许显示器睡眠", isOn: $appState.allowDisplaySleepWhileLocked)
+                        
+                        // Launch at Login integration
+                        Divider().padding(.vertical, 4)
+                        Toggle("开机启动", isOn: $appState.launchAtLogin)
+                    }
+                }
+                
+                // Group 2: Cursor
+                HStack(alignment: .top) {
+                    Text("光标:")
+                        .frame(width: 80, alignment: .trailing)
+                        .padding(.top, 4)
+                    
+                    VStack(alignment: .leading, spacing: 12) {
+                        HStack {
+                            Toggle("", isOn: $appState.simulateCursorMovement)
+                                .labelsHidden()
+                            
+                            Text("移动光标间隔为")
+                            Picker("", selection: $appState.cursorMoveInterval) {
+                                ForEach(timeOptions, id: \.self) { minute in
+                                    Text("\(minute) 分钟").tag(minute)
+                                }
+                            }
+                            .frame(width: 80)
+                            .labelsHidden()
+                        }
+                        
+                        HStack {
+                            Text("在闲置")
+                                .foregroundColor(.secondary) // Indent logic visual
+                                .padding(.leading, 24)
+                            Picker("", selection: $appState.startCursorMoveAfter) {
+                                ForEach(timeOptions, id: \.self) { minute in
+                                    Text("\(minute) 分钟").tag(minute)
+                                }
+                            }
+                            .frame(width: 80)
+                            .labelsHidden()
+                            Text("之后开始移动")
+                        }
+                        
+                        VStack(alignment: .leading) {
+                            Text("光标移动速度:")
+                            HStack {
+                                Text("快")
+                                Slider(value: $appState.cursorMoveSpeed, in: 0...1)
+                                    .frame(width: 150)
+                                Text("慢")
+                            }
+                            Text("较慢的移动会稍微增加 CPU 使用率")
+                                .font(.caption)
+                                .foregroundColor(.secondary)
+                        }
+                        .padding(.leading, 24)
+                        
+                        HStack {
+                            Toggle("", isOn: $appState.stopCursorMoveEnabled)
+                                .labelsHidden()
+                            
+                            Text("在闲置")
+                            Picker("", selection: $appState.stopCursorMoveAfter) {
+                                ForEach(timeOptions, id: \.self) { minute in
+                                    Text("\(minute) 分钟").tag(minute)
+                                }
+                            }
+                            .frame(width: 80)
+                            .labelsHidden()
+                            Text("之后停止移动光标")
+                        }
+                    }
+                }
+                
+                // Group 3: User Switching
+                HStack(alignment: .top) {
+                    Text("快速切换用户:")
+                        .frame(width: 80, alignment: .trailing)
+                        .padding(.top, 4)
+                    
+                    VStack(alignment: .leading) {
+                        Toggle("切换用户时结束会话", isOn: $appState.fastUserSwitchingEndsSession)
+                    }
+                }
+                
+                Spacer()
+                
+                HStack {
+                    Spacer()
+                    Button(action: {}) {
+                        Image(systemName: "questionmark.circle")
+                    }
+                    .buttonStyle(PlainButtonStyle())
+                }
             }
+            .padding(40)
         }
-        .padding()
+        .background(Color(NSColor.windowBackgroundColor))
+        .navigationTitle("通用")
     }
 }
 
+// MARK: - App Rules Settings View (Placeholder)
+struct AppRulesSettingsView: View {
+    var body: some View {
+        VStack {
+            Image(systemName: "square.grid.2x2")
+                .font(.system(size: 48))
+                .foregroundColor(.secondary)
+                .padding()
+            Text("App Rules Configuration")
+                .font(.headline)
+            Text("Coming Soon...")
+                .foregroundColor(.secondary)
+        }
+        .navigationTitle("App Rules")
+    }
+}
+
+// MARK: - Web Rules Settings View
 struct WebRulesSettingsView: View {
     @ObservedObject var webCategorizer: WebCategorizer
-    @State private var newDomain: String = ""
-    @State private var selectedCategory: WebCategory = .coding
     @State private var searchText: String = ""
+    @State private var showingAddRule = false
+    @State private var selectedRule: RuleItem?
     
-    struct RuleItem: Identifiable {
+    struct RuleItem: Identifiable, Equatable {
         let domain: String
         let category: WebCategory
         let isDefault: Bool
         var id: String { domain }
+        
+        static func == (lhs: RuleItem, rhs: RuleItem) -> Bool {
+            return lhs.domain == rhs.domain && lhs.category == rhs.category && lhs.isDefault == rhs.isDefault
+        }
     }
     
     var filteredRules: [RuleItem] {
         var rules: [RuleItem] = []
         
-        // 1. Add User Rules (Override Default)
         let userDomains = Set(webCategorizer.userRules.keys)
         for (domain, category) in webCategorizer.userRules {
             rules.append(RuleItem(domain: domain, category: category, isDefault: false))
         }
         
-        // 2. Add Default Rules (if not overridden)
         for (domain, category) in webCategorizer.domainRules {
             if !userDomains.contains(domain) {
                 rules.append(RuleItem(domain: domain, category: category, isDefault: true))
@@ -82,107 +267,179 @@ struct WebRulesSettingsView: View {
     }
     
     var body: some View {
-        VStack(alignment: .leading, spacing: 16) {
-            // Add New Rule Section
-            GroupBox(label: Text("Add Custom Rule")) {
-                HStack {
-                    TextField("Domain (e.g. example.com)", text: $newDomain)
-                        .textFieldStyle(RoundedBorderTextFieldStyle())
-                    
-                    Picker("Category", selection: $selectedCategory) {
-                        ForEach(WebCategory.allCases) { category in
-                            Text(category.displayName).tag(category)
-                        }
-                    }
-                    .labelsHidden()
-                    .frame(width: 120)
-                    
-                    Button(action: addRule) {
-                        Image(systemName: "plus")
-                    }
-                    .disabled(newDomain.isEmpty)
-                }
-                .padding(.top, 4)
+        VStack(spacing: 0) {
+            // Search Bar
+            HStack {
+                Image(systemName: "magnifyingglass")
+                    .foregroundColor(.secondary)
+                TextField("Search domains...", text: $searchText)
+                    .textFieldStyle(PlainTextFieldStyle())
             }
+            .padding(10)
+            .background(Color(NSColor.controlBackgroundColor))
+            .cornerRadius(8)
+            .padding()
+            
+            // Rules List
+            List {
+                ForEach(filteredRules) { rule in
+                    RuleRow(rule: rule) {
+                        selectedRule = rule
+                    }
+                }
+            }
+            .listStyle(InsetListStyle())
             
             Divider()
             
-            // Rules List Section
-            VStack(alignment: .leading) {
-                HStack {
-                    Text("All Rules")
-                        .font(.headline)
-                    Spacer()
-                    TextField("Search", text: $searchText)
-                        .textFieldStyle(RoundedBorderTextFieldStyle())
-                        .frame(width: 150)
+            // Bottom Toolbar
+            HStack {
+                Button(action: { showingAddRule = true }) {
+                    Image(systemName: "plus")
                 }
+                .padding(.leading, 8)
                 
-                List {
-                    ForEach(filteredRules) { rule in
-                        HStack {
-                            Text(rule.domain)
-                                .font(.body.monospaced())
-                            
-                            if rule.isDefault {
-                                Text("Default")
-                                    .font(.caption)
-                                    .foregroundColor(.secondary)
-                                    .padding(.horizontal, 4)
-                                    .background(Color.gray.opacity(0.1))
-                                    .cornerRadius(4)
-                            }
-                            
-                            Spacer()
-                            
-                            // Editable Category (Only for custom rules or to override default)
-                            Picker("", selection: Binding(
-                                get: { rule.category },
-                                set: { webCategorizer.addUserRule(domain: rule.domain, category: $0) }
-                            )) {
-                                ForEach(WebCategory.allCases) { category in
-                                    Text(category.displayName).tag(category)
-                                }
-                            }
-                            .labelsHidden()
-                            .frame(width: 120)
-                            
-                            if rule.isDefault {
-                                // Default rules cannot be deleted, but can be overridden (which is handled by Picker setting a user rule)
-                                // If it's already overridden, it appears as isDefault=false.
-                                // So if isDefault=true, we don't show delete button, maybe a "lock" or nothing.
-                                Image(systemName: "lock")
-                                    .foregroundColor(.secondary)
-                                    .frame(width: 20)
-                            } else {
-                                Button(action: { deleteRule(domain: rule.domain) }) {
-                                    Image(systemName: "trash")
-                                        .foregroundColor(.red)
-                                }
-                                .buttonStyle(PlainButtonStyle())
-                                .frame(width: 20)
-                            }
-                        }
+                Spacer()
+                
+                Text("\(filteredRules.count) rules")
+                    .font(.caption)
+                    .foregroundColor(.secondary)
+                
+                Spacer()
+            }
+            .padding(10)
+            .background(Color(NSColor.windowBackgroundColor))
+        }
+        .navigationTitle("Web Rules")
+        .sheet(isPresented: $showingAddRule) {
+            RuleEditorView(webCategorizer: webCategorizer, isPresented: $showingAddRule, existingRule: nil)
+        }
+        .sheet(item: $selectedRule) { rule in
+            RuleEditorView(webCategorizer: webCategorizer, isPresented: Binding(
+                get: { selectedRule != nil },
+                set: { if !$0 { selectedRule = nil } }
+            ), existingRule: rule)
+        }
+    }
+}
+
+// MARK: - Rule Row View
+struct RuleRow: View {
+    let rule: WebRulesSettingsView.RuleItem
+    let action: () -> Void
+    
+    var body: some View {
+        HStack {
+            // Domain Icon (Placeholder)
+            Image(systemName: "globe")
+                .foregroundColor(.secondary)
+            
+            Text(rule.domain)
+                .font(.body)
+            
+            if rule.isDefault {
+                Image(systemName: "lock.fill")
+                    .font(.caption)
+                    .foregroundColor(.secondary.opacity(0.5))
+            }
+            
+            Spacer()
+            
+            // Category Badge
+            Text(rule.category.displayName)
+                .font(.caption)
+                .padding(.horizontal, 8)
+                .padding(.vertical, 2)
+                .background(Color.accentColor.opacity(0.1))
+                .foregroundColor(.accentColor)
+                .cornerRadius(4)
+            
+            Button("Edit") {
+                action()
+            }
+            .buttonStyle(BorderedButtonStyle())
+            .controlSize(.small)
+        }
+        .padding(.vertical, 4)
+    }
+}
+
+// MARK: - Rule Editor View (Popup)
+struct RuleEditorView: View {
+    @ObservedObject var webCategorizer: WebCategorizer
+    @Binding var isPresented: Bool
+    let existingRule: WebRulesSettingsView.RuleItem?
+    
+    @State private var domain: String = ""
+    @State private var category: WebCategory = .coding
+    
+    var isEditing: Bool { existingRule != nil }
+    
+    var body: some View {
+        VStack(spacing: 20) {
+            Text(isEditing ? "Edit Rule" : "Add Rule")
+                .font(.headline)
+            
+            Form {
+                TextField("Domain (e.g. example.com)", text: $domain)
+                    .disabled(isEditing)
+                
+                Picker("Category", selection: $category) {
+                    ForEach(WebCategory.allCases) { cat in
+                        Text(cat.displayName).tag(cat)
                     }
                 }
-                .overlay(
-                    RoundedRectangle(cornerRadius: 4)
-                        .stroke(Color.gray.opacity(0.2), lineWidth: 1)
-                )
+            }
+            .frame(width: 300)
+            
+            HStack {
+                if isEditing && !(existingRule?.isDefault ?? false) {
+                    Button("Delete Rule") {
+                        if let d = existingRule?.domain {
+                            webCategorizer.removeUserRule(domain: d)
+                        }
+                        isPresented = false
+                    }
+                    .foregroundColor(.red)
+                } else if isEditing && (existingRule?.isDefault ?? false) {
+                     // Can't delete default rules
+                     Button("Reset to Default") {
+                         if let d = existingRule?.domain {
+                             webCategorizer.removeUserRule(domain: d)
+                         }
+                         isPresented = false
+                     }
+                     .disabled(true) // Logic to check if overridden needed if we want to enable this
+                     .hidden()
+                }
+                
+                Spacer()
+                
+                Button("Cancel") {
+                    isPresented = false
+                }
+                .keyboardShortcut(.cancelAction)
+                
+                Button("Save") {
+                    saveRule()
+                    isPresented = false
+                }
+                .keyboardShortcut(.defaultAction)
+                .disabled(domain.isEmpty)
             }
         }
         .padding()
+        .onAppear {
+            if let rule = existingRule {
+                domain = rule.domain
+                category = rule.category
+            }
+        }
     }
     
-    private func addRule() {
-        guard !newDomain.isEmpty else { return }
-        // Simple domain validation/cleaning
-        let domain = newDomain.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
-        webCategorizer.addUserRule(domain: domain, category: selectedCategory)
-        newDomain = ""
-    }
-    
-    private func deleteRule(domain: String) {
-        webCategorizer.removeUserRule(domain: domain)
+    private func saveRule() {
+        let cleanDomain = domain.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+        guard !cleanDomain.isEmpty else { return }
+        webCategorizer.addUserRule(domain: cleanDomain, category: category)
     }
 }
