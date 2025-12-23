@@ -12,11 +12,13 @@ struct DetailView: View {
             
             Divider()
             
-            Text(appState.detailText)
-                .font(.body)
-                .fixedSize(horizontal: false, vertical: true)
-            
-            Divider()
+            if !appState.detailText.isEmpty {
+                Text(appState.detailText)
+                    .font(.body)
+                    .fixedSize(horizontal: false, vertical: true)
+                
+                Divider()
+            }
             
             UsageStatsView(usageTracker: appState.usageTracker)
         }

@@ -1,16 +1,6 @@
 {
   "sourceLanguage" : "en",
   "strings" : {
-    "%@: %lld min" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "%1$@: %2$lld min"
-          }
-        }
-      }
-    },
     "%lld min" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -40,6 +30,30 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%lld 次切换"
+          }
+        }
+      }
+    },
+    "%lld:00 - %lldm" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$lld:00 - %2$lldm"
+          }
+        }
+      }
+    },
+    "%lldm" : {
+
+    },
+    "Coding Activity Periods" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "今日活动"
           }
         }
       }
@@ -121,6 +135,16 @@
         }
       }
     },
+    "No activity" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无活动"
+          }
+        }
+      }
+    },
     "No activity recorded yet today." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -154,6 +178,27 @@
         }
       }
     },
+    "Today: %dh %dm" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "今日效率: %d小时 %d分钟"
+          }
+        }
+      }
+    },
+    "Today's Apps" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "今天活跃"
+          }
+        }
+      }
+    },
     "Today's Goal" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -161,6 +206,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "今日目标"
+          }
+        }
+      }
+    },
+    "Top Apps: %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "最常用: %@"
           }
         }
       }

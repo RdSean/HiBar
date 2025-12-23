@@ -23,6 +23,7 @@
 		AD33839B2EF92E4700B5A7F0 /* UsageStatsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = AD33839A2EF92E4700B5A7F0 /* UsageStatsView.swift */; };
 		AD3383AD2EF9331D00B5A7F0 /* ContributionGraphView.swift in Sources */ = {isa = PBXBuildFile; fileRef = AD3383AC2EF9331D00B5A7F0 /* ContributionGraphView.swift */; };
 		AD3383B02EF9345B00B5A7F0 /* AppUsageTracker.swift in Sources */ = {isa = PBXBuildFile; fileRef = AD3383AE2EF9345B00B5A7F0 /* AppUsageTracker.swift */; };
+		AD3383B22EF9479900B5A7F0 /* ActivityPeriodView.swift in Sources */ = {isa = PBXBuildFile; fileRef = AD3383B12EF9479900B5A7F0 /* ActivityPeriodView.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -63,6 +64,7 @@
 		AD33839A2EF92E4700B5A7F0 /* UsageStatsView.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = UsageStatsView.swift; sourceTree = "<group>"; };
 		AD3383AC2EF9331D00B5A7F0 /* ContributionGraphView.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = ContributionGraphView.swift; sourceTree = "<group>"; };
 		AD3383AE2EF9345B00B5A7F0 /* AppUsageTracker.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = AppUsageTracker.swift; sourceTree = "<group>"; };
+		AD3383B12EF9479900B5A7F0 /* ActivityPeriodView.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = ActivityPeriodView.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -155,6 +157,7 @@
 		AD3383902EF9147700B5A7F0 /* Views */ = {
 			isa = PBXGroup;
 			children = (
+				AD3383B12EF9479900B5A7F0 /* ActivityPeriodView.swift */,
 				AD3383AC2EF9331D00B5A7F0 /* ContributionGraphView.swift */,
 				AD33838D2EF9147700B5A7F0 /* DetailView.swift */,
 				AD33838E2EF9147700B5A7F0 /* InputView.swift */,
@@ -311,6 +314,7 @@
 				AD3383AD2EF9331D00B5A7F0 /* ContributionGraphView.swift in Sources */,
 				AD3383B02EF9345B00B5A7F0 /* AppUsageTracker.swift in Sources */,
 				AD3383982EF914FE00B5A7F0 /* AppState.swift in Sources */,
+				AD3383B22EF9479900B5A7F0 /* ActivityPeriodView.swift in Sources */,
 				AD33839B2EF92E4700B5A7F0 /* UsageStatsView.swift in Sources */,
 				AD3383972EF914FE00B5A7F0 /* AppDelegate.swift in Sources */,
 				AD3383912EF9147700B5A7F0 /* DetailView.swift in Sources */,

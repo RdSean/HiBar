@@ -10,7 +10,10 @@ class AppDelegate: NSObject, NSApplicationDelegate {
     
     private var isHoveringIcon = false
     private var isHoveringPanel = false
+    private var isDetailPersistent = false
     private var closeTimer: Timer?
+    private var localClickMonitor: Any?
+    private var globalClickMonitor: Any?
     
     func applicationDidFinishLaunching(_ notification: Notification) {
         // 1. Create Status Item
@@ -42,16 +45,16 @@ class AppDelegate: NSObject, NSApplicationDelegate {
                     self?.handleHover(isHovering)
                 },
                 onClick: { [weak self] in
-                    self?.togglePopover()
+                    self?.toggleDetailPersistence()
                 },
                 onSecondaryClick: { [weak self] in
-                     self?.showContextMenu()
+                     self?.togglePopover()
                 }
             )
             
             let hostingView = MenuBarHostingView(rootView: menuBarView)
             hostingView.onRightClick = { [weak self] in
-                self?.showContextMenu()
+                self?.togglePopover()
             }
             hostingView.translatesAutoresizingMaskIntoConstraints = false
             
@@ -126,17 +129,86 @@ class AppDelegate: NSObject, NSApplicationDelegate {
         detailPanel.contentView = NSHostingView(rootView: contentView)
     }
     
+    func toggleDetailPersistence() {
+        if isDetailPersistent {
+            hideDetail()
+        } else {
+            showDetail(persistent: true)
+        }
+    }
+    
+    func showDetail(persistent: Bool) {
+        if persistent {
+            isDetailPersistent = true
+            setupClickMonitor()
+        }
+        
+        // Hide popover if showing
+        if popover.isShown {
+            popover.performClose(nil)
+        }
+        
+        updateDetailVisibility()
+    }
+    
+    func hideDetail() {
+        isDetailPersistent = false
+        isHoveringIcon = false
+        isHoveringPanel = false
+        removeClickMonitor()
+        detailPanel.orderOut(nil)
+    }
+    
+    private func setupClickMonitor() {
+        if localClickMonitor == nil {
+            localClickMonitor = NSEvent.addLocalMonitorForEvents(matching: [.leftMouseDown, .rightMouseDown]) { [weak self] event in
+                self?.handleOutsideClick(event: event)
+                return event
+            }
+        }
+        
+        if globalClickMonitor == nil {
+            globalClickMonitor = NSEvent.addGlobalMonitorForEvents(matching: [.leftMouseDown, .rightMouseDown]) { [weak self] event in
+                self?.handleOutsideClick(event: event)
+            }
+        }
+    }
+    
+    private func handleOutsideClick(event: NSEvent) {
+        guard isDetailPersistent else { return }
+        
+        // If the click is not in the detail panel and not in the status item button, close it
+        if let window = event.window, window == detailPanel {
+            return
+        }
+        
+        if let button = statusItem.button, let window = button.window, event.window == window {
+            // Click on the menu bar button is handled by the button itself (toggle logic)
+            return
+        }
+        
+        // Clicked outside
+        hideDetail()
+    }
+    
+    private func removeClickMonitor() {
+        if let monitor = localClickMonitor {
+            NSEvent.removeMonitor(monitor)
+            localClickMonitor = nil
+        }
+        if let monitor = globalClickMonitor {
+            NSEvent.removeMonitor(monitor)
+            globalClickMonitor = nil
+        }
+    }
+    
     func togglePopover() {
         if let button = statusItem.button {
             if popover.isShown {
                 popover.performClose(nil)
             } else {
                 // Hide detail panel if showing
-                closeTimer?.invalidate()
-                closeTimer = nil
-                isHoveringIcon = false
-                isHoveringPanel = false
-                detailPanel.orderOut(nil)
+                hideDetail()
                 
                 popover.show(relativeTo: button.bounds, of: button, preferredEdge: .minY)
                 // Activate app to ensure text field focus
@@ -154,7 +226,7 @@ class AppDelegate: NSObject, NSApplicationDelegate {
         // Do not show detail if popover (editor) is open
         if popover.isShown { return }
         
-        if isHoveringIcon || isHoveringPanel {
+        if isDetailPersistent || isHoveringIcon || isHoveringPanel {
             // Cancel any pending close timer
             closeTimer?.invalidate()
             closeTimer = nil
@@ -178,7 +250,7 @@ class AppDelegate: NSObject, NSApplicationDelegate {
             if closeTimer == nil {
                 closeTimer = Timer.scheduledTimer(withTimeInterval: 0.2, repeats: false) { [weak self] _ in
                     guard let self = self else { return }
-                    if !self.isHoveringIcon && !self.isHoveringPanel {
+                    if !self.isDetailPersistent && !self.isHoveringIcon && !self.isHoveringPanel {
                         self.detailPanel.orderOut(nil)
                     }
                     self.closeTimer = nil
