@@ -36,13 +36,13 @@ enum WebCategory: String, Codable, CaseIterable, Identifiable {
     var appCategory: AppCategory {
         switch self {
         case .coding: return .development
-        case .learning: return .productivity
+        case .learning: return .education
         case .socialMedia: return .social
         case .video, .music: return .entertainment
-        case .news: return .productivity // 归为生产力或休闲看个人定义，暂归生产力/阅读
-        case .shopping: return .utility
-        case .design: return .productivity
-        case .communication: return .productivity // 或 social，视具体情况，邮件通常算生产力
+        case .news: return .productivity // 暂时归为生产力/阅读
+        case .shopping: return .shopping
+        case .design: return .design
+        case .communication: return .communication
         case .utility: return .utility
         case .uncategorized: return .uncategorized
         }

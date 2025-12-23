@@ -2,6 +2,7 @@ import SwiftUI
 
 struct UsageStatsView: View {
     @ObservedObject var usageTracker: AppUsageTracker
+    @AppStorage("todayAppsLimit") var todayAppsLimit: Int = 15
     
     var sortedStats: [(key: String, value: AppUsageStats)] {
         usageTracker.dailyStats.sorted { $0.value.durationInSeconds > $1.value.durationInSeconds }
@@ -96,7 +97,24 @@ struct UsageStatsView: View {
             }
         }
     }
-    
+
+    private func getAppIcon(bundleId: String?, appName: String, category: AppCategory) -> NSImage {
+        // 1. 处理特殊情况：发呆 (Idle)
+        if category == .idle {
+            if let icon = NSImage(systemSymbolName: category.iconName, accessibilityDescription: nil) {
+                return icon
+            }
+        }
+
+        // 2. 优先通过 bundleId 获取 URL，再获取图标
+        if let bid = bundleId, let url = NSWorkspace.shared.urlForApplication(withBundleIdentifier: bid) {
+            return NSWorkspace.shared.icon(forFile: url.path)
+        }
+        
+        // 3. 备选方案：通过通用图标
+        return NSWorkspace.shared.icon(for: .application)
+    }
+
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
             Text(NSLocalizedString("Usage History", comment: ""))
@@ -138,8 +156,12 @@ struct UsageStatsView: View {
                             .foregroundColor(.secondary)
                             .padding(.vertical, 8)
                     } else {
-                        ForEach(sortedStats, id: \.key) { app, stats in
-                            HStack {
+                        ForEach(sortedStats.prefix(todayAppsLimit), id: \.key) { app, stats in
+                            HStack(spacing: 8) {
+                                Image(nsImage: getAppIcon(bundleId: stats.bundleId, appName: app, category: stats.category))
+                                    .resizable()
+                                    .frame(width: 16, height: 16)
+                                
                                 Text(app)
                                     .font(.caption)
                                     .lineLimit(1)

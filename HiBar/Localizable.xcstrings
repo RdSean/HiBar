@@ -4,6 +4,9 @@
     "" : {
 
     },
+    "%lld" : {
+
+    },
     "%lld min" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -16,7 +19,15 @@
       }
     },
     "%lld rules" : {
-
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld 条规则"
+          }
+        }
+      }
     },
     "%lld sec" : {
       "extractionState" : "manual",
@@ -40,9 +51,6 @@
         }
       }
     },
-    "%lld 分钟" : {
-
-    },
     "%lld:00 - %lldm" : {
       "localizations" : {
         "en" : {
@@ -63,6 +71,17 @@
         }
       }
     },
+    "Add" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "添加"
+          }
+        }
+      }
+    },
     "Add Custom Rule" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -75,16 +94,70 @@
       }
     },
     "Add Rule" : {
-
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "添加规则"
+          }
+        }
+      }
+    },
+    "All Categories" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "所有分类"
+          }
+        }
+      }
+    },
+    "Allow display sleep while screen is locked" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "屏幕锁定时允许显示器睡眠"
+          }
+        }
+      }
+    },
+    "App Name (Exact Match)" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "应用名称 (精确匹配)"
+          }
+        }
+      }
     },
     "App Rules" : {
-
-    },
-    "App Rules Configuration" : {
-
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "应用规则"
+          }
+        }
+      }
     },
     "Cancel" : {
-
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "取消"
+          }
+        }
+      }
     },
     "Category" : {
       "extractionState" : "manual",
@@ -97,6 +170,28 @@
         }
       }
     },
+    "category_Communication" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "通讯"
+          }
+        }
+      }
+    },
+    "category_Design" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "设计"
+          }
+        }
+      }
+    },
     "category_Development" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -104,6 +199,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "开发"
+          }
+        }
+      }
+    },
+    "category_Education" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "教育"
           }
         }
       }
@@ -137,6 +243,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "生产力"
+          }
+        }
+      }
+    },
+    "category_Shopping" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "购物"
           }
         }
       }
@@ -185,8 +302,27 @@
         }
       }
     },
-    "Coming Soon..." : {
-
+    "Cursor move speed:" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "光标移动速度:"
+          }
+        }
+      }
+    },
+    "Cursor:" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "光标:"
+          }
+        }
+      }
     },
     "Custom Rules" : {
       "extractionState" : "manual",
@@ -195,6 +331,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "自定义规则"
+          }
+        }
+      }
+    },
+    "Custom User Rule" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "自定义用户规则"
           }
         }
       }
@@ -211,7 +358,15 @@
       }
     },
     "Delete Rule" : {
-
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "删除规则"
+          }
+        }
+      }
     },
     "Details (Shown on hover)" : {
       "extractionState" : "manual",
@@ -220,6 +375,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "详细信息 (悬停显示)"
+          }
+        }
+      }
+    },
+    "Determine inactivity by detecting cursor movement" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "通过检测光标移动作为确定不活动状态"
           }
         }
       }
@@ -247,10 +413,59 @@
       }
     },
     "Edit" : {
-
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "编辑"
+          }
+        }
+      }
     },
     "Edit Rule" : {
-
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "编辑规则"
+          }
+        }
+      }
+    },
+    "End session when switching users" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "切换用户时结束会话"
+          }
+        }
+      }
+    },
+    "Fast" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "快"
+          }
+        }
+      }
+    },
+    "Fast User Switching:" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "快速切换用户:"
+          }
+        }
+      }
     },
     "General" : {
       "extractionState" : "manual",
@@ -296,6 +511,17 @@
         }
       }
     },
+    "In Idle" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在闲置"
+          }
+        }
+      }
+    },
     "Launch at Login" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -318,6 +544,28 @@
         }
       }
     },
+    "Lock screen immediately after display sleep" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "显示器关闭后立即锁定屏幕"
+          }
+        }
+      }
+    },
+    "Lock Screen:" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "锁定屏幕:"
+          }
+        }
+      }
+    },
     "More" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -325,6 +573,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "多"
+          }
+        }
+      }
+    },
+    "Move cursor interval is" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "移动光标间隔为"
           }
         }
       }
@@ -362,10 +621,37 @@
       }
     },
     "Reset to Default" : {
-
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "重置为默认"
+          }
+        }
+      }
+    },
+    "Rules" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "规则"
+          }
+        }
+      }
     },
     "Save" : {
-
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "保存"
+          }
+        }
+      }
     },
     "Search" : {
       "extractionState" : "manual",
@@ -378,11 +664,38 @@
         }
       }
     },
+    "Search Apps" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "搜索应用"
+          }
+        }
+      }
+    },
     "Search domains..." : {
-
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "搜索域名..."
+          }
+        }
+      }
     },
     "Select a setting" : {
-
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "请选择设置项"
+          }
+        }
+      }
     },
     "Settings" : {
       "extractionState" : "manual",
@@ -391,6 +704,61 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "设置"
+          }
+        }
+      }
+    },
+    "Slow" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "慢"
+          }
+        }
+      }
+    },
+    "Slower movement will slightly increase CPU usage" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "较慢的移动会稍微增加 CPU 使用率"
+          }
+        }
+      }
+    },
+    "Start moving after" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "之后开始移动"
+          }
+        }
+      }
+    },
+    "Stop moving cursor after" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "之后停止移动光标"
+          }
+        }
+      }
+    },
+    "Stop tracking after" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "之后停止统计"
           }
         }
       }
@@ -412,6 +780,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "今天活跃"
+          }
+        }
+      }
+    },
+    "Today's Apps Display Limit:" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "今日活跃显示数量:"
           }
         }
       }
@@ -466,7 +845,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "网页规则"
+            "value" : "浏览器规则"
           }
         }
       }
@@ -602,63 +981,6 @@
           }
         }
       }
-    },
-    "之后停止移动光标" : {
-
-    },
-    "之后停止统计" : {
-
-    },
-    "之后开始移动" : {
-
-    },
-    "光标:" : {
-
-    },
-    "光标移动速度:" : {
-
-    },
-    "切换用户时结束会话" : {
-
-    },
-    "在闲置" : {
-
-    },
-    "屏幕锁定时允许显示器睡眠" : {
-
-    },
-    "开机启动" : {
-
-    },
-    "快" : {
-
-    },
-    "快速切换用户:" : {
-
-    },
-    "慢" : {
-
-    },
-    "显示器关闭后立即锁定屏幕" : {
-
-    },
-    "移动光标间隔为" : {
-
-    },
-    "规则" : {
-
-    },
-    "较慢的移动会稍微增加 CPU 使用率" : {
-
-    },
-    "通用" : {
-
-    },
-    "通过检测光标移动作为确定不活动状态" : {
-
-    },
-    "锁定屏幕:" : {
-
     }
   },
   "version" : "1.0"

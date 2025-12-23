@@ -32,6 +32,9 @@ class AppState: ObservableObject {
     @AppStorage("stopCursorMoveEnabled") var stopCursorMoveEnabled: Bool = false
     @AppStorage("fastUserSwitchingEndsSession") var fastUserSwitchingEndsSession: Bool = false
     
+    // Today's Apps list limit
+    @AppStorage("todayAppsLimit") var todayAppsLimit: Int = 15
+    
     init() {
         // Bridge usageTracker updates to AppState
         trackerCancellable = usageTracker.objectWillChange.sink { [weak self] _ in

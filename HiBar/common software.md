@@ -171,3 +171,6 @@ Avid Pro Tools
 Avid Media Composer    
 Adobe Audition    
 Adobe Premiere Rush    
+
+
+

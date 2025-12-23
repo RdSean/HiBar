@@ -19,6 +19,7 @@ class AppUsageTracker: ObservableObject {
     
     private let statsEngine = UsageStatsEngine()
     var webCategorizer: WebCategorizer { statsEngine.webCategorizer } // Expose for UI
+    var appCategorizer: AppCategorizer? { statsEngine.appCategorizer } // Expose for UI
     
     /// 获取从指定开始时间起的 24 小时活动数据
     /// - Parameter startHour: 开始的小时（如 6 表示 6:00 AM）
@@ -82,9 +83,14 @@ class AppUsageTracker: ObservableObject {
         }
         
         // Initialize current app immediately
-        if let current = NSWorkspace.shared.frontmostApplication?.localizedName {
-            self.currentApp = current
+        if let currentApp = NSWorkspace.shared.frontmostApplication {
+            self.currentApp = currentApp.localizedName
+            let bundleId = currentApp.bundleIdentifier
             self.lastSwitchTime = Date()
+            
+            if let appName = self.currentApp {
+                statsEngine.updateStats(dailyStats: &dailyStats, appName: appName, bundleId: bundleId, duration: 0, isSwitch: true)
+            }
         }
         
         // Timer to save every minute and handle day transition
@@ -115,9 +121,14 @@ class AppUsageTracker: ObservableObject {
     @objc private func systemDidWake(_ notification: Notification) {
         // Resume tracking upon wake
         checkDayTransition()
-        if let current = NSWorkspace.shared.frontmostApplication?.localizedName {
-            currentApp = current
-            lastSwitchTime = Date()
+        if let currentApp = NSWorkspace.shared.frontmostApplication {
+            self.currentApp = currentApp.localizedName
+            let bundleId = currentApp.bundleIdentifier
+            self.lastSwitchTime = Date()
+            
+            if let appName = self.currentApp {
+                statsEngine.updateStats(dailyStats: &dailyStats, appName: appName, bundleId: bundleId, duration: 0, isSwitch: true)
+            }
         }
     }
     
@@ -125,12 +136,13 @@ class AppUsageTracker: ObservableObject {
         guard let app = notification.userInfo?[NSWorkspace.applicationUserInfoKey] as? NSRunningApplication,
               let appName = app.localizedName else { return }
         
+        let bundleId = app.bundleIdentifier
         DispatchQueue.main.async {
-            self.handleAppSwitch(to: appName)
+            self.handleAppSwitch(to: appName, bundleId: bundleId)
         }
     }
     
-    private func handleAppSwitch(to newApp: String) {
+    private func handleAppSwitch(to newApp: String, bundleId: String? = nil) {
         if isCurrentlyIdle {
             // 如果在空闲状态下切换应用，意味着用户回来了，Idle 逻辑会在 updateCurrentAppDuration 中自动处理
             // 这里只需要确保不打断 Idle 的退出逻辑即可
@@ -154,7 +166,8 @@ class AppUsageTracker: ObservableObject {
         lastSwitchTime = now
         totalSwitches += 1
         
-        statsEngine.updateStats(dailyStats: &dailyStats, appName: newApp, bundleId: nil, duration: 0, isSwitch: true)
+        // 即使是已经存在的记录，也尝试更新 bundleId，这样旧数据的图标也能补全
+        statsEngine.updateStats(dailyStats: &dailyStats, appName: newApp, bundleId: bundleId, duration: 0, isSwitch: true)
     }
     
     private func updateHourlyActivity(duration: Double) {
@@ -200,10 +213,13 @@ class AppUsageTracker: ObservableObject {
             
             // 2. 切回最前端 App
             isCurrentlyIdle = false
-            if let frontmostApp = NSWorkspace.shared.frontmostApplication?.localizedName {
-                currentApp = frontmostApp
+            if let frontmostApp = NSWorkspace.shared.frontmostApplication {
+                currentApp = frontmostApp.localizedName
+                let bundleId = frontmostApp.bundleIdentifier
                 lastSwitchTime = now
-                statsEngine.updateStats(dailyStats: &dailyStats, appName: frontmostApp, bundleId: nil, duration: 0, isSwitch: true)
+                if let appName = currentApp {
+                    statsEngine.updateStats(dailyStats: &dailyStats, appName: appName, bundleId: bundleId, duration: 0, isSwitch: true)
+                }
             }
         } else {
             // 正常状态累加

@@ -1,6 +1,7 @@
 import Foundation
 
 struct AppUsageStats: Codable {
+    var bundleId: String?
     var switchCount: Int = 0
     var durationInSeconds: TimeInterval = 0
     var category: AppCategory = .uncategorized
@@ -33,9 +34,13 @@ struct DailySummary: Codable, Identifiable {
 
 class UsageStatsEngine {
     private let categorizer: UsageCategorizer
-    let webCategorizer = WebCategorizer() // Integrate WebCategorizer, make it internal/public to access rules
+    let webCategorizer = WebCategorizer()
+    // Expose appCategorizer if it's the specific type we expect, for UI binding
+    var appCategorizer: AppCategorizer? {
+        return categorizer as? AppCategorizer
+    }
     
-    init(categorizer: UsageCategorizer = RuleBasedCategorizer()) {
+    init(categorizer: UsageCategorizer = AppCategorizer()) {
         self.categorizer = categorizer
     }
     
@@ -45,6 +50,9 @@ class UsageStatsEngine {
                      duration: TimeInterval, 
                      isSwitch: Bool) {
         var stats = dailyStats[appName] ?? AppUsageStats()
+        if let bid = bundleId {
+            stats.bundleId = bid
+        }
         stats.durationInSeconds += duration
         if isSwitch {
             stats.switchCount += 1

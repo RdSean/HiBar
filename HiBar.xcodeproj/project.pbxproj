@@ -34,6 +34,8 @@
 		AD3383C32EFA5CAA00B5A7F0 /* WebCategory.swift in Sources */ = {isa = PBXBuildFile; fileRef = AD3383BF2EFA5CAA00B5A7F0 /* WebCategory.swift */; };
 		AD3383C62EFA5CF100B5A7F0 /* DefaultWebRules.json in Resources */ = {isa = PBXBuildFile; fileRef = AD3383C42EFA5CF100B5A7F0 /* DefaultWebRules.json */; };
 		AD3383C82EFA765400B5A7F0 /* MenuBarHostingView.swift in Sources */ = {isa = PBXBuildFile; fileRef = AD3383C72EFA765300B5A7F0 /* MenuBarHostingView.swift */; };
+		AD3383CA2EFA9AC400B5A7F0 /* AppRulesSettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = AD3383C92EFA9AC400B5A7F0 /* AppRulesSettingsView.swift */; };
+		AD3383CC2EFA9AE100B5A7F0 /* DefaultAppRules.json in Resources */ = {isa = PBXBuildFile; fileRef = AD3383CB2EFA9AE100B5A7F0 /* DefaultAppRules.json */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -86,6 +88,8 @@
 		AD3383BF2EFA5CAA00B5A7F0 /* WebCategory.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = WebCategory.swift; sourceTree = "<group>"; };
 		AD3383C42EFA5CF100B5A7F0 /* DefaultWebRules.json */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = text.json; path = DefaultWebRules.json; sourceTree = "<group>"; };
 		AD3383C72EFA765300B5A7F0 /* MenuBarHostingView.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = MenuBarHostingView.swift; sourceTree = "<group>"; };
+		AD3383C92EFA9AC400B5A7F0 /* AppRulesSettingsView.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = AppRulesSettingsView.swift; sourceTree = "<group>"; };
+		AD3383CB2EFA9AE100B5A7F0 /* DefaultAppRules.json */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = text.json; path = DefaultAppRules.json; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -180,6 +184,7 @@
 		AD3383902EF9147700B5A7F0 /* Views */ = {
 			isa = PBXGroup;
 			children = (
+				AD3383C92EFA9AC400B5A7F0 /* AppRulesSettingsView.swift */,
 				AD3383C72EFA765300B5A7F0 /* MenuBarHostingView.swift */,
 				AD3383BA2EFA5C9A00B5A7F0 /* SettingsView.swift */,
 				AD3383B12EF9479900B5A7F0 /* ActivityPeriodView.swift */,
@@ -210,6 +215,7 @@
 		AD3383C52EFA5CF100B5A7F0 /* Resources */ = {
 			isa = PBXGroup;
 			children = (
+				AD3383CB2EFA9AE100B5A7F0 /* DefaultAppRules.json */,
 				AD3383C42EFA5CF100B5A7F0 /* DefaultWebRules.json */,
 			);
 			path = Resources;
@@ -323,6 +329,7 @@
 				AD33836A2EF90E2400B5A7F0 /* Preview Assets.xcassets in Resources */,
 				AD3383C62EFA5CF100B5A7F0 /* DefaultWebRules.json in Resources */,
 				AD3383672EF90E2400B5A7F0 /* Assets.xcassets in Resources */,
+				AD3383CC2EFA9AE100B5A7F0 /* DefaultAppRules.json in Resources */,
 				AD3383992EF914FE00B5A7F0 /* Info.plist in Resources */,
 				AD33839B2EF914FE00B5A7F0 /* Localizable.xcstrings in Resources */,
 			);
@@ -358,6 +365,7 @@
 				AD3383632EF90E2200B5A7F0 /* HiBarApp.swift in Sources */,
 				AD3383AD2EF9331D00B5A7F0 /* ContributionGraphView.swift in Sources */,
 				AD3383B02EF9345B00B5A7F0 /* AppUsageTracker.swift in Sources */,
+				AD3383CA2EFA9AC400B5A7F0 /* AppRulesSettingsView.swift in Sources */,
 				AD3383C22EFA5CAA00B5A7F0 /* URLProcessor.swift in Sources */,
 				AD3383BB2EFA5C9A00B5A7F0 /* SettingsView.swift in Sources */,
 				AD3383982EF914FE00B5A7F0 /* AppState.swift in Sources */,

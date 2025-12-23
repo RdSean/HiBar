@@ -2,11 +2,15 @@ import SwiftUI
 
 // MARK: - Navigation Enum
 enum SettingsPage: String, CaseIterable, Identifiable {
-    case general = "通用"
-    case appRules = "应用规则"
-    case webRules = "浏览器规则"
+    case general = "General"
+    case appRules = "App Rules"
+    case webRules = "Web Rules"
     
     var id: String { rawValue }
+    
+    var displayName: String {
+        return NSLocalizedString(self.rawValue, comment: "")
+    }
     
     var icon: String {
         switch self {
@@ -23,33 +27,33 @@ struct SettingsView: View {
     @State private var selectedPage: SettingsPage? = .general
     
     var body: some View {
-        NavigationView {
+        NavigationSplitView {
             // Sidebar
             List(selection: $selectedPage) {
-                Section(header: Text("通用")) {
-                    NavigationLink(destination: GeneralSettingsView(appState: appState), tag: SettingsPage.general, selection: $selectedPage) {
-                        Label(SettingsPage.general.rawValue, systemImage: SettingsPage.general.icon)
-                    }
-                }
-                
-                Section(header: Text("规则")) {
-                    NavigationLink(destination: AppRulesSettingsView(), tag: SettingsPage.appRules, selection: $selectedPage) {
-                        Label(SettingsPage.appRules.rawValue, systemImage: SettingsPage.appRules.icon)
+                    Section(header: Text(NSLocalizedString("General", comment: ""))) {
+                        NavigationLink(value: SettingsPage.general) {
+                            Label(SettingsPage.general.displayName, systemImage: SettingsPage.general.icon)
+                        }
                     }
                     
-                    NavigationLink(destination: WebRulesSettingsView(webCategorizer: appState.webCategorizer), tag: SettingsPage.webRules, selection: $selectedPage) {
-                        Label(SettingsPage.webRules.rawValue, systemImage: SettingsPage.webRules.icon)
+                    Section(header: Text(NSLocalizedString("Rules", comment: ""))) {
+                        NavigationLink(value: SettingsPage.appRules) {
+                            Label(SettingsPage.appRules.displayName, systemImage: SettingsPage.appRules.icon)
+                        }
+                        
+                        NavigationLink(value: SettingsPage.webRules) {
+                            Label(SettingsPage.webRules.displayName, systemImage: SettingsPage.webRules.icon)
+                        }
                     }
                 }
-            }
-            .listStyle(SidebarListStyle())
+                .listStyle(SidebarListStyle())
             .frame(minWidth: 200)
-            
-            // Initial Detail View
+        } detail: {
+            // Detail View
             if let page = selectedPage {
                 switch page {
                 case .general: GeneralSettingsView(appState: appState)
-                case .appRules: AppRulesSettingsView()
+                case .appRules: AppRulesSettingsView(appState: appState)
                 case .webRules: WebRulesSettingsView(webCategorizer: appState.webCategorizer)
                 }
             } else {
@@ -74,7 +78,7 @@ struct GeneralSettingsView: View {
                 
                 // Group 1: Lock Screen / Idle Detection
                 HStack(alignment: .top) {
-                    Text("锁定屏幕:")
+                    Text(NSLocalizedString("Lock Screen:", comment: ""))
                         .frame(width: 80, alignment: .trailing)
                         .padding(.top, 4)
                     
@@ -90,33 +94,44 @@ struct GeneralSettingsView: View {
                             ))
                             .labelsHidden()
                             
-                            Text("在闲置")
+                            Text(NSLocalizedString("In Idle", comment: ""))
                             Picker("", selection: Binding(
                                 get: { Int(appState.usageTracker.idleThreshold / 60) },
                                 set: { appState.usageTracker.idleThreshold = Double($0 * 60) }
                             )) {
                                 ForEach(timeOptions, id: \.self) { minute in
-                                    Text("\(minute) 分钟").tag(minute)
+                                    Text(String(format: NSLocalizedString("%lld min", comment: ""), Int64(minute))).tag(minute)
                                 }
                             }
                             .frame(width: 80)
                             .labelsHidden()
-                            Text("之后停止统计") // Adapted for HiBar context
+                            Text(NSLocalizedString("Stop tracking after", comment: ""))
                         }
                         
-                        Toggle("通过检测光标移动作为确定不活动状态", isOn: $appState.monitorCursorMovement)
-                        Toggle("显示器关闭后立即锁定屏幕", isOn: $appState.stopOnDisplaySleep)
-                        Toggle("屏幕锁定时允许显示器睡眠", isOn: $appState.allowDisplaySleepWhileLocked)
+                        HStack {
+                            Text(NSLocalizedString("Today's Apps Display Limit:", comment: ""))
+                            Picker("", selection: $appState.todayAppsLimit) {
+                                ForEach([5, 10, 15, 20, 25, 30, 40, 50], id: \.self) { limit in
+                                    Text("\(limit)").tag(limit)
+                                }
+                            }
+                            .frame(width: 80)
+                            .labelsHidden()
+                        }
+                        
+                        Toggle(NSLocalizedString("Determine inactivity by detecting cursor movement", comment: ""), isOn: $appState.monitorCursorMovement)
+                        Toggle(NSLocalizedString("Lock screen immediately after display sleep", comment: ""), isOn: $appState.stopOnDisplaySleep)
+                        Toggle(NSLocalizedString("Allow display sleep while screen is locked", comment: ""), isOn: $appState.allowDisplaySleepWhileLocked)
                         
                         // Launch at Login integration
                         Divider().padding(.vertical, 4)
-                        Toggle("开机启动", isOn: $appState.launchAtLogin)
+                        Toggle(NSLocalizedString("Launch at Login", comment: ""), isOn: $appState.launchAtLogin)
                     }
                 }
                 
                 // Group 2: Cursor
                 HStack(alignment: .top) {
-                    Text("光标:")
+                    Text(NSLocalizedString("Cursor:", comment: ""))
                         .frame(width: 80, alignment: .trailing)
                         .padding(.top, 4)
                     
@@ -125,10 +140,10 @@ struct GeneralSettingsView: View {
                             Toggle("", isOn: $appState.simulateCursorMovement)
                                 .labelsHidden()
                             
-                            Text("移动光标间隔为")
+                            Text(NSLocalizedString("Move cursor interval is", comment: ""))
                             Picker("", selection: $appState.cursorMoveInterval) {
                                 ForEach(timeOptions, id: \.self) { minute in
-                                    Text("\(minute) 分钟").tag(minute)
+                                    Text(String(format: NSLocalizedString("%lld min", comment: ""), Int64(minute))).tag(minute)
                                 }
                             }
                             .frame(width: 80)
@@ -136,28 +151,28 @@ struct GeneralSettingsView: View {
                         }
                         
                         HStack {
-                            Text("在闲置")
+                            Text(NSLocalizedString("In Idle", comment: ""))
                                 .foregroundColor(.secondary) // Indent logic visual
                                 .padding(.leading, 24)
                             Picker("", selection: $appState.startCursorMoveAfter) {
                                 ForEach(timeOptions, id: \.self) { minute in
-                                    Text("\(minute) 分钟").tag(minute)
+                                    Text(String(format: NSLocalizedString("%lld min", comment: ""), Int64(minute))).tag(minute)
                                 }
                             }
                             .frame(width: 80)
                             .labelsHidden()
-                            Text("之后开始移动")
+                            Text(NSLocalizedString("Start moving after", comment: ""))
                         }
                         
                         VStack(alignment: .leading) {
-                            Text("光标移动速度:")
+                            Text(NSLocalizedString("Cursor move speed:", comment: ""))
                             HStack {
-                                Text("快")
+                                Text(NSLocalizedString("Fast", comment: ""))
                                 Slider(value: $appState.cursorMoveSpeed, in: 0...1)
                                     .frame(width: 150)
-                                Text("慢")
+                                Text(NSLocalizedString("Slow", comment: ""))
                             }
-                            Text("较慢的移动会稍微增加 CPU 使用率")
+                            Text(NSLocalizedString("Slower movement will slightly increase CPU usage", comment: ""))
                                 .font(.caption)
                                 .foregroundColor(.secondary)
                         }
@@ -167,27 +182,27 @@ struct GeneralSettingsView: View {
                             Toggle("", isOn: $appState.stopCursorMoveEnabled)
                                 .labelsHidden()
                             
-                            Text("在闲置")
+                            Text(NSLocalizedString("In Idle", comment: ""))
                             Picker("", selection: $appState.stopCursorMoveAfter) {
                                 ForEach(timeOptions, id: \.self) { minute in
-                                    Text("\(minute) 分钟").tag(minute)
+                                    Text(String(format: NSLocalizedString("%lld min", comment: ""), Int64(minute))).tag(minute)
                                 }
                             }
                             .frame(width: 80)
                             .labelsHidden()
-                            Text("之后停止移动光标")
+                            Text(NSLocalizedString("Stop moving cursor after", comment: ""))
                         }
                     }
                 }
                 
                 // Group 3: User Switching
                 HStack(alignment: .top) {
-                    Text("快速切换用户:")
+                    Text(NSLocalizedString("Fast User Switching:", comment: ""))
                         .frame(width: 80, alignment: .trailing)
                         .padding(.top, 4)
                     
                     VStack(alignment: .leading) {
-                        Toggle("切换用户时结束会话", isOn: $appState.fastUserSwitchingEndsSession)
+                        Toggle(NSLocalizedString("End session when switching users", comment: ""), isOn: $appState.fastUserSwitchingEndsSession)
                     }
                 }
                 
@@ -204,24 +219,7 @@ struct GeneralSettingsView: View {
             .padding(40)
         }
         .background(Color(NSColor.windowBackgroundColor))
-        .navigationTitle("通用")
-    }
-}
-
-// MARK: - App Rules Settings View (Placeholder)
-struct AppRulesSettingsView: View {
-    var body: some View {
-        VStack {
-            Image(systemName: "square.grid.2x2")
-                .font(.system(size: 48))
-                .foregroundColor(.secondary)
-                .padding()
-            Text("App Rules Configuration")
-                .font(.headline)
-            Text("Coming Soon...")
-                .foregroundColor(.secondary)
-        }
-        .navigationTitle("App Rules")
+        .navigationTitle(NSLocalizedString("General", comment: ""))
     }
 }
 
@@ -272,7 +270,7 @@ struct WebRulesSettingsView: View {
             HStack {
                 Image(systemName: "magnifyingglass")
                     .foregroundColor(.secondary)
-                TextField("Search domains...", text: $searchText)
+                TextField(NSLocalizedString("Search domains...", comment: ""), text: $searchText)
                     .textFieldStyle(PlainTextFieldStyle())
             }
             .padding(10)
@@ -301,7 +299,7 @@ struct WebRulesSettingsView: View {
                 
                 Spacer()
                 
-                Text("\(filteredRules.count) rules")
+                Text(String(format: NSLocalizedString("%lld rules", comment: ""), Int64(filteredRules.count)))
                     .font(.caption)
                     .foregroundColor(.secondary)
                 
@@ -310,7 +308,7 @@ struct WebRulesSettingsView: View {
             .padding(10)
             .background(Color(NSColor.windowBackgroundColor))
         }
-        .navigationTitle("Web Rules")
+        .navigationTitle(NSLocalizedString("Web Rules", comment: ""))
         .sheet(isPresented: $showingAddRule) {
             RuleEditorView(webCategorizer: webCategorizer, isPresented: $showingAddRule, existingRule: nil)
         }
@@ -354,7 +352,7 @@ struct RuleRow: View {
                 .foregroundColor(.accentColor)
                 .cornerRadius(4)
             
-            Button("Edit") {
+            Button(NSLocalizedString("Edit", comment: "")) {
                 action()
             }
             .buttonStyle(BorderedButtonStyle())
@@ -377,14 +375,14 @@ struct RuleEditorView: View {
     
     var body: some View {
         VStack(spacing: 20) {
-            Text(isEditing ? "Edit Rule" : "Add Rule")
+            Text(NSLocalizedString(isEditing ? "Edit Rule" : "Add Rule", comment: ""))
                 .font(.headline)
             
             Form {
-                TextField("Domain (e.g. example.com)", text: $domain)
+                TextField(NSLocalizedString("Domain (e.g. example.com)", comment: ""), text: $domain)
                     .disabled(isEditing)
                 
-                Picker("Category", selection: $category) {
+                Picker(NSLocalizedString("Category", comment: ""), selection: $category) {
                     ForEach(WebCategory.allCases) { cat in
                         Text(cat.displayName).tag(cat)
                     }
@@ -394,7 +392,7 @@ struct RuleEditorView: View {
             
             HStack {
                 if isEditing && !(existingRule?.isDefault ?? false) {
-                    Button("Delete Rule") {
+                    Button(NSLocalizedString("Delete Rule", comment: "")) {
                         if let d = existingRule?.domain {
                             webCategorizer.removeUserRule(domain: d)
                         }
@@ -403,7 +401,7 @@ struct RuleEditorView: View {
                     .foregroundColor(.red)
                 } else if isEditing && (existingRule?.isDefault ?? false) {
                      // Can't delete default rules
-                     Button("Reset to Default") {
+                     Button(NSLocalizedString("Reset to Default", comment: "")) {
                          if let d = existingRule?.domain {
                              webCategorizer.removeUserRule(domain: d)
                          }
@@ -415,12 +413,12 @@ struct RuleEditorView: View {
                 
                 Spacer()
                 
-                Button("Cancel") {
+                Button(NSLocalizedString("Cancel", comment: "")) {
                     isPresented = false
                 }
                 .keyboardShortcut(.cancelAction)
                 
-                Button("Save") {
+                Button(NSLocalizedString("Save", comment: "")) {
                     saveRule()
                     isPresented = false
                 }
