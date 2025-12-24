@@ -7,6 +7,16 @@
     "%lld" : {
 
     },
+    "%lld %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$lld %2$@"
+          }
+        }
+      }
+    },
     "%lld min" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -61,12 +71,36 @@
         }
       }
     },
+    "%lldh %lldm" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$lldh %2$lldm"
+          }
+        }
+      }
+    },
     "%lldm · %lld" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "new",
             "value" : "%1$lldm · %2$lld"
+          }
+        }
+      }
+    },
+    "^https://.*" : {
+
+    },
+    "Action" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "动作"
           }
         }
       }
@@ -148,6 +182,50 @@
         }
       }
     },
+    "Application:" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "应用:"
+          }
+        }
+      }
+    },
+    "Apply Goal" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "应用目标"
+          }
+        }
+      }
+    },
+    "Apply Settings" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "应用设置"
+          }
+        }
+      }
+    },
+    "Apply Status" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "应用状态"
+          }
+        }
+      }
+    },
     "Cancel" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -166,6 +244,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "分类"
+          }
+        }
+      }
+    },
+    "Category Breakdown" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "分类统计"
           }
         }
       }
@@ -291,6 +380,9 @@
         }
       }
     },
+    "Category:" : {
+
+    },
     "Coding Activity Periods" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -298,6 +390,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "今日活动"
+          }
+        }
+      }
+    },
+    "Configure the text displayed in the menu bar and details view." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "配置在菜单栏和详情视图中显示的文本。"
           }
         }
       }
@@ -357,6 +460,39 @@
         }
       }
     },
+    "Daily Goal:" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "每日目标:"
+          }
+        }
+      }
+    },
+    "Daily Target" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "每日目标"
+          }
+        }
+      }
+    },
+    "Delete" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "删除"
+          }
+        }
+      }
+    },
     "Delete Rule" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -367,6 +503,20 @@
           }
         }
       }
+    },
+    "Detail Description:" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "详情描述文字:"
+          }
+        }
+      }
+    },
+    "Detailed description shown when hovering or in focus mode." : {
+
     },
     "Details (Shown on hover)" : {
       "extractionState" : "manual",
@@ -397,6 +547,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "域名 (例如 example.com)"
+          }
+        }
+      }
+    },
+    "Domain:" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "域名:"
           }
         }
       }
@@ -445,6 +606,9 @@
         }
       }
     },
+    "example.com" : {
+
+    },
     "Fast" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -478,6 +642,20 @@
         }
       }
     },
+    "Hide Idle Stats" : {
+
+    },
+    "hours" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "小时"
+          }
+        }
+      }
+    },
     "Hover me to see more details about your current task." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -488,6 +666,9 @@
           }
         }
       }
+    },
+    "https://example.com/path" : {
+
     },
     "Idle" : {
       "comment" : "App name for idle time",
@@ -566,6 +747,39 @@
         }
       }
     },
+    "Match" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "匹配"
+          }
+        }
+      }
+    },
+    "Menu Bar Text:" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "菜单栏文字:"
+          }
+        }
+      }
+    },
+    "minutes" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "分钟"
+          }
+        }
+      }
+    },
     "More" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -609,6 +823,17 @@
         }
       }
     },
+    "Productive: %dh %dm" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "高效: %d时 %d分"
+          }
+        }
+      }
+    },
     "Quit" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -616,6 +841,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "退出"
+          }
+        }
+      }
+    },
+    "Regex:" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正则表达式:"
           }
         }
       }
@@ -665,12 +901,15 @@
       }
     },
     "Search Apps" : {
+
+    },
+    "Search apps..." : {
       "extractionState" : "manual",
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "搜索应用"
+            "value" : "搜索应用..."
           }
         }
       }
@@ -693,6 +932,28 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "请选择设置项"
+          }
+        }
+      }
+    },
+    "Select App..." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "选择应用..."
+          }
+        }
+      }
+    },
+    "Set your daily productive work target. This will be used to calculate your efficiency and display in the history graph." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "设置您的每日高效工作目标。这将用于计算您的效率并在历史图表中显示。"
           }
         }
       }
@@ -741,6 +1002,17 @@
         }
       }
     },
+    "Status Display" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "状态显示"
+          }
+        }
+      }
+    },
     "Stop moving cursor after" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -762,6 +1034,31 @@
           }
         }
       }
+    },
+    "Target Settings" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "目标设定"
+          }
+        }
+      }
+    },
+    "Test URL:" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "测试 URL:"
+          }
+        }
+      }
+    },
+    "The text shown in the menu bar." : {
+
     },
     "Today: %dh %dm" : {
       "extractionState" : "manual",
@@ -828,13 +1125,35 @@
         }
       }
     },
+    "Total: %dh %dm" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "总计: %d时 %d分"
+          }
+        }
+      }
+    },
+    "Type:" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "类型:"
+          }
+        }
+      }
+    },
     "Usage History" : {
       "extractionState" : "manual",
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "历史用量"
+            "value" : "历史记录"
           }
         }
       }

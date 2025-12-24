@@ -69,12 +69,16 @@ class AppDelegate: NSObject, NSApplicationDelegate {
             button.addSubview(hostingView)
             
             // Constraints to fill the button. 
-            // This ensures the button grows/shrinks with the SwiftUI content.
+            // We need to ensure the button's size is also driven by the hostingView's intrinsic content size.
             NSLayoutConstraint.activate([
                 hostingView.topAnchor.constraint(equalTo: button.topAnchor),
                 hostingView.bottomAnchor.constraint(equalTo: button.bottomAnchor),
                 hostingView.leadingAnchor.constraint(equalTo: button.leadingAnchor),
-                hostingView.trailingAnchor.constraint(equalTo: button.trailingAnchor)
+                hostingView.trailingAnchor.constraint(equalTo: button.trailingAnchor),
+                
+                // Drive the button's size from the hosting view
+                button.widthAnchor.constraint(equalTo: hostingView.widthAnchor),
+                button.heightAnchor.constraint(equalTo: hostingView.heightAnchor)
             ])
         }
     }
@@ -108,7 +112,7 @@ class AppDelegate: NSObject, NSApplicationDelegate {
             window.titlebarAppearsTransparent = true
             window.toolbarStyle = .unified
             
-            window.contentView = NSHostingView(rootView: settingsView)
+            window.contentView = NSHostingView(rootView: settingsView.environmentObject(appState))
             settingsWindow = window
         }
         

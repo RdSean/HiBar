@@ -26,10 +26,31 @@ struct DailySummary: Codable, Identifiable {
     let totalDuration: TimeInterval
     let totalSwitches: Int
     var hourlyActivity: [Int: Double] = [:] // 0-23
+    var hourlyIdleDuration: [Int: Double] = [:] // 0-23, idle duration per hour
     var categoryBreakdown: [String: TimeInterval] = [:] // AppCategory.rawValue -> Duration
     
-    // Optional: Web breakdown summary if needed in future
-    // var webCategoryBreakdown: [String: TimeInterval] = [:]
+    enum CodingKeys: String, CodingKey {
+        case date, totalDuration, totalSwitches, hourlyActivity, hourlyIdleDuration, categoryBreakdown
+    }
+    
+    init(date: String, totalDuration: TimeInterval, totalSwitches: Int, hourlyActivity: [Int: Double] = [:], hourlyIdleDuration: [Int: Double] = [:], categoryBreakdown: [String: TimeInterval] = [:]) {
+        self.date = date
+        self.totalDuration = totalDuration
+        self.totalSwitches = totalSwitches
+        self.hourlyActivity = hourlyActivity
+        self.hourlyIdleDuration = hourlyIdleDuration
+        self.categoryBreakdown = categoryBreakdown
+    }
+    
+    init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        date = try container.decode(String.self, forKey: .date)
+        totalDuration = try container.decode(TimeInterval.self, forKey: .totalDuration)
+        totalSwitches = try container.decode(Int.self, forKey: .totalSwitches)
+        hourlyActivity = try container.decode([Int: Double].self, forKey: .hourlyActivity)
+        hourlyIdleDuration = try container.decodeIfPresent([Int: Double].self, forKey: .hourlyIdleDuration) ?? [:]
+        categoryBreakdown = try container.decode([String: TimeInterval].self, forKey: .categoryBreakdown)
+    }
 }
 
 class UsageStatsEngine {
@@ -59,9 +80,8 @@ class UsageStatsEngine {
         }
         
         // 1. App Categorization
-        if stats.category == .uncategorized {
-            stats.category = categorizer.categorize(appName: appName, bundleId: bundleId)
-        }
+        // 总是重新分类以确保规则变更能立即生效，且能利用最新的 bundleId 信息
+        stats.category = categorizer.categorize(appName: appName, bundleId: stats.bundleId)
         
         // 2. Browser / Web Categorization Logic
         if let bid = bundleId, let browserType = getBrowserType(from: bid) {
@@ -149,7 +169,8 @@ class UsageStatsEngine {
     func createSummary(date: String, 
                        dailyStats: [String: AppUsageStats], 
                        totalSwitches: Int, 
-                       hourlyActivity: [Int: Double]) -> DailySummary {
+                       hourlyActivity: [Int: Double],
+                       hourlyIdleDuration: [Int: Double] = [:]) -> DailySummary {
         let totalDuration = dailyStats.values.reduce(0) { $0 + $1.durationInSeconds }
         let breakdown = calculateCategoryBreakdown(dailyStats: dailyStats)
         
@@ -158,6 +179,7 @@ class UsageStatsEngine {
             totalDuration: totalDuration,
             totalSwitches: totalSwitches,
             hourlyActivity: hourlyActivity,
+            hourlyIdleDuration: hourlyIdleDuration,
             categoryBreakdown: breakdown
         )
     }

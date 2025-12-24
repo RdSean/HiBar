@@ -1,9 +1,12 @@
 import SwiftUI
 
 struct ContributionGraphView: View {
-    let data: [String: Double]
+    let data: [String: DailySummary]
     let targetValue: Double
     let blockColor: Color
+    
+    @State private var hoveredDate: String?
+    @State private var hoveredSummary: DailySummary?
     
     private let spacing: CGFloat = 3
     private let blockSize: CGFloat = 12
@@ -54,12 +57,13 @@ struct ContributionGraphView: View {
                                     
                                     if let date = calendar.date(byAdding: .day, value: -daysAgo, to: thisSunday) {
                                         let dateString = AppUsageTracker.dateFormatter.string(from: date)
-                                        let value = data[dateString] ?? 0
+                                        let summary = data[dateString]
+                                        let value = summary?.totalDuration ?? 0
                                         
                                         if date > today {
-                                            block(color: Color.clear, value: 0, date: date)
+                                            block(color: Color.clear, value: 0, date: date, summary: nil)
                                         } else {
-                                            block(color: color(for: value), value: value, date: date)
+                                            block(color: color(for: value), value: value, date: date, summary: summary)
                                         }
                                     }
                                 }
@@ -77,11 +81,89 @@ struct ContributionGraphView: View {
         return formatter.shortMonthSymbols[month - 1]
     }
 
-    private func block(color: Color, value: Double, date: Date) -> some View {
-        RoundedRectangle(cornerRadius: cornerRadius)
+    private func block(color: Color, value: Double, date: Date, summary: DailySummary?) -> some View {
+        let dateString = AppUsageTracker.dateFormatter.string(from: date)
+        
+        return RoundedRectangle(cornerRadius: cornerRadius)
             .fill(color)
             .frame(width: blockSize, height: blockSize)
+            .popover(item: Binding(
+                get: { hoveredDate == dateString ? summary : nil },
+                set: { if $0 == nil { hoveredDate = nil } }
+            ), arrowEdge: .top) { item in
+                summaryView(for: item)
+            }
+            .onHover { isHovered in
+                if isHovered {
+                    hoveredDate = dateString
+                } else if hoveredDate == dateString {
+                    hoveredDate = nil
+                }
+            }
             .help(tooltipText(for: value, date: date))
+    }
+    
+    private func summaryView(for summary: DailySummary) -> some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text(summary.date)
+                .font(.headline)
+            
+            let hours = Int(summary.totalDuration / 3600)
+            let minutes = Int((summary.totalDuration.truncatingRemainder(dividingBy: 3600)) / 60)
+            
+            // 计算高效工作时间
+            let productiveDuration = summary.categoryBreakdown.reduce(0.0) { total, item in
+                let category = AppCategory(rawValue: item.key) ?? .uncategorized
+                return total + (category.isProductive ? item.value : 0)
+            }
+            let pHours = Int(productiveDuration / 3600)
+            let pMinutes = Int((productiveDuration.truncatingRemainder(dividingBy: 3600)) / 60)
+            
+            VStack(alignment: .leading, spacing: 4) {
+                HStack {
+                    Label(String(format: NSLocalizedString("Total: %dh %dm", comment: ""), hours, minutes), systemImage: "clock")
+                    Spacer()
+                    Label(String(format: NSLocalizedString("%lld switches", comment: ""), Int64(summary.totalSwitches)), systemImage: "arrow.left.arrow.right")
+                }
+                
+                HStack {
+                    Label(String(format: NSLocalizedString("Productive: %dh %dm", comment: ""), pHours, pMinutes), systemImage: "bolt.fill")
+                        .foregroundColor(.green)
+                    Spacer()
+                }
+            }
+            .font(.caption)
+            .foregroundColor(.secondary)
+            
+            Divider()
+            
+            VStack(alignment: .leading, spacing: 4) {
+                Text(NSLocalizedString("Category Breakdown", comment: ""))
+                    .font(.caption)
+                    .bold()
+                
+                let sortedCategories = summary.categoryBreakdown.sorted { $0.value > $1.value }
+                ForEach(sortedCategories.prefix(5), id: \.key) { key, value in
+                    let category = AppCategory(rawValue: key) ?? .uncategorized
+                    let h = Int(value / 3600)
+                    let m = Int((value.truncatingRemainder(dividingBy: 3600)) / 60)
+                    
+                    HStack {
+                        Circle()
+                            .fill(category.color)
+                            .frame(width: 8, height: 8)
+                        Text(category.displayName)
+                            .font(.caption2)
+                        Spacer()
+                        Text("\(h)h \(m)m")
+                            .font(.caption2.monospacedDigit())
+                            .foregroundColor(.secondary)
+                    }
+                }
+            }
+        }
+        .padding()
+        .frame(width: 200)
     }
 
     private func color(for value: Double) -> Color {

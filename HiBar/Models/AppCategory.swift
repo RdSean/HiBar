@@ -26,13 +26,13 @@ enum AppCategory: String, Codable, CaseIterable, Identifiable {
         case .development: return .blue
         case .productivity: return .green
         case .social: return .orange
-        case .communication: return .teal
-        case .entertainment: return .purple
+        case .communication: return .purple // 更改为紫色
+        case .entertainment: return .red // 更改为红色
         case .design: return .pink
         case .education: return .indigo
         case .shopping: return .yellow
-        case .utility: return .gray
-        case .idle: return Color(white: 0.8) // 浅灰色表示发呆
+        case .utility: return .cyan // 更改为青色
+        case .idle: return Color.secondary.opacity(0.5)
         case .uncategorized: return .secondary
         }
     }
@@ -48,8 +48,17 @@ enum AppCategory: String, Codable, CaseIterable, Identifiable {
         case .education: return "book"
         case .shopping: return "cart"
         case .utility: return "wrench.and.screwdriver"
-        case .idle: return "moon.zzz"
+        case .idle: return "zzz"
         case .uncategorized: return "questionmark.circle"
+        }
+    }
+    
+    var isProductive: Bool {
+        switch self {
+        case .development, .productivity, .design, .education, .communication:
+            return true
+        default:
+            return false
         }
     }
 }

@@ -3,36 +3,76 @@ import SwiftUI
 struct UsageStatsView: View {
     @ObservedObject var usageTracker: AppUsageTracker
     @AppStorage("todayAppsLimit") var todayAppsLimit: Int = 15
+    @AppStorage("hideIdleStats") var hideIdleStats: Bool = false
     
     var sortedStats: [(key: String, value: AppUsageStats)] {
-        usageTracker.dailyStats.sorted { $0.value.durationInSeconds > $1.value.durationInSeconds }
+        let stats = usageTracker.dailyStats
+        if hideIdleStats {
+            return stats.filter { $0.value.category != .idle }
+                .sorted { $0.value.durationInSeconds > $1.value.durationInSeconds }
+        }
+        return stats.sorted { $0.value.durationInSeconds > $1.value.durationInSeconds }
     }
     
     // 准备全量数据字典
-    private var fullHistoryData: [String: Double] {
-        var data: [String: Double] = [:]
+    private var fullHistoryData: [String: DailySummary] {
+        var data: [String: DailySummary] = [:]
         
         // 1. 填入历史数据
         for summary in usageTracker.historyUsageStats {
-            data[summary.date] = summary.totalDuration
+            if hideIdleStats {
+                // 如果开启隐藏发呆，过滤掉历史记录中的发呆分类
+                var filteredBreakdown = summary.categoryBreakdown
+                filteredBreakdown.removeValue(forKey: AppCategory.idle.rawValue)
+                let filteredTotal = filteredBreakdown.values.reduce(0.0, +)
+                
+                let filteredSummary = DailySummary(
+                    date: summary.date,
+                    totalDuration: filteredTotal,
+                    totalSwitches: summary.totalSwitches,
+                    hourlyActivity: summary.hourlyActivity, 
+                    hourlyIdleDuration: summary.hourlyIdleDuration,
+                    categoryBreakdown: filteredBreakdown
+                )
+                data[summary.date] = filteredSummary
+            } else {
+                data[summary.date] = summary
+            }
         }
         
         // 2. 填入（覆盖）今日数据
-        let todayTotal = usageTracker.dailyStats.values.reduce(0.0) { $0 + $1.durationInSeconds }
-        data[usageTracker.lastSaveDate] = todayTotal
+        let todayStats = hideIdleStats ? usageTracker.dailyStats.values.filter { $0.category != .idle } : Array(usageTracker.dailyStats.values)
+        let todayTotal = todayStats.reduce(0.0) { $0 + $1.durationInSeconds }
+        let todaySwitches = todayStats.reduce(0) { $0 + $1.switchCount }
+        
+        var categoryBreakdown: [String: TimeInterval] = [:]
+        for stats in todayStats {
+            categoryBreakdown[stats.category.rawValue, default: 0] += stats.durationInSeconds
+        }
+        
+        let todaySummary = DailySummary(
+            date: usageTracker.lastSaveDate,
+            totalDuration: todayTotal,
+            totalSwitches: todaySwitches,
+            hourlyActivity: usageTracker.currentHourlyActivity,
+            hourlyIdleDuration: usageTracker.currentIdleHourlyActivity,
+            categoryBreakdown: categoryBreakdown
+        )
+        data[usageTracker.lastSaveDate] = todaySummary
         
         return data
     }
     
     private var targetValue: Double {
-        let maxVal = fullHistoryData.values.max() ?? 3600
-        return max(maxVal, 3600)
+        let maxVal = fullHistoryData.values.map { $0.totalDuration }.max() ?? usageTracker.dailyTargetDuration
+        return max(maxVal, usageTracker.dailyTargetDuration)
     }
     
     // 分类统计汇总
     private var categoryBreakdown: [(category: AppCategory, duration: TimeInterval)] {
         var breakdown: [AppCategory: TimeInterval] = [:]
-        for stats in usageTracker.dailyStats.values {
+        let statsToCount = hideIdleStats ? usageTracker.dailyStats.values.filter { $0.category != .idle } : Array(usageTracker.dailyStats.values)
+        for stats in statsToCount {
             breakdown[stats.category, default: 0] += stats.durationInSeconds
         }
         return breakdown.map { (category: $0.key, duration: $0.value) }.sorted { $0.duration > $1.duration }
@@ -77,17 +117,30 @@ struct UsageStatsView: View {
     
     // 统计摘要
     private var summaryText: some View {
-        let todayTotal = usageTracker.dailyStats.values.reduce(0.0) { $0 + $1.durationInSeconds }
+        let statsToCount = hideIdleStats ? usageTracker.dailyStats.values.filter { $0.category != .idle } : Array(usageTracker.dailyStats.values)
+        let todayTotal = statsToCount.reduce(0.0) { $0 + $1.durationInSeconds }
         let hours = Int(todayTotal / 3600)
         let minutes = Int((todayTotal.truncatingRemainder(dividingBy: 3600)) / 60)
+        
+        let productiveTotal = statsToCount.reduce(0.0) { total, stats in
+            total + (stats.category.isProductive ? stats.durationInSeconds : 0)
+        }
+        let pHours = Int(productiveTotal / 3600)
+        let pMinutes = Int((productiveTotal.truncatingRemainder(dividingBy: 3600)) / 60)
         
         let topApps = sortedStats.prefix(3).map { $0.key }.joined(separator: ", ")
         
         return VStack(alignment: .leading, spacing: 4) {
-            Text(String(format: NSLocalizedString("Today: %dh %dm", comment: ""), hours, minutes))
-                .font(.caption)
-                .bold()
-                .foregroundColor(.primary)
+            HStack(spacing: 8) {
+                Text(String(format: NSLocalizedString("Today: %dh %dm", comment: ""), hours, minutes))
+                    .font(.caption)
+                    .bold()
+                    .foregroundColor(.primary)
+                
+                Text(String(format: NSLocalizedString("Productive: %dh %dm", comment: ""), pHours, pMinutes))
+                    .font(.caption)
+                    .foregroundColor(.green)
+            }
             
             if !topApps.isEmpty {
                 Text(String(format: NSLocalizedString("Top Apps: %@", comment: ""), topApps))
@@ -138,7 +191,7 @@ struct UsageStatsView: View {
             Divider()
             
             // 活跃时段图表
-            ActivityPeriodView(hourlyActivity: usageTracker.getActivityFor24Hours(startingAt: 6))
+            ActivityPeriodView(hourlyActivity: usageTracker.getActivityFor24Hours(startingAt: 6, excludeIdle: hideIdleStats))
                 .frame(height: 160)
             
             Divider()

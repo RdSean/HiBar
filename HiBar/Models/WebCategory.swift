@@ -20,16 +20,12 @@ enum WebCategory: String, Codable, CaseIterable, Identifiable {
     var id: String { self.rawValue }
     
     var displayName: String {
-        let raw = self.rawValue
-        // 专门处理 socialMedia 这种驼峰命名的情况，将其转为首字母大写的 WebCategory_SocialMedia
-        let capitalized: String
-        if raw == "socialMedia" {
-            capitalized = "SocialMedia"
-        } else {
-            capitalized = raw.prefix(1).uppercased() + raw.dropFirst()
-        }
-        let key = "WebCategory_\(capitalized)"
-        return NSLocalizedString(key, comment: "Web Category Name")
+        // 直接复用 AppCategory 的 displayName
+        return self.appCategory.displayName
+    }
+    
+    var iconName: String {
+        return self.appCategory.iconName
     }
     
     // 映射到顶层 AppCategory
@@ -39,12 +35,16 @@ enum WebCategory: String, Codable, CaseIterable, Identifiable {
         case .learning: return .education
         case .socialMedia: return .social
         case .video, .music: return .entertainment
-        case .news: return .productivity // 暂时归为生产力/阅读
+        case .news: return .productivity
         case .shopping: return .shopping
         case .design: return .design
         case .communication: return .communication
         case .utility: return .utility
         case .uncategorized: return .uncategorized
         }
+    }
+    
+    var color: Color {
+        return self.appCategory.color
     }
 }

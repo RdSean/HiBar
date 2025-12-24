@@ -36,6 +36,10 @@
 		AD3383C82EFA765400B5A7F0 /* MenuBarHostingView.swift in Sources */ = {isa = PBXBuildFile; fileRef = AD3383C72EFA765300B5A7F0 /* MenuBarHostingView.swift */; };
 		AD3383CA2EFA9AC400B5A7F0 /* AppRulesSettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = AD3383C92EFA9AC400B5A7F0 /* AppRulesSettingsView.swift */; };
 		AD3383CC2EFA9AE100B5A7F0 /* DefaultAppRules.json in Resources */ = {isa = PBXBuildFile; fileRef = AD3383CB2EFA9AE100B5A7F0 /* DefaultAppRules.json */; };
+		AD3383CF2EFAAB2300B5A7F0 /* AppIconUtils.swift in Sources */ = {isa = PBXBuildFile; fileRef = AD3383CD2EFAAB2300B5A7F0 /* AppIconUtils.swift */; };
+		AD3383D12EFB9B5300B5A7F0 /* WebRule.swift in Sources */ = {isa = PBXBuildFile; fileRef = AD3383D02EFB9B5300B5A7F0 /* WebRule.swift */; };
+		AD3383D32EFB9B6900B5A7F0 /* WebRulesSettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = AD3383D22EFB9B6900B5A7F0 /* WebRulesSettingsView.swift */; };
+		AD3383D52EFBA1AF00B5A7F0 /* TargetSettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = AD3383D42EFBA1AF00B5A7F0 /* TargetSettingsView.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -90,6 +94,10 @@
 		AD3383C72EFA765300B5A7F0 /* MenuBarHostingView.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = MenuBarHostingView.swift; sourceTree = "<group>"; };
 		AD3383C92EFA9AC400B5A7F0 /* AppRulesSettingsView.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = AppRulesSettingsView.swift; sourceTree = "<group>"; };
 		AD3383CB2EFA9AE100B5A7F0 /* DefaultAppRules.json */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = text.json; path = DefaultAppRules.json; sourceTree = "<group>"; };
+		AD3383CD2EFAAB2300B5A7F0 /* AppIconUtils.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = AppIconUtils.swift; sourceTree = "<group>"; };
+		AD3383D02EFB9B5300B5A7F0 /* WebRule.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = WebRule.swift; sourceTree = "<group>"; };
+		AD3383D22EFB9B6900B5A7F0 /* WebRulesSettingsView.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = WebRulesSettingsView.swift; sourceTree = "<group>"; };
+		AD3383D42EFBA1AF00B5A7F0 /* TargetSettingsView.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = TargetSettingsView.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -143,6 +151,7 @@
 				AD3383622EF90E2200B5A7F0 /* HiBarApp.swift */,
 				AD3383662EF90E2400B5A7F0 /* Assets.xcassets */,
 				AD33836B2EF90E2400B5A7F0 /* HiBar.entitlements */,
+				AD3383CE2EFAAB2300B5A7F0 /* Utilities */,
 				AD3383C52EFA5CF100B5A7F0 /* Resources */,
 				AD3383AF2EF9345B00B5A7F0 /* Models */,
 				AD3383942EF914FD00B5A7F0 /* AppDelegate.swift */,
@@ -184,6 +193,8 @@
 		AD3383902EF9147700B5A7F0 /* Views */ = {
 			isa = PBXGroup;
 			children = (
+				AD3383D42EFBA1AF00B5A7F0 /* TargetSettingsView.swift */,
+				AD3383D22EFB9B6900B5A7F0 /* WebRulesSettingsView.swift */,
 				AD3383C92EFA9AC400B5A7F0 /* AppRulesSettingsView.swift */,
 				AD3383C72EFA765300B5A7F0 /* MenuBarHostingView.swift */,
 				AD3383BA2EFA5C9A00B5A7F0 /* SettingsView.swift */,
@@ -200,6 +211,7 @@
 		AD3383AF2EF9345B00B5A7F0 /* Models */ = {
 			isa = PBXGroup;
 			children = (
+				AD3383D02EFB9B5300B5A7F0 /* WebRule.swift */,
 				AD3383BC2EFA5CAA00B5A7F0 /* BrowserMonitor.swift */,
 				AD3383BE2EFA5CAA00B5A7F0 /* URLProcessor.swift */,
 				AD3383BD2EFA5CAA00B5A7F0 /* WebCategorizer.swift */,
@@ -219,6 +231,14 @@
 				AD3383C42EFA5CF100B5A7F0 /* DefaultWebRules.json */,
 			);
 			path = Resources;
+			sourceTree = "<group>";
+		};
+		AD3383CE2EFAAB2300B5A7F0 /* Utilities */ = {
+			isa = PBXGroup;
+			children = (
+				AD3383CD2EFAAB2300B5A7F0 /* AppIconUtils.swift */,
+			);
+			path = Utilities;
 			sourceTree = "<group>";
 		};
 /* End PBXGroup section */
@@ -362,12 +382,16 @@
 				AD3383C02EFA5CAA00B5A7F0 /* BrowserMonitor.swift in Sources */,
 				AD3383C32EFA5CAA00B5A7F0 /* WebCategory.swift in Sources */,
 				AD3383B62EFA3FCB00B5A7F0 /* AppCategory.swift in Sources */,
+				AD3383D52EFBA1AF00B5A7F0 /* TargetSettingsView.swift in Sources */,
 				AD3383632EF90E2200B5A7F0 /* HiBarApp.swift in Sources */,
 				AD3383AD2EF9331D00B5A7F0 /* ContributionGraphView.swift in Sources */,
 				AD3383B02EF9345B00B5A7F0 /* AppUsageTracker.swift in Sources */,
 				AD3383CA2EFA9AC400B5A7F0 /* AppRulesSettingsView.swift in Sources */,
+				AD3383D12EFB9B5300B5A7F0 /* WebRule.swift in Sources */,
 				AD3383C22EFA5CAA00B5A7F0 /* URLProcessor.swift in Sources */,
+				AD3383CF2EFAAB2300B5A7F0 /* AppIconUtils.swift in Sources */,
 				AD3383BB2EFA5C9A00B5A7F0 /* SettingsView.swift in Sources */,
+				AD3383D32EFB9B6900B5A7F0 /* WebRulesSettingsView.swift in Sources */,
 				AD3383982EF914FE00B5A7F0 /* AppState.swift in Sources */,
 				AD3383B22EF9479900B5A7F0 /* ActivityPeriodView.swift in Sources */,
 				AD33839B2EF92E4700B5A7F0 /* UsageStatsView.swift in Sources */,

@@ -13,6 +13,13 @@ class AppCategorizer: ObservableObject, UsageCategorizer {
     // 用户自定义规则：AppName -> AppCategory (持久化)
     @Published var userRules: [String: AppCategory] = [:]
     
+    // 新增：用户自定义 BundleId 规则：BundleId -> AppCategory (持久化)
+    // 这是为了支持“按应用选择”并解决同名应用问题
+    @Published var bundleIdRules: [String: AppCategory] = [:]
+    
+    // 记录 AppName 到 BundleId 的映射，用于 UI 显示图标
+    @Published var nameToBundleId: [String: String] = [:]
+    
     init() {
         loadDefaultRules()
         loadUserRules()
@@ -23,7 +30,12 @@ class AppCategorizer: ObservableObject, UsageCategorizer {
             return .idle
         }
         
-        // 1. Check User Rules (Highest Priority)
+        // 0. Check Bundle Rules (Highest Priority for specific apps)
+        if let bid = bundleId, let bundleCat = bundleIdRules[bid] {
+            return bundleCat
+        }
+        
+        // 1. Check User Rules (Legacy / Name-based)
         if let userCat = userRules[appName] {
             return userCat
         }
@@ -66,13 +78,25 @@ class AppCategorizer: ObservableObject, UsageCategorizer {
     
     // MARK: - Rule Management
     
-    func addUserRule(appName: String, category: AppCategory) {
+    func addUserRule(appName: String, bundleId: String?, category: AppCategory) {
+        // 总是保存一份 name 规则以兼容旧逻辑和无 bundleId 的情况
         userRules[appName] = category
+        
+        // 如果有 bundleId，额外保存一份精确规则
+        if let bid = bundleId {
+            bundleIdRules[bid] = category
+            nameToBundleId[appName] = bid
+        }
+        
         saveUserRules()
     }
     
-    func removeUserRule(appName: String) {
+    func removeUserRule(appName: String, bundleId: String?) {
         userRules.removeValue(forKey: appName)
+        nameToBundleId.removeValue(forKey: appName)
+        if let bid = bundleId {
+            bundleIdRules.removeValue(forKey: bid)
+        }
         saveUserRules()
     }
     
@@ -98,16 +122,27 @@ class AppCategorizer: ObservableObject, UsageCategorizer {
         self.defaultRules = loaded
     }
     
-    private func loadUserRules() {
-        if let data = UserDefaults.standard.data(forKey: "UserAppRules"),
-           let decoded = try? JSONDecoder().decode([String: AppCategory].self, from: data) {
-            self.userRules = decoded
-        }
+    private func saveUserRules() {
+        let rules = userRules.mapValues { $0.rawValue }
+        UserDefaults.standard.set(rules, forKey: "UserRules")
+        
+        let bRules = bundleIdRules.mapValues { $0.rawValue }
+        UserDefaults.standard.set(bRules, forKey: "UserBundleRules")
+        
+        UserDefaults.standard.set(nameToBundleId, forKey: "UserNameToBundleId")
     }
     
-    private func saveUserRules() {
-        if let encoded = try? JSONEncoder().encode(userRules) {
-            UserDefaults.standard.set(encoded, forKey: "UserAppRules")
+    private func loadUserRules() {
+        if let savedRules = UserDefaults.standard.dictionary(forKey: "UserRules") as? [String: String] {
+            userRules = savedRules.compactMapValues { AppCategory(rawValue: $0) }
+        }
+        
+        if let savedBRules = UserDefaults.standard.dictionary(forKey: "UserBundleRules") as? [String: String] {
+            bundleIdRules = savedBRules.compactMapValues { AppCategory(rawValue: $0) }
+        }
+        
+        if let savedMapping = UserDefaults.standard.dictionary(forKey: "UserNameToBundleId") as? [String: String] {
+            nameToBundleId = savedMapping
         }
     }
 }

@@ -1,11 +1,9 @@
 import Foundation
 
 class WebCategorizer: ObservableObject {
-    // 预设规则：Domain -> WebCategory
-    @Published var domainRules: [String: WebCategory] = [:]
-    
-    // 用户自定义规则（持久化在 UserDefaults）
-    @Published var userRules: [String: WebCategory] = [:]
+    // 新版规则列表：按顺序匹配
+    @Published var defaultRules: [WebRule] = []
+    @Published var userRules: [WebRule] = []
     
     // 黑名单/忽略列表（持久化）
     @Published var ignoredDomains: Set<String> = []
@@ -17,33 +15,42 @@ class WebCategorizer: ObservableObject {
     
     // 核心分类方法
     func categorize(url: String) -> (category: WebCategory, domain: String?) {
-        // ... (unchanged logic) ...
-        // 1. 提取 Domain (eTLD+1)
-        guard let domain = URLProcessor.extractDomain(from: url) else {
-            return (.uncategorized, nil)
-        }
+        // 1. 提取 Domain 用于辅助显示和忽略检查
+        let domain = URLProcessor.extractDomain(from: url)
         
         // 2. 检查忽略列表
-        if ignoredDomains.contains(domain) {
-            return (.uncategorized, nil) // 或者返回特定的 .ignored 类型
+        if let d = domain, ignoredDomains.contains(d) {
+            return (.uncategorized, d)
         }
         
-        // 3. 检查用户自定义规则 (优先)
-        if let userCat = userRules[domain] {
-            return (userCat, domain)
+        // 3. 检查用户自定义规则 (优先，First Match Wins)
+        for rule in userRules {
+            if rule.matches(url: url) {
+                return (rule.category, domain)
+            }
         }
         
         // 4. 检查预设规则
-        if let preCat = domainRules[domain] {
-            return (preCat, domain)
+        for rule in defaultRules {
+            if rule.matches(url: url) {
+                return (rule.category, domain)
+            }
         }
         
         // 5. 简单的关键词启发式兜底 (Regex / Contains)
-        if domain.contains("edu") || domain.contains("learn") { return (.learning, domain) }
-        if domain.contains("shop") || domain.contains("store") { return (.shopping, domain) }
-        if domain.contains("news") { return (.news, domain) }
+        if let d = domain {
+            if d.contains("edu") || d.contains("learn") { return (.learning, d) }
+            if d.contains("shop") || d.contains("store") { return (.shopping, d) }
+            if d.contains("news") { return (.news, d) }
+        }
         
         return (.uncategorized, domain)
+    }
+    
+    // 测试单条规则是否命中
+    func testMatch(url: String, pattern: String, type: WebRuleType) -> Bool {
+        let tempRule = WebRule(pattern: pattern, type: type, category: .uncategorized)
+        return tempRule.matches(url: url)
     }
     
     private func loadDefaultRules() {
@@ -55,30 +62,40 @@ class WebCategorizer: ObservableObject {
             return
         }
         
-        var loadedRules: [String: WebCategory] = [:]
+        var loadedRules: [WebRule] = []
         for (categoryString, domains) in rulesMap {
-            // 注意：这里需要处理 socialMedia 这种特殊命名，或者依赖 WebCategory(rawValue:) 的准确性
-            // JSON 中的 key 应该是 "coding", "socialMedia" 等，必须与 enum rawValue 匹配
             if let category = WebCategory(rawValue: categoryString) {
                 for domain in domains {
-                    loadedRules[domain] = category
+                    // 默认规则统一视为 DOMAIN-SUFFIX
+                    loadedRules.append(WebRule(pattern: domain, type: .domainSuffix, category: category, isDefault: true))
                 }
             }
         }
-        self.domainRules = loadedRules
+        self.defaultRules = loadedRules
     }
-    
-    // ... (rest of the file: addUserRule, removeUserRule, ignoreDomain, unignoreDomain, persistence) ...
     
     // MARK: - Rule Management
     
-    func addUserRule(domain: String, category: WebCategory) {
-        userRules[domain] = category
+    func addUserRule(pattern: String, type: WebRuleType, category: WebCategory) {
+        // 如果已存在相同的 pattern 和 type，则更新 category
+        if let index = userRules.firstIndex(where: { $0.pattern == pattern && $0.type == type }) {
+            userRules[index].category = category
+        } else {
+            let newRule = WebRule(pattern: pattern, type: type, category: category)
+            userRules.insert(newRule, at: 0) // 新规则放在最前面
+        }
         saveUserRules()
     }
     
-    func removeUserRule(domain: String) {
-        userRules.removeValue(forKey: domain)
+    func updateRule(_ rule: WebRule) {
+        if let index = userRules.firstIndex(where: { $0.id == rule.id }) {
+            userRules[index] = rule
+            saveUserRules()
+        }
+    }
+    
+    func removeUserRule(id: UUID) {
+        userRules.removeAll(where: { $0.id == id })
         saveUserRules()
     }
     
@@ -95,10 +112,19 @@ class WebCategorizer: ObservableObject {
     // MARK: - Persistence
     
     private func loadUserRules() {
-        if let data = UserDefaults.standard.data(forKey: "UserWebRules"),
-           let decoded = try? JSONDecoder().decode([String: WebCategory].self, from: data) {
+        // 尝试加载新格式
+        if let data = UserDefaults.standard.data(forKey: "UserWebRules_V2"),
+           let decoded = try? JSONDecoder().decode([WebRule].self, from: data) {
             self.userRules = decoded
+        } else {
+            // 兼容旧格式迁移
+            if let data = UserDefaults.standard.data(forKey: "UserWebRules"),
+               let oldRules = try? JSONDecoder().decode([String: WebCategory].self, from: data) {
+                self.userRules = oldRules.map { WebRule(pattern: $0.key, type: .domainSuffix, category: $0.value) }
+                saveUserRules() // 立即保存为新格式
+            }
         }
+        
         if let data = UserDefaults.standard.data(forKey: "IgnoredWebDomains"),
            let decoded = try? JSONDecoder().decode(Set<String>.self, from: data) {
             self.ignoredDomains = decoded
@@ -107,7 +133,7 @@ class WebCategorizer: ObservableObject {
     
     private func saveUserRules() {
         if let encoded = try? JSONEncoder().encode(userRules) {
-            UserDefaults.standard.set(encoded, forKey: "UserWebRules")
+            UserDefaults.standard.set(encoded, forKey: "UserWebRules_V2")
         }
     }
     

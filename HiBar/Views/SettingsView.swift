@@ -3,6 +3,7 @@ import SwiftUI
 // MARK: - Navigation Enum
 enum SettingsPage: String, CaseIterable, Identifiable {
     case general = "General"
+    case targetSettings = "Target Settings"
     case appRules = "App Rules"
     case webRules = "Web Rules"
     
@@ -15,6 +16,7 @@ enum SettingsPage: String, CaseIterable, Identifiable {
     var icon: String {
         switch self {
         case .general: return "gear"
+        case .targetSettings: return "target"
         case .appRules: return "square.grid.2x2"
         case .webRules: return "globe"
         }
@@ -33,6 +35,9 @@ struct SettingsView: View {
                     Section(header: Text(NSLocalizedString("General", comment: ""))) {
                         NavigationLink(value: SettingsPage.general) {
                             Label(SettingsPage.general.displayName, systemImage: SettingsPage.general.icon)
+                        }
+                        NavigationLink(value: SettingsPage.targetSettings) {
+                            Label(SettingsPage.targetSettings.displayName, systemImage: SettingsPage.targetSettings.icon)
                         }
                     }
                     
@@ -53,6 +58,7 @@ struct SettingsView: View {
             if let page = selectedPage {
                 switch page {
                 case .general: GeneralSettingsView(appState: appState)
+                case .targetSettings: TargetSettingsView(usageTracker: appState.usageTracker, appState: appState)
                 case .appRules: AppRulesSettingsView(appState: appState)
                 case .webRules: WebRulesSettingsView(webCategorizer: appState.webCategorizer)
                 }
@@ -201,8 +207,9 @@ struct GeneralSettingsView: View {
                         .frame(width: 80, alignment: .trailing)
                         .padding(.top, 4)
                     
-                    VStack(alignment: .leading) {
+                    VStack(alignment: .leading, spacing: 12) {
                         Toggle(NSLocalizedString("End session when switching users", comment: ""), isOn: $appState.fastUserSwitchingEndsSession)
+                        Toggle(NSLocalizedString("Hide Idle Stats", comment: ""), isOn: $appState.hideIdleStats)
                     }
                 }
                 
@@ -223,221 +230,4 @@ struct GeneralSettingsView: View {
     }
 }
 
-// MARK: - Web Rules Settings View
-struct WebRulesSettingsView: View {
-    @ObservedObject var webCategorizer: WebCategorizer
-    @State private var searchText: String = ""
-    @State private var showingAddRule = false
-    @State private var selectedRule: RuleItem?
-    
-    struct RuleItem: Identifiable, Equatable {
-        let domain: String
-        let category: WebCategory
-        let isDefault: Bool
-        var id: String { domain }
-        
-        static func == (lhs: RuleItem, rhs: RuleItem) -> Bool {
-            return lhs.domain == rhs.domain && lhs.category == rhs.category && lhs.isDefault == rhs.isDefault
-        }
-    }
-    
-    var filteredRules: [RuleItem] {
-        var rules: [RuleItem] = []
-        
-        let userDomains = Set(webCategorizer.userRules.keys)
-        for (domain, category) in webCategorizer.userRules {
-            rules.append(RuleItem(domain: domain, category: category, isDefault: false))
-        }
-        
-        for (domain, category) in webCategorizer.domainRules {
-            if !userDomains.contains(domain) {
-                rules.append(RuleItem(domain: domain, category: category, isDefault: true))
-            }
-        }
-        
-        rules.sort { $0.domain < $1.domain }
-        
-        if searchText.isEmpty {
-            return rules
-        } else {
-            return rules.filter { $0.domain.contains(searchText.lowercased()) }
-        }
-    }
-    
-    var body: some View {
-        VStack(spacing: 0) {
-            // Search Bar
-            HStack {
-                Image(systemName: "magnifyingglass")
-                    .foregroundColor(.secondary)
-                TextField(NSLocalizedString("Search domains...", comment: ""), text: $searchText)
-                    .textFieldStyle(PlainTextFieldStyle())
-            }
-            .padding(10)
-            .background(Color(NSColor.controlBackgroundColor))
-            .cornerRadius(8)
-            .padding()
-            
-            // Rules List
-            List {
-                ForEach(filteredRules) { rule in
-                    RuleRow(rule: rule) {
-                        selectedRule = rule
-                    }
-                }
-            }
-            .listStyle(InsetListStyle())
-            
-            Divider()
-            
-            // Bottom Toolbar
-            HStack {
-                Button(action: { showingAddRule = true }) {
-                    Image(systemName: "plus")
-                }
-                .padding(.leading, 8)
-                
-                Spacer()
-                
-                Text(String(format: NSLocalizedString("%lld rules", comment: ""), Int64(filteredRules.count)))
-                    .font(.caption)
-                    .foregroundColor(.secondary)
-                
-                Spacer()
-            }
-            .padding(10)
-            .background(Color(NSColor.windowBackgroundColor))
-        }
-        .navigationTitle(NSLocalizedString("Web Rules", comment: ""))
-        .sheet(isPresented: $showingAddRule) {
-            RuleEditorView(webCategorizer: webCategorizer, isPresented: $showingAddRule, existingRule: nil)
-        }
-        .sheet(item: $selectedRule) { rule in
-            RuleEditorView(webCategorizer: webCategorizer, isPresented: Binding(
-                get: { selectedRule != nil },
-                set: { if !$0 { selectedRule = nil } }
-            ), existingRule: rule)
-        }
-    }
-}
 
-// MARK: - Rule Row View
-struct RuleRow: View {
-    let rule: WebRulesSettingsView.RuleItem
-    let action: () -> Void
-    
-    var body: some View {
-        HStack {
-            // Domain Icon (Placeholder)
-            Image(systemName: "globe")
-                .foregroundColor(.secondary)
-            
-            Text(rule.domain)
-                .font(.body)
-            
-            if rule.isDefault {
-                Image(systemName: "lock.fill")
-                    .font(.caption)
-                    .foregroundColor(.secondary.opacity(0.5))
-            }
-            
-            Spacer()
-            
-            // Category Badge
-            Text(rule.category.displayName)
-                .font(.caption)
-                .padding(.horizontal, 8)
-                .padding(.vertical, 2)
-                .background(Color.accentColor.opacity(0.1))
-                .foregroundColor(.accentColor)
-                .cornerRadius(4)
-            
-            Button(NSLocalizedString("Edit", comment: "")) {
-                action()
-            }
-            .buttonStyle(BorderedButtonStyle())
-            .controlSize(.small)
-        }
-        .padding(.vertical, 4)
-    }
-}
-
-// MARK: - Rule Editor View (Popup)
-struct RuleEditorView: View {
-    @ObservedObject var webCategorizer: WebCategorizer
-    @Binding var isPresented: Bool
-    let existingRule: WebRulesSettingsView.RuleItem?
-    
-    @State private var domain: String = ""
-    @State private var category: WebCategory = .coding
-    
-    var isEditing: Bool { existingRule != nil }
-    
-    var body: some View {
-        VStack(spacing: 20) {
-            Text(NSLocalizedString(isEditing ? "Edit Rule" : "Add Rule", comment: ""))
-                .font(.headline)
-            
-            Form {
-                TextField(NSLocalizedString("Domain (e.g. example.com)", comment: ""), text: $domain)
-                    .disabled(isEditing)
-                
-                Picker(NSLocalizedString("Category", comment: ""), selection: $category) {
-                    ForEach(WebCategory.allCases) { cat in
-                        Text(cat.displayName).tag(cat)
-                    }
-                }
-            }
-            .frame(width: 300)
-            
-            HStack {
-                if isEditing && !(existingRule?.isDefault ?? false) {
-                    Button(NSLocalizedString("Delete Rule", comment: "")) {
-                        if let d = existingRule?.domain {
-                            webCategorizer.removeUserRule(domain: d)
-                        }
-                        isPresented = false
-                    }
-                    .foregroundColor(.red)
-                } else if isEditing && (existingRule?.isDefault ?? false) {
-                     // Can't delete default rules
-                     Button(NSLocalizedString("Reset to Default", comment: "")) {
-                         if let d = existingRule?.domain {
-                             webCategorizer.removeUserRule(domain: d)
-                         }
-                         isPresented = false
-                     }
-                     .disabled(true) // Logic to check if overridden needed if we want to enable this
-                     .hidden()
-                }
-                
-                Spacer()
-                
-                Button(NSLocalizedString("Cancel", comment: "")) {
-                    isPresented = false
-                }
-                .keyboardShortcut(.cancelAction)
-                
-                Button(NSLocalizedString("Save", comment: "")) {
-                    saveRule()
-                    isPresented = false
-                }
-                .keyboardShortcut(.defaultAction)
-                .disabled(domain.isEmpty)
-            }
-        }
-        .padding()
-        .onAppear {
-            if let rule = existingRule {
-                domain = rule.domain
-                category = rule.category
-            }
-        }
-    }
-    
-    private func saveRule() {
-        let cleanDomain = domain.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
-        guard !cleanDomain.isEmpty else { return }
-        webCategorizer.addUserRule(domain: cleanDomain, category: category)
-    }
-}

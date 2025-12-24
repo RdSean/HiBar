@@ -34,6 +34,7 @@ class AppState: ObservableObject {
     
     // Today's Apps list limit
     @AppStorage("todayAppsLimit") var todayAppsLimit: Int = 15
+    @AppStorage("hideIdleStats") var hideIdleStats: Bool = false
     
     init() {
         // Bridge usageTracker updates to AppState

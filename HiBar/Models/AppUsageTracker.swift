@@ -6,7 +6,15 @@ class AppUsageTracker: ObservableObject {
     @Published var dailyStats: [String: AppUsageStats] = [:]
     @Published var totalSwitches: Int = 0
     @Published var historyUsageStats: [DailySummary] = []
-    @Published var currentHourlyActivity: [Int: Double] = [:] // 今日小时分布
+    @Published var currentHourlyActivity: [Int: Double] = [:]
+    @Published var currentIdleHourlyActivity: [Int: Double] = [:] // 今日小时分布
+    
+    // 目标设定
+    @Published var dailyTargetDuration: TimeInterval = 8 * 3600 { // 默认 8 小时
+        didSet {
+            UserDefaults.standard.set(dailyTargetDuration, forKey: "dailyTargetDuration")
+        }
+    }
     
     // Idle detection (发呆检测)
     @Published var idleThreshold: TimeInterval = 300 { // 默认 5 分钟无操作视为发呆
@@ -21,10 +29,30 @@ class AppUsageTracker: ObservableObject {
     var webCategorizer: WebCategorizer { statsEngine.webCategorizer } // Expose for UI
     var appCategorizer: AppCategorizer? { statsEngine.appCategorizer } // Expose for UI
     
+    private var categorizerCancellables = Set<AnyCancellable>()
+    
+    private func setupCategorizerObservation() {
+        // Observe appCategorizer
+        if let appCat = appCategorizer {
+            appCat.objectWillChange
+                .sink { [weak self] _ in
+                    self?.objectWillChange.send()
+                }
+                .store(in: &categorizerCancellables)
+        }
+        
+        // Observe webCategorizer
+        webCategorizer.objectWillChange
+            .sink { [weak self] _ in
+                self?.objectWillChange.send()
+            }
+            .store(in: &categorizerCancellables)
+    }
+    
     /// 获取从指定开始时间起的 24 小时活动数据
     /// - Parameter startHour: 开始的小时（如 6 表示 6:00 AM）
     /// - Returns: 24 个元素的小时活动数据，索引 0 为 startHour
-    func getActivityFor24Hours(startingAt startHour: Int) -> [(hour: Int, duration: Double)] {
+    func getActivityFor24Hours(startingAt startHour: Int, excludeIdle: Bool = false) -> [(hour: Int, duration: Double)] {
         let calendar = Calendar.current
         let now = Date()
         let currentHour = calendar.component(.hour, from: now)
@@ -44,17 +72,25 @@ class AppUsageTracker: ObservableObject {
         
         for i in 0..<24 {
             guard let date = calendar.date(byAdding: .hour, value: i, to: startDate) else { continue }
-            let dateString = Self.dateFormatter.string(from: date)
-            let hour = calendar.component(.hour, from: date)
+            let h = calendar.component(.hour, from: date)
+            let dateStr = Self.dateFormatter.string(from: date)
             
             var duration: Double = 0
-            if dateString == lastSaveDate {
-                duration = currentHourlyActivity[hour] ?? 0
-            } else if let history = historyUsageStats.first(where: { $0.date == dateString }) {
-                duration = history.hourlyActivity[hour] ?? 0
+            if dateStr == lastSaveDate {
+                // Today
+                duration = currentHourlyActivity[h] ?? 0
+                if excludeIdle {
+                    duration -= (currentIdleHourlyActivity[h] ?? 0)
+                }
+            } else if let history = historyUsageStats.first(where: { $0.date == dateStr }) {
+                // History
+                duration = history.hourlyActivity[h] ?? 0
+                if excludeIdle {
+                    duration -= (history.hourlyIdleDuration[h] ?? 0)
+                }
             }
             
-            result.append((hour: hour, duration: duration))
+            result.append((hour: h, duration: max(0, duration)))
         }
         
         return result
@@ -62,6 +98,7 @@ class AppUsageTracker: ObservableObject {
     
     private var lastSwitchTime: Date?
     private var currentApp: String?
+    private var currentBundleId: String?
     private var cancellables = Set<AnyCancellable>()
     var lastSaveDate: String
     
@@ -74,7 +111,13 @@ class AppUsageTracker: ObservableObject {
     init() {
         self.lastSaveDate = Self.dateFormatter.string(from: Date())
         
+        // 加载目标设定
+        if let target = UserDefaults.standard.object(forKey: "dailyTargetDuration") as? Double {
+            self.dailyTargetDuration = target
+        }
+        
         setupNotifications()
+        setupCategorizerObservation()
         loadStats()
         
         // 如果历史数据为空，加载 Mock 数据以便观察热力图效果
@@ -85,11 +128,11 @@ class AppUsageTracker: ObservableObject {
         // Initialize current app immediately
         if let currentApp = NSWorkspace.shared.frontmostApplication {
             self.currentApp = currentApp.localizedName
-            let bundleId = currentApp.bundleIdentifier
+            self.currentBundleId = currentApp.bundleIdentifier
             self.lastSwitchTime = Date()
             
             if let appName = self.currentApp {
-                statsEngine.updateStats(dailyStats: &dailyStats, appName: appName, bundleId: bundleId, duration: 0, isSwitch: true)
+                statsEngine.updateStats(dailyStats: &dailyStats, appName: appName, bundleId: currentBundleId, duration: 0, isSwitch: true)
             }
         }
         
@@ -123,11 +166,11 @@ class AppUsageTracker: ObservableObject {
         checkDayTransition()
         if let currentApp = NSWorkspace.shared.frontmostApplication {
             self.currentApp = currentApp.localizedName
-            let bundleId = currentApp.bundleIdentifier
+            self.currentBundleId = currentApp.bundleIdentifier
             self.lastSwitchTime = Date()
             
             if let appName = self.currentApp {
-                statsEngine.updateStats(dailyStats: &dailyStats, appName: appName, bundleId: bundleId, duration: 0, isSwitch: true)
+                statsEngine.updateStats(dailyStats: &dailyStats, appName: appName, bundleId: currentBundleId, duration: 0, isSwitch: true)
             }
         }
     }
@@ -157,12 +200,13 @@ class AppUsageTracker: ObservableObject {
         // Update duration for the previous app
         if let lastApp = currentApp, let lastTime = lastSwitchTime {
             let duration = now.timeIntervalSince(lastTime)
-            statsEngine.updateStats(dailyStats: &dailyStats, appName: lastApp, bundleId: nil, duration: duration, isSwitch: false)
-            updateHourlyActivity(duration: duration)
+            statsEngine.updateStats(dailyStats: &dailyStats, appName: lastApp, bundleId: currentBundleId, duration: duration, isSwitch: false)
+            updateHourlyActivity(duration: duration, isIdle: isCurrentlyIdle)
         }
         
         // Update for new app
         currentApp = newApp
+        currentBundleId = bundleId
         lastSwitchTime = now
         totalSwitches += 1
         
@@ -170,10 +214,13 @@ class AppUsageTracker: ObservableObject {
         statsEngine.updateStats(dailyStats: &dailyStats, appName: newApp, bundleId: bundleId, duration: 0, isSwitch: true)
     }
     
-    private func updateHourlyActivity(duration: Double) {
+    private func updateHourlyActivity(duration: Double, isIdle: Bool = false) {
         guard let lastTime = lastSwitchTime else { return }
         let hour = Calendar.current.component(.hour, from: lastTime)
         currentHourlyActivity[hour, default: 0] += duration
+        if isIdle {
+            currentIdleHourlyActivity[hour, default: 0] += duration
+        }
     }
 
     private func getSystemIdleTime() -> TimeInterval {
@@ -192,8 +239,8 @@ class AppUsageTracker: ObservableObject {
             // 1. 结算当前 App 直到它变为空闲前的时间 (总时长 - 空闲时长)
             let activeDuration = max(0, duration - idleTime)
             if activeDuration > 0 {
-                statsEngine.updateStats(dailyStats: &dailyStats, appName: lastApp, bundleId: nil, duration: activeDuration, isSwitch: false)
-                updateHourlyActivity(duration: activeDuration)
+                statsEngine.updateStats(dailyStats: &dailyStats, appName: lastApp, bundleId: currentBundleId, duration: activeDuration, isSwitch: false)
+                updateHourlyActivity(duration: activeDuration, isIdle: false)
             }
             
             // 2. 切换到 Idle 模式
@@ -203,13 +250,13 @@ class AppUsageTracker: ObservableObject {
             
             // 3. 记录 Idle 的时间
             statsEngine.updateStats(dailyStats: &dailyStats, appName: idleAppName, bundleId: nil, duration: idleTime, isSwitch: true)
-            updateHourlyActivity(duration: idleTime)
+            updateHourlyActivity(duration: idleTime, isIdle: true)
             
         } else if idleTime < idleThreshold && isCurrentlyIdle {
             // 如果之前是 Idle 模式，现在用户动了
             // 1. 结算 Idle 时间
             statsEngine.updateStats(dailyStats: &dailyStats, appName: idleAppName, bundleId: nil, duration: duration, isSwitch: false)
-            updateHourlyActivity(duration: duration)
+            updateHourlyActivity(duration: duration, isIdle: true)
             
             // 2. 切回最前端 App
             isCurrentlyIdle = false
@@ -224,7 +271,7 @@ class AppUsageTracker: ObservableObject {
         } else {
             // 正常状态累加
             statsEngine.updateStats(dailyStats: &dailyStats, appName: lastApp, bundleId: nil, duration: duration, isSwitch: false)
-            updateHourlyActivity(duration: duration)
+            updateHourlyActivity(duration: duration, isIdle: isCurrentlyIdle)
             lastSwitchTime = now
         }
     }
@@ -239,7 +286,8 @@ class AppUsageTracker: ObservableObject {
                 date: lastSaveDate,
                 dailyStats: dailyStats,
                 totalSwitches: totalSwitches,
-                hourlyActivity: currentHourlyActivity
+                hourlyActivity: currentHourlyActivity,
+                hourlyIdleDuration: currentIdleHourlyActivity
             )
             
             if !historyUsageStats.contains(where: { $0.date == lastSaveDate }) {
@@ -249,6 +297,7 @@ class AppUsageTracker: ObservableObject {
             dailyStats = [:]
             totalSwitches = 0
             currentHourlyActivity = [:]
+            currentIdleHourlyActivity = [:]
             lastSaveDate = today
             saveStats()
         }
@@ -263,6 +312,9 @@ class AppUsageTracker: ObservableObject {
         }
         if let encodedHourly = try? JSONEncoder().encode(currentHourlyActivity) {
             UserDefaults.standard.set(encodedHourly, forKey: "currentHourlyActivity")
+        }
+        if let encodedIdleHourly = try? JSONEncoder().encode(currentIdleHourlyActivity) {
+            UserDefaults.standard.set(encodedIdleHourly, forKey: "currentIdleHourlyActivity")
         }
         UserDefaults.standard.set(totalSwitches, forKey: "totalAppSwitches")
         UserDefaults.standard.set(lastSaveDate, forKey: "lastUsageSaveDate")
@@ -283,6 +335,10 @@ class AppUsageTracker: ObservableObject {
            let decoded = try? JSONDecoder().decode([Int: Double].self, from: data) {
             self.currentHourlyActivity = decoded
         }
+        if let data = UserDefaults.standard.data(forKey: "currentIdleHourlyActivity"),
+           let decoded = try? JSONDecoder().decode([Int: Double].self, from: data) {
+            self.currentIdleHourlyActivity = decoded
+        }
         
         checkDayTransition()
         
@@ -299,51 +355,52 @@ class AppUsageTracker: ObservableObject {
     }
 
     private func loadMockData() {
-        let calendar = Calendar.current
-        let formatter = Self.dateFormatter
+        // 如果已经有历史数据，不再生成 mock
+        guard historyUsageStats.isEmpty else { return }
         
-        // 设置起始和结束日期
-        guard let startDate = formatter.date(from: "2024-12-20"),
-              let endDate = formatter.date(from: "2025-12-21") else { return }
-        
-        var mockHistory: [DailySummary] = []
-        var currentDate = startDate
-        
-        while currentDate <= endDate {
-            let dateString = formatter.string(from: currentDate)
+        DispatchQueue.global(qos: .utility).async { [weak self] in
+            guard let self = self else { return }
             
-            // 随机生成一些数据
-            // 概率：80% 的天数有活动
-            let hasActivity = Double.random(in: 0...1) < 0.8
-            if hasActivity {
-                // 随机时长：1小时 到 10小时 (3600 到 36000 秒)
-                let duration = Double.random(in: 3600...36000)
-                let switches = Int.random(in: 50...500)
+            let formatter = DateFormatter()
+            formatter.dateFormat = "yyyy-MM-dd"
+            
+            // 生成过去一年的 Mock 数据
+            guard let startDate = formatter.date(from: "2024-12-20"),
+                  let endDate = formatter.date(from: "2025-12-21") else { return }
+            
+            var mockHistory: [DailySummary] = []
+            let calendar = Calendar.current
+            let statsEngine = UsageStatsEngine()
+            
+            var currentDate = startDate
+            while currentDate <= endDate {
+                let dateString = formatter.string(from: currentDate)
                 
-                // Mock 小时分布：正态分布在 9点到 21点之间
-                var hourly: [Int: Double] = [:]
-                var remaining = duration
-                for h in 0...23 {
-                    if h >= 9 && h <= 21 && remaining > 0 {
-                        let chunk = min(remaining, Double.random(in: 0...3600))
-                        hourly[h] = chunk
-                        remaining -= chunk
-                    }
-                }
+                // 随机生成一些统计数据
+                let totalDuration = Double.random(in: 14400...28800) // 4-8 hours
+                let switches = Int.random(in: 50...200)
                 
-                // Mock 分类数据
                 var mockDailyStats: [String: AppUsageStats] = [:]
-                let mockApps = [
-                    ("Xcode", "com.apple.dt.Xcode"),
-                    ("Trae", "com.1more.Trae"),
-                    ("Chrome", "com.google.Chrome"),
-                    ("微信", "com.tencent.xinWeChat"),
-                    ("Music", "com.apple.Music")
+                // 模拟几个主要分类的应用
+                let apps = [
+                    ("Xcode", "com.apple.dt.Xcode", AppCategory.development),
+                    ("Safari", "com.apple.Safari", AppCategory.productivity),
+                    ("Slack", "com.tinyspeck.slackmacgap", AppCategory.communication),
+                    ("Figma", "com.figma.Desktop", AppCategory.design)
                 ]
                 
-                for (name, bid) in mockApps {
-                    let appDuration = duration * Double.random(in: 0.1...0.4)
-                    statsEngine.updateStats(dailyStats: &mockDailyStats, appName: name, bundleId: bid, duration: appDuration, isSwitch: true)
+                for (name, bid, cat) in apps {
+                    var stats = AppUsageStats()
+                    stats.bundleId = bid
+                    stats.category = cat
+                    stats.durationInSeconds = totalDuration * Double.random(in: 0.1...0.4)
+                    mockDailyStats[name] = stats
+                }
+                
+                // 模拟每小时活跃度
+                var hourly: [Int: Double] = [:]
+                for h in 9...18 {
+                    hourly[h] = Double.random(in: 1800...3600)
                 }
                 
                 let summary = statsEngine.createSummary(
@@ -352,17 +409,17 @@ class AppUsageTracker: ObservableObject {
                     totalSwitches: switches,
                     hourlyActivity: hourly
                 )
-                
                 mockHistory.append(summary)
+                
+                guard let nextDate = calendar.date(byAdding: .day, value: 1, to: currentDate) else { break }
+                currentDate = nextDate
             }
             
-            // 下一天
-            guard let nextDate = calendar.date(byAdding: .day, value: 1, to: currentDate) else { break }
-            currentDate = nextDate
+            DispatchQueue.main.async {
+                self.historyUsageStats = mockHistory
+                // 同时持久化，这样下次启动就不用重新生成了
+                self.saveStats()
+            }
         }
-        
-        self.historyUsageStats = mockHistory
-        // 同时持久化，这样下次启动就不用重新生成了
-        saveStats()
     }
 }
