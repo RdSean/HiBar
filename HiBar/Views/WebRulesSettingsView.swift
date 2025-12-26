@@ -35,17 +35,41 @@ struct WebRulesSettingsView: View {
     
     var body: some View {
         VStack(spacing: 0) {
-            // Search Bar
-            HStack {
-                Image(systemName: "magnifyingglass")
-                    .foregroundColor(.secondary)
-                TextField(NSLocalizedString("Search domains...", comment: ""), text: $searchText)
-                    .textFieldStyle(PlainTextFieldStyle())
+            // Header / Filter Bar
+            HStack(spacing: 12) {
+                // Search Bar
+                HStack {
+                    Image(systemName: "magnifyingglass")
+                        .font(.system(size: 13))
+                        .foregroundColor(.secondary)
+                    TextField(NSLocalizedString("Search domains...", comment: ""), text: $searchText)
+                        .textFieldStyle(PlainTextFieldStyle())
+                        .font(.system(size: 13))
+                }
+                .padding(.horizontal, 10)
+                .padding(.vertical, 6)
+                .background(Color(NSColor.controlBackgroundColor))
+                .cornerRadius(8)
+                .overlay(RoundedRectangle(cornerRadius: 8).stroke(Color.secondary.opacity(0.15), lineWidth: 0.5))
+                
+                Spacer()
+                
+                Button(action: { showingAddRule = true }) {
+                    Image(systemName: "plus")
+                        .font(.system(size: 12, weight: .semibold))
+                        .foregroundColor(.primary)
+                        .padding(6)
+                        .background(Color(NSColor.controlBackgroundColor))
+                        .cornerRadius(6)
+                        .overlay(RoundedRectangle(cornerRadius: 6).stroke(Color.secondary.opacity(0.2), lineWidth: 0.5))
+                }
+                .buttonStyle(PlainButtonStyle())
             }
-            .padding(10)
-            .background(Color(NSColor.controlBackgroundColor))
-            .cornerRadius(8)
-            .padding()
+            .padding(.horizontal, Theme.horizontalPadding)
+            .padding(.vertical, 16)
+            .background(Theme.backgroundColor)
+            
+            Divider()
             
             // Rules List
             List {
@@ -53,31 +77,33 @@ struct WebRulesSettingsView: View {
                     WebRuleRow(rule: rule) {
                         selectedRule = rule
                     }
+                    .listRowInsets(EdgeInsets(top: 0, leading: Theme.horizontalPadding, bottom: 0, trailing: Theme.horizontalPadding))
                 }
             }
-            .listStyle(InsetListStyle())
+            .listStyle(PlainListStyle())
             
             Divider()
             
             // Bottom Toolbar
             HStack {
-                Button(action: { showingAddRule = true }) {
-                    Image(systemName: "plus")
-                }
-                .padding(.leading, 8)
-                
                 Spacer()
-                
                 Text(String(format: NSLocalizedString("%lld rules", comment: ""), Int64(filteredRules.count)))
-                    .font(.caption)
+                    .font(.system(size: 11))
                     .foregroundColor(.secondary)
-                
                 Spacer()
             }
-            .padding(10)
-            .background(Color(NSColor.windowBackgroundColor))
+            .padding(.vertical, 8)
+            .background(Theme.backgroundColor)
         }
-        .navigationTitle(NSLocalizedString("Web Rules", comment: ""))
+        .background(Theme.backgroundColor)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .navigationTitle(SettingsPage.webRules.displayName)
+        .toolbar {
+            ToolbarItem(placement: .navigation) {
+                Image(systemName: SettingsPage.webRules.icon)
+                    .foregroundColor(.secondary)
+            }
+        }
         .sheet(isPresented: $showingAddRule) {
             WebRuleEditorView(webCategorizer: webCategorizer, isPresented: $showingAddRule, existingRule: nil)
         }
@@ -134,8 +160,7 @@ struct WebRuleRow: View {
             .buttonStyle(BorderedButtonStyle())
             .controlSize(.small)
         }
-        .padding(.vertical, 6)
-        .padding(.horizontal, 4)
+        .padding(.vertical, 8)
     }
 }
 

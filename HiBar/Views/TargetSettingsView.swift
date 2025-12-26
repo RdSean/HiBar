@@ -25,35 +25,35 @@ struct TargetSettingsView: View {
     
     var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 24) {
+            VStack(alignment: .leading, spacing: Theme.sectionSpacing) {
                 // section 1: Status Texts
-                VStack(alignment: .leading, spacing: 12) {
+                VStack(alignment: .leading, spacing: Theme.itemSpacing) {
                     Text(NSLocalizedString("Status Display", comment: ""))
-                        .font(.title2)
-                        .bold()
+                        .settingsSectionTitle()
                     
                     Text(NSLocalizedString("Configure the text displayed in the menu bar and details view.", comment: ""))
-                        .font(.body)
-                        .foregroundColor(.secondary)
+                        .settingsDescription()
                     
                     VStack(alignment: .leading, spacing: 15) {
-                        VStack(alignment: .leading, spacing: 8) {
+                        HStack(alignment: .top) {
                             Text(NSLocalizedString("Menu Bar Text:", comment: ""))
-                                .font(.headline)
+                                .settingsLabel()
+                                .padding(.top, 4)
                             TextField("", text: $localCurrentText)
                                 .textFieldStyle(RoundedBorderTextFieldStyle())
                                 .help(NSLocalizedString("The text shown in the menu bar.", comment: ""))
                         }
                         
-                        VStack(alignment: .leading, spacing: 8) {
+                        HStack(alignment: .top) {
                             Text(NSLocalizedString("Detail Description:", comment: ""))
-                                .font(.headline)
+                                .settingsLabel()
+                                .padding(.top, 4)
                             TextEditor(text: $localDetailText)
                                 .frame(height: 80)
                                 .padding(4)
                                 .background(Color(NSColor.controlBackgroundColor))
                                 .cornerRadius(6)
-                                .overlay(RoundedRectangle(cornerRadius: 6).stroke(Color.secondary.opacity(0.2), lineWidth: 1))
+                                .overlay(RoundedRectangle(cornerRadius: 6).stroke(Color.secondary.opacity(0.2), lineWidth: 0.5))
                                 .help(NSLocalizedString("Detailed description shown when hovering or in focus mode.", comment: ""))
                         }
                         
@@ -67,59 +67,62 @@ struct TargetSettingsView: View {
                             .disabled(localCurrentText == appState.currentText && localDetailText == appState.detailText)
                         }
                     }
-                    .padding()
-                    .background(Color(NSColor.controlBackgroundColor).opacity(0.5))
-                    .cornerRadius(12)
-                    .overlay(RoundedRectangle(cornerRadius: 12).stroke(Color.secondary.opacity(0.1), lineWidth: 1))
+                    .settingsCardStyle()
                 }
 
-                Divider()
-
                 // section 2: Daily Target
-                VStack(alignment: .leading, spacing: 12) {
+                VStack(alignment: .leading, spacing: Theme.itemSpacing) {
                     Text(NSLocalizedString("Daily Target", comment: ""))
-                        .font(.title2)
-                        .bold()
+                        .settingsSectionTitle()
                     
                     Text(NSLocalizedString("Set your daily productive work target. This will be used to calculate your efficiency and display in the history graph.", comment: ""))
-                        .font(.body)
-                        .foregroundColor(.secondary)
+                        .settingsDescription()
                     
                     VStack(spacing: 20) {
                         HStack {
                             Text(NSLocalizedString("Daily Goal:", comment: ""))
-                                .frame(width: 100, alignment: .trailing)
+                                .settingsLabel()
                             
-                            HStack(spacing: 10) {
+                            HStack(spacing: 12) {
                                 Stepper(value: $hours, in: 0...24) {
                                     Text("\(hours) \(NSLocalizedString("hours", comment: ""))")
+                                        .font(.system(size: 13))
                                         .frame(width: 60)
                                 }
                                 
                                 Stepper(value: $minutes, in: 0...59) {
                                     Text("\(minutes) \(NSLocalizedString("minutes", comment: ""))")
+                                        .font(.system(size: 13))
                                         .frame(width: 70)
                                 }
                             }
+                            Spacer()
                         }
                         
                         HStack {
                             Spacer()
-                            Button(NSLocalizedString("Apply Goal", comment: "")) {
-                                usageTracker.dailyTargetDuration = TimeInterval((hours * 3600) + (minutes * 60))
+                            Button(NSLocalizedString("Update Target", comment: "")) {
+                                usageTracker.dailyTargetDuration = Double((hours * 3600) + (minutes * 60))
                             }
                             .buttonStyle(BorderedButtonStyle())
+                            .disabled(Double((hours * 3600) + (minutes * 60)) == usageTracker.dailyTargetDuration)
                         }
                     }
-                    .padding()
-                    .background(Color(NSColor.controlBackgroundColor).opacity(0.5))
-                    .cornerRadius(12)
-                    .overlay(RoundedRectangle(cornerRadius: 12).stroke(Color.secondary.opacity(0.1), lineWidth: 1))
+                    .settingsCardStyle()
                 }
-                
-                Spacer()
             }
-            .padding(30)
+            .padding(.horizontal, Theme.horizontalPadding)
+            .padding(.vertical, Theme.verticalPadding)
+            .frame(maxWidth: .infinity, alignment: .leading)
+        }
+        .background(Theme.backgroundColor)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .navigationTitle(SettingsPage.targetSettings.displayName)
+        .toolbar {
+            ToolbarItem(placement: .navigation) {
+                Image(systemName: SettingsPage.targetSettings.icon)
+                    .foregroundColor(.secondary)
+            }
         }
     }
 }

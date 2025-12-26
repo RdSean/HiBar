@@ -7,6 +7,9 @@ class AppState: ObservableObject {
     @Published var usageTracker = AppUsageTracker()
     var webCategorizer: WebCategorizer { usageTracker.webCategorizer } // Proxy accessor
     
+    // Audio Manager
+    let audioManager = AudioManager.shared
+    
     private var trackerCancellable: AnyCancellable?
     private var webRulesCancellable: AnyCancellable?
     

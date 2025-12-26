@@ -40,6 +40,21 @@
 		AD3383D12EFB9B5300B5A7F0 /* WebRule.swift in Sources */ = {isa = PBXBuildFile; fileRef = AD3383D02EFB9B5300B5A7F0 /* WebRule.swift */; };
 		AD3383D32EFB9B6900B5A7F0 /* WebRulesSettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = AD3383D22EFB9B6900B5A7F0 /* WebRulesSettingsView.swift */; };
 		AD3383D52EFBA1AF00B5A7F0 /* TargetSettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = AD3383D42EFBA1AF00B5A7F0 /* TargetSettingsView.swift */; };
+		AD3383D72EFBFF3400B5A7F0 /* Theme.swift in Sources */ = {isa = PBXBuildFile; fileRef = AD3383D62EFBFF3400B5A7F0 /* Theme.swift */; };
+		ADFA54132EFE73C0004E8DFA /* campfire.mp3 in Resources */ = {isa = PBXBuildFile; fileRef = ADFA54062EFE73C0004E8DFA /* campfire.mp3 */; };
+		ADFA54142EFE73C0004E8DFA /* droplets.mp3 in Resources */ = {isa = PBXBuildFile; fileRef = ADFA54072EFE73C0004E8DFA /* droplets.mp3 */; };
+		ADFA54152EFE73C0004E8DFA /* howling-wind.mp3 in Resources */ = {isa = PBXBuildFile; fileRef = ADFA54082EFE73C0004E8DFA /* howling-wind.mp3 */; };
+		ADFA54162EFE73C0004E8DFA /* jungle.mp3 in Resources */ = {isa = PBXBuildFile; fileRef = ADFA54092EFE73C0004E8DFA /* jungle.mp3 */; };
+		ADFA54172EFE73C0004E8DFA /* river.mp3 in Resources */ = {isa = PBXBuildFile; fileRef = ADFA540A2EFE73C0004E8DFA /* river.mp3 */; };
+		ADFA54182EFE73C0004E8DFA /* walk-in-snow.mp3 in Resources */ = {isa = PBXBuildFile; fileRef = ADFA540B2EFE73C0004E8DFA /* walk-in-snow.mp3 */; };
+		ADFA54192EFE73C0004E8DFA /* walk-on-gravel.mp3 in Resources */ = {isa = PBXBuildFile; fileRef = ADFA540C2EFE73C0004E8DFA /* walk-on-gravel.mp3 */; };
+		ADFA541A2EFE73C0004E8DFA /* walk-on-leaves.mp3 in Resources */ = {isa = PBXBuildFile; fileRef = ADFA540D2EFE73C0004E8DFA /* walk-on-leaves.mp3 */; };
+		ADFA541B2EFE73C0004E8DFA /* waterfall.mp3 in Resources */ = {isa = PBXBuildFile; fileRef = ADFA540E2EFE73C0004E8DFA /* waterfall.mp3 */; };
+		ADFA541C2EFE73C0004E8DFA /* waves.mp3 in Resources */ = {isa = PBXBuildFile; fileRef = ADFA540F2EFE73C0004E8DFA /* waves.mp3 */; };
+		ADFA541D2EFE73C0004E8DFA /* wind-in-trees.mp3 in Resources */ = {isa = PBXBuildFile; fileRef = ADFA54102EFE73C0004E8DFA /* wind-in-trees.mp3 */; };
+		ADFA541E2EFE73C0004E8DFA /* wind.mp3 in Resources */ = {isa = PBXBuildFile; fileRef = ADFA54112EFE73C0004E8DFA /* wind.mp3 */; };
+		ADFA54202EFE73DE004E8DFA /* WhiteNoiseView.swift in Sources */ = {isa = PBXBuildFile; fileRef = ADFA541F2EFE73DE004E8DFA /* WhiteNoiseView.swift */; };
+		ADFA54222EFE73E4004E8DFA /* AudioManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = ADFA54212EFE73E4004E8DFA /* AudioManager.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -98,6 +113,21 @@
 		AD3383D02EFB9B5300B5A7F0 /* WebRule.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = WebRule.swift; sourceTree = "<group>"; };
 		AD3383D22EFB9B6900B5A7F0 /* WebRulesSettingsView.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = WebRulesSettingsView.swift; sourceTree = "<group>"; };
 		AD3383D42EFBA1AF00B5A7F0 /* TargetSettingsView.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = TargetSettingsView.swift; sourceTree = "<group>"; };
+		AD3383D62EFBFF3400B5A7F0 /* Theme.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = Theme.swift; sourceTree = "<group>"; };
+		ADFA54062EFE73C0004E8DFA /* campfire.mp3 */ = {isa = PBXFileReference; lastKnownFileType = audio.mp3; path = campfire.mp3; sourceTree = "<group>"; };
+		ADFA54072EFE73C0004E8DFA /* droplets.mp3 */ = {isa = PBXFileReference; lastKnownFileType = audio.mp3; path = droplets.mp3; sourceTree = "<group>"; };
+		ADFA54082EFE73C0004E8DFA /* howling-wind.mp3 */ = {isa = PBXFileReference; lastKnownFileType = audio.mp3; path = "howling-wind.mp3"; sourceTree = "<group>"; };
+		ADFA54092EFE73C0004E8DFA /* jungle.mp3 */ = {isa = PBXFileReference; lastKnownFileType = audio.mp3; path = jungle.mp3; sourceTree = "<group>"; };
+		ADFA540A2EFE73C0004E8DFA /* river.mp3 */ = {isa = PBXFileReference; lastKnownFileType = audio.mp3; path = river.mp3; sourceTree = "<group>"; };
+		ADFA540B2EFE73C0004E8DFA /* walk-in-snow.mp3 */ = {isa = PBXFileReference; lastKnownFileType = audio.mp3; path = "walk-in-snow.mp3"; sourceTree = "<group>"; };
+		ADFA540C2EFE73C0004E8DFA /* walk-on-gravel.mp3 */ = {isa = PBXFileReference; lastKnownFileType = audio.mp3; path = "walk-on-gravel.mp3"; sourceTree = "<group>"; };
+		ADFA540D2EFE73C0004E8DFA /* walk-on-leaves.mp3 */ = {isa = PBXFileReference; lastKnownFileType = audio.mp3; path = "walk-on-leaves.mp3"; sourceTree = "<group>"; };
+		ADFA540E2EFE73C0004E8DFA /* waterfall.mp3 */ = {isa = PBXFileReference; lastKnownFileType = audio.mp3; path = waterfall.mp3; sourceTree = "<group>"; };
+		ADFA540F2EFE73C0004E8DFA /* waves.mp3 */ = {isa = PBXFileReference; lastKnownFileType = audio.mp3; path = waves.mp3; sourceTree = "<group>"; };
+		ADFA54102EFE73C0004E8DFA /* wind-in-trees.mp3 */ = {isa = PBXFileReference; lastKnownFileType = audio.mp3; path = "wind-in-trees.mp3"; sourceTree = "<group>"; };
+		ADFA54112EFE73C0004E8DFA /* wind.mp3 */ = {isa = PBXFileReference; lastKnownFileType = audio.mp3; path = wind.mp3; sourceTree = "<group>"; };
+		ADFA541F2EFE73DE004E8DFA /* WhiteNoiseView.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = WhiteNoiseView.swift; sourceTree = "<group>"; };
+		ADFA54212EFE73E4004E8DFA /* AudioManager.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = AudioManager.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -193,6 +223,8 @@
 		AD3383902EF9147700B5A7F0 /* Views */ = {
 			isa = PBXGroup;
 			children = (
+				ADFA541F2EFE73DE004E8DFA /* WhiteNoiseView.swift */,
+				AD3383D62EFBFF3400B5A7F0 /* Theme.swift */,
 				AD3383D42EFBA1AF00B5A7F0 /* TargetSettingsView.swift */,
 				AD3383D22EFB9B6900B5A7F0 /* WebRulesSettingsView.swift */,
 				AD3383C92EFA9AC400B5A7F0 /* AppRulesSettingsView.swift */,
@@ -211,6 +243,7 @@
 		AD3383AF2EF9345B00B5A7F0 /* Models */ = {
 			isa = PBXGroup;
 			children = (
+				ADFA54212EFE73E4004E8DFA /* AudioManager.swift */,
 				AD3383D02EFB9B5300B5A7F0 /* WebRule.swift */,
 				AD3383BC2EFA5CAA00B5A7F0 /* BrowserMonitor.swift */,
 				AD3383BE2EFA5CAA00B5A7F0 /* URLProcessor.swift */,
@@ -227,6 +260,7 @@
 		AD3383C52EFA5CF100B5A7F0 /* Resources */ = {
 			isa = PBXGroup;
 			children = (
+				ADFA54122EFE73C0004E8DFA /* Sounds */,
 				AD3383CB2EFA9AE100B5A7F0 /* DefaultAppRules.json */,
 				AD3383C42EFA5CF100B5A7F0 /* DefaultWebRules.json */,
 			);
@@ -239,6 +273,25 @@
 				AD3383CD2EFAAB2300B5A7F0 /* AppIconUtils.swift */,
 			);
 			path = Utilities;
+			sourceTree = "<group>";
+		};
+		ADFA54122EFE73C0004E8DFA /* Sounds */ = {
+			isa = PBXGroup;
+			children = (
+				ADFA54062EFE73C0004E8DFA /* campfire.mp3 */,
+				ADFA54072EFE73C0004E8DFA /* droplets.mp3 */,
+				ADFA54082EFE73C0004E8DFA /* howling-wind.mp3 */,
+				ADFA54092EFE73C0004E8DFA /* jungle.mp3 */,
+				ADFA540A2EFE73C0004E8DFA /* river.mp3 */,
+				ADFA540B2EFE73C0004E8DFA /* walk-in-snow.mp3 */,
+				ADFA540C2EFE73C0004E8DFA /* walk-on-gravel.mp3 */,
+				ADFA540D2EFE73C0004E8DFA /* walk-on-leaves.mp3 */,
+				ADFA540E2EFE73C0004E8DFA /* waterfall.mp3 */,
+				ADFA540F2EFE73C0004E8DFA /* waves.mp3 */,
+				ADFA54102EFE73C0004E8DFA /* wind-in-trees.mp3 */,
+				ADFA54112EFE73C0004E8DFA /* wind.mp3 */,
+			);
+			path = Sounds;
 			sourceTree = "<group>";
 		};
 /* End PBXGroup section */
@@ -347,11 +400,23 @@
 			buildActionMask = 2147483647;
 			files = (
 				AD33836A2EF90E2400B5A7F0 /* Preview Assets.xcassets in Resources */,
+				ADFA54182EFE73C0004E8DFA /* walk-in-snow.mp3 in Resources */,
+				ADFA541E2EFE73C0004E8DFA /* wind.mp3 in Resources */,
 				AD3383C62EFA5CF100B5A7F0 /* DefaultWebRules.json in Resources */,
 				AD3383672EF90E2400B5A7F0 /* Assets.xcassets in Resources */,
+				ADFA54152EFE73C0004E8DFA /* howling-wind.mp3 in Resources */,
+				ADFA541D2EFE73C0004E8DFA /* wind-in-trees.mp3 in Resources */,
+				ADFA541B2EFE73C0004E8DFA /* waterfall.mp3 in Resources */,
 				AD3383CC2EFA9AE100B5A7F0 /* DefaultAppRules.json in Resources */,
+				ADFA541A2EFE73C0004E8DFA /* walk-on-leaves.mp3 in Resources */,
 				AD3383992EF914FE00B5A7F0 /* Info.plist in Resources */,
+				ADFA54192EFE73C0004E8DFA /* walk-on-gravel.mp3 in Resources */,
 				AD33839B2EF914FE00B5A7F0 /* Localizable.xcstrings in Resources */,
+				ADFA54132EFE73C0004E8DFA /* campfire.mp3 in Resources */,
+				ADFA54172EFE73C0004E8DFA /* river.mp3 in Resources */,
+				ADFA541C2EFE73C0004E8DFA /* waves.mp3 in Resources */,
+				ADFA54142EFE73C0004E8DFA /* droplets.mp3 in Resources */,
+				ADFA54162EFE73C0004E8DFA /* jungle.mp3 in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -383,11 +448,13 @@
 				AD3383C32EFA5CAA00B5A7F0 /* WebCategory.swift in Sources */,
 				AD3383B62EFA3FCB00B5A7F0 /* AppCategory.swift in Sources */,
 				AD3383D52EFBA1AF00B5A7F0 /* TargetSettingsView.swift in Sources */,
+				ADFA54202EFE73DE004E8DFA /* WhiteNoiseView.swift in Sources */,
 				AD3383632EF90E2200B5A7F0 /* HiBarApp.swift in Sources */,
 				AD3383AD2EF9331D00B5A7F0 /* ContributionGraphView.swift in Sources */,
 				AD3383B02EF9345B00B5A7F0 /* AppUsageTracker.swift in Sources */,
 				AD3383CA2EFA9AC400B5A7F0 /* AppRulesSettingsView.swift in Sources */,
 				AD3383D12EFB9B5300B5A7F0 /* WebRule.swift in Sources */,
+				AD3383D72EFBFF3400B5A7F0 /* Theme.swift in Sources */,
 				AD3383C22EFA5CAA00B5A7F0 /* URLProcessor.swift in Sources */,
 				AD3383CF2EFAAB2300B5A7F0 /* AppIconUtils.swift in Sources */,
 				AD3383BB2EFA5C9A00B5A7F0 /* SettingsView.swift in Sources */,
@@ -398,6 +465,7 @@
 				AD3383C12EFA5CAA00B5A7F0 /* WebCategorizer.swift in Sources */,
 				AD3383972EF914FE00B5A7F0 /* AppDelegate.swift in Sources */,
 				AD3383912EF9147700B5A7F0 /* DetailView.swift in Sources */,
+				ADFA54222EFE73E4004E8DFA /* AudioManager.swift in Sources */,
 				AD3383C82EFA765400B5A7F0 /* MenuBarHostingView.swift in Sources */,
 				AD3383B72EFA3FCB00B5A7F0 /* UsageStatsEngine.swift in Sources */,
 			);

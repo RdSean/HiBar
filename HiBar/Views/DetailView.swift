@@ -20,6 +20,9 @@ struct DetailView: View {
                 Divider()
             }
             
+            WhiteNoiseView(audioManager: appState.audioManager)
+                .padding(.vertical, 8)
+            
             UsageStatsView(usageTracker: appState.usageTracker)
         }
         .padding()

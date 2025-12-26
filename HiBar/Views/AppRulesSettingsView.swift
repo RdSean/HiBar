@@ -96,18 +96,21 @@ struct AppRulesSettingsView: View {
     var body: some View {
         VStack(spacing: 0) {
             // Header / Filter Bar
-            HStack {
+            HStack(spacing: 12) {
                 // Search Field
                 HStack {
                     Image(systemName: "magnifyingglass")
+                        .font(.system(size: 13))
                         .foregroundColor(.secondary)
                     TextField(NSLocalizedString("Search Apps", comment: ""), text: $searchText)
                         .textFieldStyle(PlainTextFieldStyle())
+                        .font(.system(size: 13))
                 }
-                .padding(8)
+                .padding(.horizontal, 10)
+                .padding(.vertical, 6)
                 .background(Color(NSColor.controlBackgroundColor))
                 .cornerRadius(8)
-                .overlay(RoundedRectangle(cornerRadius: 8).stroke(Color.secondary.opacity(0.2), lineWidth: 1))
+                .overlay(RoundedRectangle(cornerRadius: 8).stroke(Color.secondary.opacity(0.15), lineWidth: 0.5))
                 
                 // Category Filter
                 Picker("", selection: $selectedCategory) {
@@ -119,14 +122,25 @@ struct AppRulesSettingsView: View {
                         }.tag(Optional(category))
                     }
                 }
-                .frame(width: 150)
+                .frame(width: 140)
+                .controlSize(.regular)
                 
                 Button(action: { showingAddRuleSheet = true }) {
-                    Label(NSLocalizedString("Add Rule", comment: ""), systemImage: "plus")
+                    Image(systemName: "plus")
+                        .font(.system(size: 12, weight: .semibold))
+                        .foregroundColor(.primary)
+                        .padding(6)
+                        .background(Color(NSColor.controlBackgroundColor))
+                        .cornerRadius(6)
+                        .overlay(RoundedRectangle(cornerRadius: 6).stroke(Color.secondary.opacity(0.2), lineWidth: 0.5))
                 }
+                .buttonStyle(PlainButtonStyle())
             }
-            .padding()
-            .background(Color(NSColor.windowBackgroundColor))
+            .padding(.horizontal, Theme.horizontalPadding)
+            .padding(.vertical, 16)
+            .background(Theme.backgroundColor)
+            
+            Divider()
             
             // Rules List
             List {
@@ -136,14 +150,23 @@ struct AppRulesSettingsView: View {
                     }) {
                         deleteRule(appName: rule.appName, bundleId: rule.bundleId)
                     }
+                    .listRowInsets(EdgeInsets(top: 0, leading: Theme.horizontalPadding, bottom: 0, trailing: Theme.horizontalPadding))
                 }
             }
-            .listStyle(InsetListStyle())
+            .listStyle(PlainListStyle())
+        }
+        .background(Theme.backgroundColor)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .navigationTitle(SettingsPage.appRules.displayName)
+        .toolbar {
+            ToolbarItem(placement: .navigation) {
+                Image(systemName: SettingsPage.appRules.icon)
+                    .foregroundColor(.secondary)
+            }
         }
         .sheet(isPresented: $showingAddRuleSheet) {
             addRuleSheet
         }
-        .navigationTitle(NSLocalizedString("App Rules", comment: ""))
     }
     
     var addRuleSheet: some View {

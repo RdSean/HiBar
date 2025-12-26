@@ -105,6 +105,16 @@
         }
       }
     },
+    "Activation:" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "激活："
+          }
+        }
+      }
+    },
     "Add" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -225,6 +235,12 @@
           }
         }
       }
+    },
+    "Apps display limit" : {
+
+    },
+    "Auto Stop:" : {
+
     },
     "Cancel" : {
       "extractionState" : "manual",
@@ -416,6 +432,9 @@
         }
       }
     },
+    "Cursor Simulation" : {
+
+    },
     "Cursor:" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -516,7 +535,14 @@
       }
     },
     "Detailed description shown when hovering or in focus mode." : {
-
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "悬停或焦点模式下显示的详细描述。"
+          }
+        }
+      }
     },
     "Details (Shown on hover)" : {
       "extractionState" : "manual",
@@ -607,7 +633,14 @@
       }
     },
     "example.com" : {
-
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "填入测试网址"
+          }
+        }
+      }
     },
     "Fast" : {
       "extractionState" : "manual",
@@ -703,6 +736,16 @@
         }
       }
     },
+    "Inactivity:" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "非活跃："
+          }
+        }
+      }
+    },
     "Launch at Login" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -780,6 +823,16 @@
         }
       }
     },
+    "Monitoring & Privacy" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "监控与隐私"
+          }
+        }
+      }
+    },
     "More" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -802,6 +855,9 @@
         }
       }
     },
+    "Move interval" : {
+
+    },
     "No activity" : {
       "localizations" : {
         "zh-Hans" : {
@@ -822,6 +878,12 @@
           }
         }
       }
+    },
+    "Paused" : {
+
+    },
+    "Playing" : {
+
     },
     "Productive: %dh %dm" : {
       "extractionState" : "manual",
@@ -969,6 +1031,9 @@
         }
       }
     },
+    "Simulation:" : {
+
+    },
     "Slow" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -991,6 +1056,9 @@
         }
       }
     },
+    "Speed:" : {
+
+    },
     "Start moving after" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -1002,6 +1070,12 @@
         }
       }
     },
+    "Start moving after idle" : {
+
+    },
+    "Stats Display:" : {
+
+    },
     "Status Display" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -1012,6 +1086,9 @@
           }
         }
       }
+    },
+    "Stop after idle" : {
+
     },
     "Stop moving cursor after" : {
       "extractionState" : "manual",
@@ -1034,6 +1111,9 @@
           }
         }
       }
+    },
+    "Stop tracking after idle" : {
+
     },
     "Target Settings" : {
       "extractionState" : "manual",
@@ -1143,6 +1223,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "类型:"
+          }
+        }
+      }
+    },
+    "Update Target" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "更新目标"
           }
         }
       }
@@ -1296,7 +1386,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "现在的焦点是什么？"
+            "value" : "你需要专注什么？"
           }
         }
       }

@@ -67,7 +67,7 @@ struct SettingsView: View {
                     .foregroundColor(.secondary)
             }
         }
-        .frame(minWidth: 700, minHeight: 500)
+        .frame(minWidth: Theme.minWindowWidth, minHeight: Theme.minWindowHeight)
     }
 }
 
@@ -80,27 +80,24 @@ struct GeneralSettingsView: View {
     
     var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 24) {
+            VStack(alignment: .leading, spacing: Theme.sectionSpacing) {
                 
                 // Group 1: Lock Screen / Idle Detection
-                HStack(alignment: .top) {
-                    Text(NSLocalizedString("Lock Screen:", comment: ""))
-                        .frame(width: 80, alignment: .trailing)
-                        .padding(.top, 4)
+                VStack(alignment: .leading, spacing: Theme.itemSpacing) {
+                    Text(NSLocalizedString("Monitoring & Privacy", comment: ""))
+                        .settingsSectionTitle()
                     
                     VStack(alignment: .leading, spacing: 12) {
-                        // Launch at Login (Moved here for better grouping or keep separate?) 
-                        // Let's stick to the reference style mostly.
-                        // Reference has "Lock Screen: [checkbox] after [picker] minutes"
-                        
                         HStack {
+                            Text(NSLocalizedString("Inactivity:", comment: ""))
+                                .settingsLabel()
+                            
                             Toggle("", isOn: Binding(
                                 get: { appState.usageTracker.idleThreshold > 0 },
                                 set: { if !$0 { appState.usageTracker.idleThreshold = 0 } else { appState.usageTracker.idleThreshold = 60 * 5 } }
                             ))
                             .labelsHidden()
                             
-                            Text(NSLocalizedString("In Idle", comment: ""))
                             Picker("", selection: Binding(
                                 get: { Int(appState.usageTracker.idleThreshold / 60) },
                                 set: { appState.usageTracker.idleThreshold = Double($0 * 60) }
@@ -111,11 +108,14 @@ struct GeneralSettingsView: View {
                             }
                             .frame(width: 80)
                             .labelsHidden()
-                            Text(NSLocalizedString("Stop tracking after", comment: ""))
+                            Text(NSLocalizedString("Stop tracking after idle", comment: ""))
+                                .font(.system(size: 13))
                         }
                         
                         HStack {
-                            Text(NSLocalizedString("Today's Apps Display Limit:", comment: ""))
+                            Text(NSLocalizedString("Stats Display:", comment: ""))
+                                .settingsLabel()
+                            
                             Picker("", selection: $appState.todayAppsLimit) {
                                 ForEach([5, 10, 15, 20, 25, 30, 40, 50], id: \.self) { limit in
                                     Text("\(limit)").tag(limit)
@@ -123,30 +123,36 @@ struct GeneralSettingsView: View {
                             }
                             .frame(width: 80)
                             .labelsHidden()
+                            Text(NSLocalizedString("Apps display limit", comment: ""))
+                                .font(.system(size: 13))
                         }
                         
-                        Toggle(NSLocalizedString("Determine inactivity by detecting cursor movement", comment: ""), isOn: $appState.monitorCursorMovement)
-                        Toggle(NSLocalizedString("Lock screen immediately after display sleep", comment: ""), isOn: $appState.stopOnDisplaySleep)
-                        Toggle(NSLocalizedString("Allow display sleep while screen is locked", comment: ""), isOn: $appState.allowDisplaySleepWhileLocked)
-                        
-                        // Launch at Login integration
-                        Divider().padding(.vertical, 4)
-                        Toggle(NSLocalizedString("Launch at Login", comment: ""), isOn: $appState.launchAtLogin)
+                        VStack(alignment: .leading, spacing: 8) {
+                            Toggle(NSLocalizedString("Determine inactivity by detecting cursor movement", comment: ""), isOn: $appState.monitorCursorMovement)
+                            Toggle(NSLocalizedString("Lock screen immediately after display sleep", comment: ""), isOn: $appState.stopOnDisplaySleep)
+                            Toggle(NSLocalizedString("Allow display sleep while screen is locked", comment: ""), isOn: $appState.allowDisplaySleepWhileLocked)
+                            Toggle(NSLocalizedString("Launch at Login", comment: ""), isOn: $appState.launchAtLogin)
+                            Toggle(NSLocalizedString("Hide Idle Stats", comment: ""), isOn: $appState.hideIdleStats)
+                        }
+                        .padding(.leading, Theme.labelWidth + 8)
+                        .font(.system(size: 13))
                     }
+                    .settingsCardStyle()
                 }
                 
-                // Group 2: Cursor
-                HStack(alignment: .top) {
-                    Text(NSLocalizedString("Cursor:", comment: ""))
-                        .frame(width: 80, alignment: .trailing)
-                        .padding(.top, 4)
+                // Group 2: Cursor Simulation
+                VStack(alignment: .leading, spacing: Theme.itemSpacing) {
+                    Text(NSLocalizedString("Cursor Simulation", comment: ""))
+                        .settingsSectionTitle()
                     
                     VStack(alignment: .leading, spacing: 12) {
                         HStack {
+                            Text(NSLocalizedString("Simulation:", comment: ""))
+                                .settingsLabel()
+                            
                             Toggle("", isOn: $appState.simulateCursorMovement)
                                 .labelsHidden()
                             
-                            Text(NSLocalizedString("Move cursor interval is", comment: ""))
                             Picker("", selection: $appState.cursorMoveInterval) {
                                 ForEach(timeOptions, id: \.self) { minute in
                                     Text(String(format: NSLocalizedString("%lld min", comment: ""), Int64(minute))).tag(minute)
@@ -154,12 +160,14 @@ struct GeneralSettingsView: View {
                             }
                             .frame(width: 80)
                             .labelsHidden()
+                            Text(NSLocalizedString("Move interval", comment: ""))
+                                .font(.system(size: 13))
                         }
                         
                         HStack {
-                            Text(NSLocalizedString("In Idle", comment: ""))
-                                .foregroundColor(.secondary) // Indent logic visual
-                                .padding(.leading, 24)
+                            Text(NSLocalizedString("Activation:", comment: ""))
+                                .settingsLabel()
+                            
                             Picker("", selection: $appState.startCursorMoveAfter) {
                                 ForEach(timeOptions, id: \.self) { minute in
                                     Text(String(format: NSLocalizedString("%lld min", comment: ""), Int64(minute))).tag(minute)
@@ -167,28 +175,37 @@ struct GeneralSettingsView: View {
                             }
                             .frame(width: 80)
                             .labelsHidden()
-                            Text(NSLocalizedString("Start moving after", comment: ""))
+                            Text(NSLocalizedString("Start moving after idle", comment: ""))
+                                .font(.system(size: 13))
                         }
                         
-                        VStack(alignment: .leading) {
-                            Text(NSLocalizedString("Cursor move speed:", comment: ""))
-                            HStack {
-                                Text(NSLocalizedString("Fast", comment: ""))
-                                Slider(value: $appState.cursorMoveSpeed, in: 0...1)
-                                    .frame(width: 150)
-                                Text(NSLocalizedString("Slow", comment: ""))
+                        HStack(alignment: .top) {
+                            Text(NSLocalizedString("Speed:", comment: ""))
+                                .settingsLabel()
+                                .padding(.top, 4)
+                            
+                            VStack(alignment: .leading, spacing: 4) {
+                                HStack {
+                                    Text(NSLocalizedString("Fast", comment: ""))
+                                        .font(.system(size: 11))
+                                    Slider(value: $appState.cursorMoveSpeed, in: 0...1)
+                                        .frame(width: 150)
+                                    Text(NSLocalizedString("Slow", comment: ""))
+                                        .font(.system(size: 11))
+                                }
+                                Text(NSLocalizedString("Slower movement will slightly increase CPU usage", comment: ""))
+                                    .font(.system(size: 11))
+                                    .foregroundColor(.secondary)
                             }
-                            Text(NSLocalizedString("Slower movement will slightly increase CPU usage", comment: ""))
-                                .font(.caption)
-                                .foregroundColor(.secondary)
                         }
-                        .padding(.leading, 24)
                         
                         HStack {
+                            Text(NSLocalizedString("Auto Stop:", comment: ""))
+                                .settingsLabel()
+                            
                             Toggle("", isOn: $appState.stopCursorMoveEnabled)
                                 .labelsHidden()
                             
-                            Text(NSLocalizedString("In Idle", comment: ""))
                             Picker("", selection: $appState.stopCursorMoveAfter) {
                                 ForEach(timeOptions, id: \.self) { minute in
                                     Text(String(format: NSLocalizedString("%lld min", comment: ""), Int64(minute))).tag(minute)
@@ -196,38 +213,28 @@ struct GeneralSettingsView: View {
                             }
                             .frame(width: 80)
                             .labelsHidden()
-                            Text(NSLocalizedString("Stop moving cursor after", comment: ""))
+                            Text(NSLocalizedString("Stop after idle", comment: ""))
+                                .font(.system(size: 13))
                         }
                     }
-                }
-                
-                // Group 3: User Switching
-                HStack(alignment: .top) {
-                    Text(NSLocalizedString("Fast User Switching:", comment: ""))
-                        .frame(width: 80, alignment: .trailing)
-                        .padding(.top, 4)
-                    
-                    VStack(alignment: .leading, spacing: 12) {
-                        Toggle(NSLocalizedString("End session when switching users", comment: ""), isOn: $appState.fastUserSwitchingEndsSession)
-                        Toggle(NSLocalizedString("Hide Idle Stats", comment: ""), isOn: $appState.hideIdleStats)
-                    }
-                }
-                
-                Spacer()
-                
-                HStack {
-                    Spacer()
-                    Button(action: {}) {
-                        Image(systemName: "questionmark.circle")
-                    }
-                    .buttonStyle(PlainButtonStyle())
+                    .settingsCardStyle()
                 }
             }
-            .padding(40)
+            .padding(.horizontal, Theme.horizontalPadding)
+            .padding(.vertical, Theme.verticalPadding)
+            .frame(maxWidth: .infinity, alignment: .leading)
         }
-        .background(Color(NSColor.windowBackgroundColor))
-        .navigationTitle(NSLocalizedString("General", comment: ""))
+        .background(Theme.backgroundColor)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .navigationTitle(SettingsPage.general.displayName)
+        .toolbar {
+            ToolbarItem(placement: .navigation) {
+                Image(systemName: SettingsPage.general.icon)
+                    .foregroundColor(.secondary)
+            }
+        }
     }
 }
+
 
 
