@@ -81,6 +81,27 @@ class AppDelegate: NSObject, NSApplicationDelegate {
                 button.heightAnchor.constraint(equalTo: hostingView.heightAnchor)
             ])
         }
+        
+        suppressUnexpectedSettingsWindowOnLaunch()
+    }
+    
+    private func suppressUnexpectedSettingsWindowOnLaunch() {
+        DispatchQueue.main.async { [weak self] in
+            self?.dismissSettingsLikeWindows()
+            
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.2) { [weak self] in
+                self?.dismissSettingsLikeWindows()
+            }
+        }
+    }
+    
+    private func dismissSettingsLikeWindows() {
+        for window in NSApp.windows where window.isVisible {
+            let title = window.title
+            if title.localizedCaseInsensitiveContains("settings") || title.localizedCaseInsensitiveContains("设置") {
+                window.orderOut(nil)
+            }
+        }
     }
     
     func setupContextMenu() {
