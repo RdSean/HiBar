@@ -5,15 +5,17 @@
 //  Created by sean lee on 2025/12/22.
 //
 
-import SwiftUI
+import Cocoa
 
 @main
-struct HiBarApp: App {
-    @NSApplicationDelegateAdaptor(AppDelegate.self) var appDelegate
-
-    var body: some Scene {
-        Settings {
-            EmptyView()
+final class HiBarMain: NSObject {
+    static func main() {
+        autoreleasepool {
+            let app = NSApplication.shared
+            let delegate = AppDelegate()
+            app.delegate = delegate
+            app.setActivationPolicy(.accessory)
+            app.run()
         }
     }
 }

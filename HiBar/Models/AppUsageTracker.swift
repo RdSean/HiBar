@@ -16,6 +16,17 @@ class AppUsageTracker: ObservableObject {
         }
     }
     
+    // Flag to indicate if recalculation is needed
+    @Published var isRecalculationNeeded: Bool = false {
+        didSet {
+            UserDefaults.standard.set(isRecalculationNeeded, forKey: "isRecalculationNeeded")
+        }
+    }
+    
+    // Recalculation Status
+    @Published var isRecalculating: Bool = false
+    @Published var recalculationStatusMessage: String? = nil
+    
     // Idle detection (发呆检测)
     @Published var idleThreshold: TimeInterval = 300 { // 默认 5 分钟无操作视为发呆
         didSet {
@@ -37,6 +48,8 @@ class AppUsageTracker: ObservableObject {
             appCat.objectWillChange
                 .sink { [weak self] _ in
                     self?.objectWillChange.send()
+                    // Mark recalculation as needed when rules change
+                    self?.isRecalculationNeeded = true
                 }
                 .store(in: &categorizerCancellables)
         }
@@ -45,6 +58,8 @@ class AppUsageTracker: ObservableObject {
         webCategorizer.objectWillChange
             .sink { [weak self] _ in
                 self?.objectWillChange.send()
+                // Mark recalculation as needed when rules change
+                self?.isRecalculationNeeded = true
             }
             .store(in: &categorizerCancellables)
     }
@@ -146,6 +161,68 @@ class AppUsageTracker: ObservableObject {
             }
             .store(in: &cancellables)
     }
+    
+    func recalculateHistoryStats() {
+        guard !historyUsageStats.isEmpty else { return }
+        guard !isRecalculating else { return }
+        
+        isRecalculating = true
+        recalculationStatusMessage = nil
+        
+        print("Starting history recalculation...")
+        
+        // Use background queue for heavy lifting
+        DispatchQueue.global(qos: .userInitiated).async { [weak self] in
+            guard let self = self else { return }
+            
+            // Local copies for modification
+            var updatedHistory = self.historyUsageStats
+            var updatedDaily = self.dailyStats
+            
+            // 1. Recalculate each history entry
+            for i in 0..<updatedHistory.count {
+                var summary = updatedHistory[i]
+                
+                // Only recalculate if we have detailed appStats
+                if !summary.appStats.isEmpty {
+                    // Re-categorize all apps in this summary
+                    for (appName, stats) in summary.appStats {
+                        var updatedStats = stats
+                        // Apply current categorization rules
+                        updatedStats.category = self.statsEngine.appCategorizer?.categorize(appName: appName, bundleId: stats.bundleId) ?? .uncategorized
+                        summary.appStats[appName] = updatedStats
+                    }
+                    
+                    // Re-calculate breakdown
+                    summary.categoryBreakdown = self.statsEngine.calculateCategoryBreakdown(dailyStats: summary.appStats)
+                    updatedHistory[i] = summary
+                }
+            }
+            
+            // 2. Recalculate today's stats (dailyStats)
+            for (appName, stats) in updatedDaily {
+                var updatedStats = stats
+                updatedStats.category = self.statsEngine.appCategorizer?.categorize(appName: appName, bundleId: stats.bundleId) ?? .uncategorized
+                updatedDaily[appName] = updatedStats
+            }
+            
+            // Switch back to main for updates
+            DispatchQueue.main.async {
+                self.historyUsageStats = updatedHistory
+                self.dailyStats = updatedDaily
+                
+                // 3. Save and reset flag
+                self.saveStats()
+                self.isRecalculationNeeded = false
+                self.isRecalculating = false
+                self.recalculationStatusMessage = NSLocalizedString("History updated successfully.", comment: "")
+                self.objectWillChange.send()
+                print("History recalculation completed.")
+            }
+        }
+    }
+    
+    // MARK: - Private Methods
     
     private func setupNotifications() {
         let center = NSWorkspace.shared.notificationCenter
@@ -347,6 +424,7 @@ class AppUsageTracker: ObservableObject {
             self.dailyStats = decoded
         }
         self.totalSwitches = UserDefaults.standard.integer(forKey: "totalAppSwitches")
+        self.isRecalculationNeeded = UserDefaults.standard.bool(forKey: "isRecalculationNeeded")
         
         let savedThreshold = UserDefaults.standard.double(forKey: "idleThreshold")
         if savedThreshold > 0 {

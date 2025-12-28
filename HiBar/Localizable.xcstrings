@@ -106,6 +106,7 @@
       }
     },
     "Activation:" : {
+      "extractionState" : "stale",
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
@@ -237,10 +238,25 @@
       }
     },
     "Apps display limit" : {
-
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "浮窗显示App限制"
+          }
+        }
+      }
     },
-    "Auto Stop:" : {
-
+    "Automatically pause recording when no mouse or keyboard activity is detected for the specified duration." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "当在指定时间内未检测到鼠标或键盘活动时，自动暂停记录。"
+          }
+        }
+      }
     },
     "Cancel" : {
       "extractionState" : "manual",
@@ -397,7 +413,14 @@
       }
     },
     "Category:" : {
-
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "分类:"
+          }
+        }
+      }
     },
     "Coding Activity Periods" : {
       "extractionState" : "manual",
@@ -421,6 +444,17 @@
         }
       }
     },
+    "Control the number of applications shown in the daily activity list to keep the interface clean." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "控制每日活动列表中显示的应用数量，保持界面整洁。"
+          }
+        }
+      }
+    },
     "Cursor move speed:" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -431,9 +465,6 @@
           }
         }
       }
-    },
-    "Cursor Simulation" : {
-
     },
     "Cursor:" : {
       "extractionState" : "manual",
@@ -497,6 +528,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "每日目标"
+          }
+        }
+      }
+    },
+    "Data Collection Strategy" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "采集策略"
           }
         }
       }
@@ -642,6 +684,17 @@
         }
       }
     },
+    "Exclude idle time from the total duration and charts to focus on active work." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "从总时长和图表中排除闲置时间，专注于实际工作。"
+          }
+        }
+      }
+    },
     "Fast" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -670,13 +723,32 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "常规"
+            "value" : "采集配置"
           }
         }
       }
     },
     "Hide Idle Stats" : {
-
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "隐藏闲置时间统计"
+          }
+        }
+      }
+    },
+    "History updated successfully." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "历史数据更新完成。"
+          }
+        }
+      }
     },
     "hours" : {
       "extractionState" : "manual",
@@ -737,11 +809,12 @@
       }
     },
     "Inactivity:" : {
+      "extractionState" : "manual",
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "非活跃："
+            "value" : "非活跃判定:"
           }
         }
       }
@@ -824,6 +897,7 @@
       }
     },
     "Monitoring & Privacy" : {
+      "extractionState" : "stale",
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
@@ -855,8 +929,27 @@
         }
       }
     },
-    "Move interval" : {
-
+    "New category rules available." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "有新的分类规则可应用。"
+          }
+        }
+      }
+    },
+    "New category rules available. Update history data to match current rules." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "有新的分类规则可应用。更新历史数据以匹配当前规则。"
+          }
+        }
+      }
     },
     "No activity" : {
       "localizations" : {
@@ -880,10 +973,24 @@
       }
     },
     "Paused" : {
-
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "暂停"
+          }
+        }
+      }
     },
     "Playing" : {
-
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "播放中"
+          }
+        }
+      }
     },
     "Productive: %dh %dm" : {
       "extractionState" : "manual",
@@ -903,6 +1010,28 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "退出"
+          }
+        }
+      }
+    },
+    "Recalculate History" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "重算历史数据"
+          }
+        }
+      }
+    },
+    "Recalculate history stats based on current category rules." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "根据当前分类规则重新计算历史统计数据。"
           }
         }
       }
@@ -963,7 +1092,14 @@
       }
     },
     "Search Apps" : {
-
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "搜索应用"
+          }
+        }
+      }
     },
     "Search apps..." : {
       "extractionState" : "manual",
@@ -1031,9 +1167,6 @@
         }
       }
     },
-    "Simulation:" : {
-
-    },
     "Slow" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -1056,8 +1189,16 @@
         }
       }
     },
-    "Speed:" : {
-
+    "Start HiBar automatically when you log into your Mac." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "登录 Mac 时自动启动 HiBar。"
+          }
+        }
+      }
     },
     "Start moving after" : {
       "extractionState" : "manual",
@@ -1070,11 +1211,16 @@
         }
       }
     },
-    "Start moving after idle" : {
-
-    },
     "Stats Display:" : {
-
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "统计显示:"
+          }
+        }
+      }
     },
     "Status Display" : {
       "extractionState" : "manual",
@@ -1086,9 +1232,6 @@
           }
         }
       }
-    },
-    "Stop after idle" : {
-
     },
     "Stop moving cursor after" : {
       "extractionState" : "manual",
@@ -1113,7 +1256,15 @@
       }
     },
     "Stop tracking after idle" : {
-
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "闲置后停止记录"
+          }
+        }
+      }
     },
     "Target Settings" : {
       "extractionState" : "manual",
@@ -1138,7 +1289,14 @@
       }
     },
     "The text shown in the menu bar." : {
-
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "文字将显示于顶部菜单栏"
+          }
+        }
+      }
     },
     "Today: %dh %dm" : {
       "extractionState" : "manual",
@@ -1233,6 +1391,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "更新目标"
+          }
+        }
+      }
+    },
+    "Updating history data..." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在更新历史数据..."
           }
         }
       }

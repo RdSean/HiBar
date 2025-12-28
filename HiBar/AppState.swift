@@ -21,18 +21,6 @@ class AppState: ObservableObject {
         }
     }
     
-    // MARK: - Advanced Monitoring Settings (Matches Reference UI)
-    @AppStorage("monitorCursorMovement") var monitorCursorMovement: Bool = false
-    @AppStorage("stopOnDisplaySleep") var stopOnDisplaySleep: Bool = false
-    @AppStorage("allowDisplaySleepWhileLocked") var allowDisplaySleepWhileLocked: Bool = false
-    
-    // Cursor Simulation (UI Placeholders)
-    @AppStorage("simulateCursorMovement") var simulateCursorMovement: Bool = false
-    @AppStorage("cursorMoveInterval") var cursorMoveInterval: Int = 1 // Minutes
-    @AppStorage("startCursorMoveAfter") var startCursorMoveAfter: Int = 5 // Minutes
-    @AppStorage("cursorMoveSpeed") var cursorMoveSpeed: Double = 0.5
-    @AppStorage("stopCursorMoveAfter") var stopCursorMoveAfter: Int = 30 // Minutes
-    @AppStorage("stopCursorMoveEnabled") var stopCursorMoveEnabled: Bool = false
     @AppStorage("fastUserSwitchingEndsSession") var fastUserSwitchingEndsSession: Bool = false
     
     // Today's Apps list limit

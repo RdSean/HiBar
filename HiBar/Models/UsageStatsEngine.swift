@@ -29,19 +29,32 @@ struct DailySummary: Codable, Identifiable {
     var hourlyIdleDuration: [Int: Double] = [:] // 0-23, idle duration per hour
     var categoryBreakdown: [String: TimeInterval] = [:] // AppCategory.rawValue -> Duration
     
-    enum CodingKeys: String, CodingKey {
-        case date, totalDuration, totalSwitches, hourlyActivity, hourlyIdleDuration, categoryBreakdown
-    }
+    // V2: Store detailed app stats for recalculation
+    // Map: AppName -> (BundleId?, Duration, WebStats?)
+    // Using a simplified struct to save space if needed, or just reuse AppUsageStats
+    var appStats: [String: AppUsageStats] = [:]
     
-    init(date: String, totalDuration: TimeInterval, totalSwitches: Int, hourlyActivity: [Int: Double] = [:], hourlyIdleDuration: [Int: Double] = [:], categoryBreakdown: [String: TimeInterval] = [:]) {
+    init(date: String, 
+         totalDuration: TimeInterval, 
+         totalSwitches: Int, 
+         hourlyActivity: [Int: Double] = [:], 
+         hourlyIdleDuration: [Int: Double] = [:], 
+         categoryBreakdown: [String: TimeInterval] = [:],
+         appStats: [String: AppUsageStats] = [:]) {
         self.date = date
         self.totalDuration = totalDuration
         self.totalSwitches = totalSwitches
         self.hourlyActivity = hourlyActivity
         self.hourlyIdleDuration = hourlyIdleDuration
         self.categoryBreakdown = categoryBreakdown
+        self.appStats = appStats
+    }
+
+    enum CodingKeys: String, CodingKey {
+        case date, totalDuration, totalSwitches, hourlyActivity, hourlyIdleDuration, categoryBreakdown, appStats
     }
     
+    // Custom decoder to handle V1 (without appStats) and V2 (with appStats)
     init(from decoder: Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
         date = try container.decode(String.self, forKey: .date)
@@ -50,6 +63,9 @@ struct DailySummary: Codable, Identifiable {
         hourlyActivity = try container.decode([Int: Double].self, forKey: .hourlyActivity)
         hourlyIdleDuration = try container.decodeIfPresent([Int: Double].self, forKey: .hourlyIdleDuration) ?? [:]
         categoryBreakdown = try container.decode([String: TimeInterval].self, forKey: .categoryBreakdown)
+        
+        // Decode appStats if present, otherwise empty
+        appStats = try container.decodeIfPresent([String: AppUsageStats].self, forKey: .appStats) ?? [:]
     }
 }
 
@@ -180,7 +196,8 @@ class UsageStatsEngine {
             totalSwitches: totalSwitches,
             hourlyActivity: hourlyActivity,
             hourlyIdleDuration: hourlyIdleDuration,
-            categoryBreakdown: breakdown
+            categoryBreakdown: breakdown,
+            appStats: dailyStats // Save detailed stats
         )
     }
 }
