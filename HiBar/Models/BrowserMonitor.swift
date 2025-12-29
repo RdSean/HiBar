@@ -73,4 +73,29 @@ class BrowserMonitor {
         }
         return nil
     }
+
+    static func checkAutomationAccess(for browser: BrowserType) -> Bool? {
+        guard browser != .unknown else { return nil }
+        let runningBundleIds = Set(NSWorkspace.shared.runningApplications.compactMap { $0.bundleIdentifier })
+        guard runningBundleIds.contains(browser.rawValue) else { return nil }
+
+        let scriptSource = """
+        tell application id "\(browser.rawValue)"
+            return 1
+        end tell
+        """
+
+        var error: NSDictionary?
+        guard let scriptObject = NSAppleScript(source: scriptSource) else { return nil }
+        _ = scriptObject.executeAndReturnError(&error)
+
+        if let error = error {
+            if let errorNumber = error[NSAppleScript.errorNumber] as? Int, errorNumber == -1743 {
+                return false
+            }
+            return nil
+        }
+
+        return true
+    }
 }

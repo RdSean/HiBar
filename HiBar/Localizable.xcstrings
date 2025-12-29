@@ -160,6 +160,26 @@
         }
       }
     },
+    "All set. HiBar can read the current site when you're browsing." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "搞定啦。浏览网页时，HiBar 可以识别你当前所在的站点。"
+          }
+        }
+      }
+    },
+    "All set. If you ever prefer less detail, you can leave these off—HiBar will adjust automatically." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "都准备好啦。如果你更喜欢简洁一点，也可以不启用它们——HiBar 会自己调整。"
+          }
+        }
+      }
+    },
     "Allow display sleep while screen is locked" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -247,6 +267,16 @@
         }
       }
     },
+    "Auto (Recommended)" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "自动（推荐）"
+          }
+        }
+      }
+    },
     "Automatically pause recording when no mouse or keyboard activity is detected for the specified duration." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -258,6 +288,16 @@
         }
       }
     },
+    "Browser site recognition" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "浏览器站点识别"
+          }
+        }
+      }
+    },
     "Cancel" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -265,6 +305,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "取消"
+          }
+        }
+      }
+    },
+    "Capabilities" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "能力开关"
           }
         }
       }
@@ -418,6 +468,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "分类:"
+          }
+        }
+      }
+    },
+    "Check once" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "检查一次"
           }
         }
       }
@@ -576,6 +637,16 @@
         }
       }
     },
+    "Detailed (Multi-window)" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "更细（多窗口）"
+          }
+        }
+      }
+    },
     "Detailed description shown when hovering or in focus mode." : {
       "localizations" : {
         "zh-Hans" : {
@@ -659,6 +730,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "编辑规则"
+          }
+        }
+      }
+    },
+    "Enable:" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "开启能力:"
           }
         }
       }
@@ -772,6 +853,16 @@
         }
       }
     },
+    "How stats are calculated" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "统计方式"
+          }
+        }
+      }
+    },
     "https://example.com/path" : {
 
     },
@@ -797,6 +888,27 @@
         }
       }
     },
+    "If something is off, HiBar simply switches to a simpler style. You can tap an item above to adjust it anytime." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "没开也没关系，HiBar 会自动换成更简单的统计方式。想调整的话，点上面的项目就行。"
+          }
+        }
+      }
+    },
+    "If this is off, HiBar still tracks browser time—just without the current site." : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "就算没开也照样统计浏览器使用时长，只是不会细到当前站点。"
+          }
+        }
+      }
+    },
     "In Idle" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -815,6 +927,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "非活跃判定:"
+          }
+        }
+      }
+    },
+    "Include system utility apps (optional)" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "也统计系统工具类应用（可选）"
           }
         }
       }
@@ -929,6 +1051,26 @@
         }
       }
     },
+    "Multi-window detail" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "多窗口细节"
+          }
+        }
+      }
+    },
+    "Multi-window detail is off right now, so HiBar will use a simpler style automatically." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "多窗口细节现在没开，HiBar 会自动用更简单的统计方式。"
+          }
+        }
+      }
+    },
     "New category rules available." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -972,12 +1114,97 @@
         }
       }
     },
+    "No worries—HiBar will switch to a frontmost-app-only style automatically." : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "没关系，HiBar 会自动切到“只看前台应用”的统计方式。"
+          }
+        }
+      }
+    },
+    "Not available right now." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "现在暂时检查不了。"
+          }
+        }
+      }
+    },
+    "Not checked" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "未检查"
+          }
+        }
+      }
+    },
+    "Off" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "未开启"
+          }
+        }
+      }
+    },
+    "On" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已开启"
+          }
+        }
+      }
+    },
+    "Open Safari/Chrome/Edge/Arc, then try again." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "先打开 Safari/Chrome/Edge/Arc 其中一个，再试一次。"
+          }
+        }
+      }
+    },
+    "Open Settings" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "打开系统设置"
+          }
+        }
+      }
+    },
     "Paused" : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "暂停"
+          }
+        }
+      }
+    },
+    "Pick the style you like. If a capability isn't enabled, HiBar will quietly switch to a simpler way to keep things moving." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "选择你喜欢的统计风格即可。如果某些能力没开启，HiBar 会悄悄切到更简单的方式，照样正常工作。"
           }
         }
       }
@@ -1167,6 +1394,26 @@
         }
       }
     },
+    "Simple (Frontmost Only)" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "更简（仅前台）"
+          }
+        }
+      }
+    },
+    "Site recognition is off right now. HiBar will still track browser time—just not the current site." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "站点识别现在没开，但浏览器时长照样统计，只是不会细到当前站点。"
+          }
+        }
+      }
+    },
     "Slow" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -1211,6 +1458,16 @@
         }
       }
     },
+    "Stats & Display" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "统计与显示"
+          }
+        }
+      }
+    },
     "Stats Display:" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -1222,6 +1479,27 @@
         }
       }
     },
+    "Stats Mode:" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "统计模式:"
+          }
+        }
+      }
+    },
+    "Stats Strategy" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "统计策略"
+          }
+        }
+      }
+    },
     "Status Display" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -1229,6 +1507,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "状态显示"
+          }
+        }
+      }
+    },
+    "Still works without it—HiBar will just track browser time as a whole." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "不允许也能用——HiBar 会把浏览器当作一个整体来统计。"
           }
         }
       }
@@ -1294,6 +1582,36 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "文字将显示于顶部菜单栏"
+          }
+        }
+      }
+    },
+    "These help HiBar add a bit more detail. If you’d rather not enable them, that’s totally fine—HiBar will fall back to a simpler style." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "它们能让统计更细一点点。不想开也完全没关系——HiBar 会自动换成更简单的统计方式。"
+          }
+        }
+      }
+    },
+    "This can include apps like Finder or System Settings. If turned off, HiBar keeps the list cleaner by default." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "比如 Finder、系统设置这类应用。关掉的话，HiBar 会默认让列表更清爽一些。"
+          }
+        }
+      }
+    },
+    "Tip: tap “Browser site recognition” to check once. If it’s off, HiBar will fall back automatically." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "小提示：点一下“浏览器站点识别”可以检查一次。就算没开，HiBar 也会自动降级。"
           }
         }
       }
@@ -1556,6 +1874,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "你需要专注什么？"
+          }
+        }
+      }
+    },
+    "Window threshold:" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "窗口阈值:"
+          }
+        }
+      }
+    },
+    "Window tracking is limited to the frontmost app because screen recording permission is not granted." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "当前没开启多窗口细节，HiBar 会先按“前台应用”方式统计。"
           }
         }
       }

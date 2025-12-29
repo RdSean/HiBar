@@ -1,9 +1,11 @@
 import SwiftUI
+import AppKit
 
 // MARK: - Navigation Enum
 enum SettingsPage: String, CaseIterable, Identifiable {
     case general = "General"
     case targetSettings = "Target Settings"
+    case statsStrategy = "Stats Strategy"
     case appRules = "App Rules"
     case webRules = "Web Rules"
     
@@ -17,6 +19,7 @@ enum SettingsPage: String, CaseIterable, Identifiable {
         switch self {
         case .general: return "gear"
         case .targetSettings: return "target"
+        case .statsStrategy: return "chart.bar"
         case .appRules: return "square.grid.2x2"
         case .webRules: return "globe"
         }
@@ -47,6 +50,10 @@ struct SettingsView: View {
                         NavigationLink(value: SettingsPage.targetSettings) {
                             Label(SettingsPage.targetSettings.displayName, systemImage: SettingsPage.targetSettings.icon)
                         }
+
+                        NavigationLink(value: SettingsPage.statsStrategy) {
+                            Label(SettingsPage.statsStrategy.displayName, systemImage: SettingsPage.statsStrategy.icon)
+                        }
                     }
                     
                     Section(header: Text(NSLocalizedString("Rules", comment: ""))) {
@@ -67,15 +74,309 @@ struct SettingsView: View {
                 switch page {
                 case .general: GeneralSettingsView(appState: appState)
                 case .targetSettings: TargetSettingsView(usageTracker: appState.usageTracker, appState: appState)
+                case .statsStrategy: StatsStrategySettingsView(usageTracker: appState.usageTracker)
                 case .appRules: AppRulesSettingsView(appState: appState)
                 case .webRules: WebRulesSettingsView(webCategorizer: appState.webCategorizer)
                 }
             } else {
-                Text("Select a setting")
+                Text(NSLocalizedString("Select a setting", comment: ""))
                     .foregroundColor(.secondary)
             }
         }
         .frame(minWidth: Theme.minWindowWidth, minHeight: Theme.minWindowHeight)
+    }
+}
+
+private enum AutomationCheckStatus {
+    case unknown
+    case enabled
+    case disabled
+}
+
+private struct StatsStrategySettingsView: View {
+    @ObservedObject var usageTracker: AppUsageTracker
+
+    @State private var automationStatus: AutomationCheckStatus = .unknown
+    @State private var automationStatusDetail: String? = nil
+
+    private let windowRatioOptions: [Double] = [
+        0.001, 0.002, 0.005,
+        0.01, 0.02, 0.03,
+        0.05, 0.08,
+        0.10, 0.15, 0.20,
+        0.30, 0.50
+    ]
+    
+    private var ratioOptions: [Double] {
+        var values = windowRatioOptions
+        if !values.contains(usageTracker.minWindowAreaRatio) {
+            values.append(usageTracker.minWindowAreaRatio)
+            values.sort()
+        }
+        return values
+    }
+
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: Theme.sectionSpacing) {
+                VStack(alignment: .leading, spacing: Theme.itemSpacing) {
+                    Text(NSLocalizedString("How stats are calculated", comment: ""))
+                        .settingsSectionTitle()
+
+                    Text(NSLocalizedString("Pick the style you like. If a capability isn't enabled, HiBar will quietly switch to a simpler way to keep things moving.", comment: ""))
+                        .settingsDescription()
+
+                    VStack(alignment: .leading, spacing: 14) {
+                        HStack {
+                            Text(NSLocalizedString("Stats Mode:", comment: ""))
+                                .settingsLabel()
+                            Picker("", selection: $usageTracker.trackingMode) {
+                                ForEach(TrackingMode.allCases) { mode in
+                                    Text(mode.displayName).tag(mode)
+                                }
+                            }
+                            .labelsHidden()
+                            .frame(width: 240)
+
+                            Spacer()
+                        }
+
+                        HStack(alignment: .firstTextBaseline, spacing: 12) {
+                            Text(NSLocalizedString("Window threshold:", comment: ""))
+                                .settingsLabel()
+
+                            Picker("", selection: $usageTracker.minWindowAreaRatio) {
+                                ForEach(ratioOptions, id: \.self) { ratio in
+                                    Text(formattedPercent(ratio)).tag(ratio)
+                                }
+                            }
+                            .labelsHidden()
+                            .frame(width: 120)
+
+                            Text(formattedPercent(usageTracker.minWindowAreaRatio))
+                                .font(.system(size: 13))
+                                .foregroundColor(.secondary)
+
+                            Spacer()
+                        }
+
+                        Toggle(NSLocalizedString("Include system utility apps (optional)", comment: ""), isOn: $usageTracker.includeSoftExcludedApps)
+                            .padding(.leading, Theme.labelWidth + 8)
+                            .font(.system(size: 13))
+
+                        Text(NSLocalizedString("This can include apps like Finder or System Settings. If turned off, HiBar keeps the list cleaner by default.", comment: ""))
+                            .font(.caption)
+                            .foregroundColor(.secondary)
+                            .padding(.leading, Theme.labelWidth + 8)
+                    }
+                    .settingsCardStyle()
+                }
+
+                VStack(alignment: .leading, spacing: Theme.itemSpacing) {
+                    Text(NSLocalizedString("Capabilities", comment: ""))
+                        .settingsSectionTitle()
+
+                    Text(NSLocalizedString("These help HiBar add a bit more detail. If you’d rather not enable them, that’s totally fine—HiBar will fall back to a simpler style.", comment: ""))
+                        .settingsDescription()
+
+                    VStack(alignment: .leading, spacing: 12) {
+                        HStack(alignment: .center, spacing: 12) {
+                            Text(NSLocalizedString("Enable:", comment: ""))
+                                .settingsLabel()
+
+                            HStack(spacing: 10) {
+                                capabilityPill(
+                                    title: NSLocalizedString("Multi-window detail", comment: ""),
+                                    iconName: WindowMonitor.shared.isScreenCaptureAuthorized() ? "checkmark.circle.fill" : "circle",
+                                    iconColor: WindowMonitor.shared.isScreenCaptureAuthorized() ? .green : .secondary,
+                                    action: { openScreenCaptureSettings() }
+                                )
+
+                                capabilityPill(
+                                    title: NSLocalizedString("Browser site recognition", comment: ""),
+                                    iconName: browserPillIconName,
+                                    iconColor: browserPillIconColor,
+                                    action: {
+                                        if automationStatus == .unknown {
+                                            checkAutomationOnce()
+                                        } else {
+                                            openAutomationSettings()
+                                        }
+                                    }
+                                )
+                            }
+
+                            Spacer()
+                        }
+
+                        Text(capabilitiesHintText)
+                            .font(.caption)
+                            .foregroundColor(.secondary)
+                            .padding(.leading, Theme.labelWidth + 8)
+
+                        if let detail = automationStatusDetail {
+                            Text(detail)
+                                .font(.caption)
+                                .foregroundColor(.secondary)
+                                .padding(.leading, Theme.labelWidth + 8)
+                        }
+                    }
+                    .settingsCardStyle()
+                }
+            }
+            .padding(.horizontal, Theme.horizontalPadding)
+            .padding(.vertical, Theme.verticalPadding)
+            .frame(maxWidth: .infinity, alignment: .leading)
+        }
+        .background(Theme.backgroundColor)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .navigationTitle(SettingsPage.statsStrategy.displayName)
+        .toolbar {
+            ToolbarItem(placement: .navigation) {
+                Image(systemName: SettingsPage.statsStrategy.icon)
+                    .foregroundColor(.secondary)
+            }
+        }
+    }
+
+    private var browserPillIconName: String {
+        switch automationStatus {
+        case .enabled:
+            return "checkmark.circle.fill"
+        case .disabled:
+            return "circle"
+        case .unknown:
+            return "questionmark.circle"
+        }
+    }
+
+    private var browserPillIconColor: Color {
+        switch automationStatus {
+        case .enabled:
+            return .green
+        case .disabled:
+            return .secondary
+        case .unknown:
+            return .secondary
+        }
+    }
+
+    private var capabilitiesHintText: String {
+        let multiWindowOff = !WindowMonitor.shared.isScreenCaptureAuthorized()
+        let browserOff = (automationStatus == .disabled)
+
+        if multiWindowOff && browserOff {
+            return NSLocalizedString("If something is off, HiBar simply switches to a simpler style. You can tap an item above to adjust it anytime.", comment: "")
+        }
+        if multiWindowOff {
+            return NSLocalizedString("Multi-window detail is off right now, so HiBar will use a simpler style automatically.", comment: "")
+        }
+        if browserOff {
+            return NSLocalizedString("Site recognition is off right now. HiBar will still track browser time—just not the current site.", comment: "")
+        }
+        if automationStatus == .unknown {
+            return NSLocalizedString("Tip: tap “Browser site recognition” to check once. If it’s off, HiBar will fall back automatically.", comment: "")
+        }
+        return NSLocalizedString("All set. If you ever prefer less detail, you can leave these off—HiBar will adjust automatically.", comment: "")
+    }
+
+    private func capabilityPill(title: String, iconName: String, iconColor: Color, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            HStack(spacing: 8) {
+                Image(systemName: iconName)
+                    .foregroundColor(iconColor)
+                Text(title)
+                    .font(.system(size: 13))
+                    .foregroundColor(.primary.opacity(0.9))
+            }
+            .padding(.horizontal, 12)
+            .padding(.vertical, 7)
+            .background(Color(NSColor.controlBackgroundColor))
+            .cornerRadius(9)
+            .overlay(
+                RoundedRectangle(cornerRadius: 9)
+                    .stroke(Color.secondary.opacity(0.15), lineWidth: 0.5)
+            )
+        }
+        .buttonStyle(.plain)
+    }
+
+    private func formattedPercent(_ ratio: Double) -> String {
+        let percent = ratio * 100
+        if abs(percent - percent.rounded()) < 0.0001 {
+            return String(format: "%.0f%%", percent)
+        }
+        return String(format: "%.1f%%", percent)
+    }
+
+    private func checkAutomationOnce() {
+        automationStatusDetail = nil
+
+        let browserType = suggestedBrowserTypeForCheck()
+        guard browserType != .unknown else {
+            automationStatus = .unknown
+            automationStatusDetail = NSLocalizedString("Open Safari/Chrome/Edge/Arc, then try again.", comment: "")
+            return
+        }
+
+        guard let ok = BrowserMonitor.checkAutomationAccess(for: browserType) else {
+            automationStatus = .unknown
+            automationStatusDetail = NSLocalizedString("Not available right now.", comment: "")
+            return
+        }
+
+        if ok {
+            automationStatus = .enabled
+            automationStatusDetail = NSLocalizedString("All set. HiBar can read the current site when you're browsing.", comment: "")
+        } else {
+            automationStatus = .disabled
+            automationStatusDetail = NSLocalizedString("Still works without it—HiBar will just track browser time as a whole.", comment: "")
+        }
+    }
+
+    private func suggestedBrowserTypeForCheck() -> BrowserType {
+        if let front = NSWorkspace.shared.frontmostApplication?.bundleIdentifier {
+            let type = BrowserType.from(bundleId: front)
+            if type != .unknown {
+                return type
+            }
+        }
+
+        let candidates: [BrowserType] = [.safari, .chrome, .edge, .arc]
+        let runningBundleIds = Set(NSWorkspace.shared.runningApplications.compactMap { $0.bundleIdentifier })
+        for candidate in candidates {
+            if runningBundleIds.contains(candidate.rawValue) {
+                return candidate
+            }
+        }
+        return .unknown
+    }
+
+    private func openScreenCaptureSettings() {
+        WindowMonitor.shared.requestScreenCaptureAccessIfNeeded()
+        openSystemSettings(urls: [
+            "x-apple.systempreferences:com.apple.preference.security?Privacy_ScreenCapture",
+            "x-apple.systempreferences:com.apple.preference.security?Privacy"
+        ])
+    }
+
+    private func openAutomationSettings() {
+        openSystemSettings(urls: [
+            "x-apple.systempreferences:com.apple.preference.security?Privacy_Automation",
+            "x-apple.systempreferences:com.apple.preference.security?Privacy"
+        ])
+    }
+
+    private func openSystemSettings(urls: [String]) {
+        for s in urls {
+            if let url = URL(string: s) {
+                NSWorkspace.shared.open(url)
+                return
+            }
+        }
+
+        let appURL = URL(fileURLWithPath: "/System/Applications/System Settings.app")
+        NSWorkspace.shared.openApplication(at: appURL, configuration: NSWorkspace.OpenConfiguration())
     }
 }
 
@@ -87,13 +388,16 @@ struct GeneralSettingsView: View {
     private let timeOptions = [1, 2, 3, 5, 10, 15, 30, 45, 60]
     
     var body: some View {
+        ///- SessionMonitor 在构造时会从 UserDefaults 读取并设置 idleThreshold 。
+        /// - AppUsageTracker 初始化时直接用 SessionMonitor 当前值作为 UI 显示值。
+        /// - 用户在设置页修改 usageTracker.idleThreshold 时，会立刻写回 SessionMonitor.shared.idleThreshold ，1 秒内生效。
         VStack(spacing: 0) {
             ScrollView {
                 VStack(alignment: .leading, spacing: Theme.sectionSpacing) {
                     
                     // Group 1: Lock Screen / Idle Detection
                     VStack(alignment: .leading, spacing: Theme.itemSpacing) {
-                        Text(NSLocalizedString("Data Collection Strategy", comment: ""))
+                        Text(NSLocalizedString("Stats & Display", comment: ""))
                             .settingsSectionTitle()
                         
                         VStack(alignment: .leading, spacing: 20) {
@@ -122,10 +426,25 @@ struct GeneralSettingsView: View {
                                     Text(NSLocalizedString("Stop tracking after idle", comment: ""))
                                         .font(.system(size: 13))
                                 }
+                                //在 General 设置页的“非活跃判定（Inactivity）”说明下方，增加了一个条件提示块：
+                                //这样当未授予屏幕录制权限时：
+                                // - isWindowTrackingDegraded == true ，General 设置页会出现一行带图标的提示，引导用户意识到当前是“简化模式（仅前台）”。
+                                // - 一旦权限被授予并重新运行 app，则会回到完整的多窗口加权模式，提示自然消失。
                                 Text(NSLocalizedString("Automatically pause recording when no mouse or keyboard activity is detected for the specified duration.", comment: ""))
                                     .font(.caption)
                                     .foregroundColor(.secondary)
                                     .padding(.leading, Theme.labelWidth + 8)
+                                
+                                if appState.usageTracker.isWindowTrackingDegraded {
+                                    HStack(alignment: .top, spacing: 8) {
+                                        Image(systemName: "exclamationmark.triangle.fill")
+                                            .foregroundColor(.orange)
+                                        Text(NSLocalizedString("Window tracking is limited to the frontmost app because screen recording permission is not granted.", comment: ""))
+                                            .font(.caption)
+                                            .foregroundColor(.secondary)
+                                    }
+                                    .padding(.leading, Theme.labelWidth + 8)
+                                }
                             }
                             
                             // Stats Display
@@ -234,6 +553,3 @@ struct GeneralSettingsView: View {
         }
     }
 }
-
-
-

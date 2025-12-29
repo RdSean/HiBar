@@ -10,6 +10,7 @@ struct WindowInfo: Identifiable {
     let frame: CGRect // Top-Left Origin (CG Coordinates)
     let layer: Int
     let isOnScreen: Bool
+    let activationPolicy: NSApplication.ActivationPolicy
     
     // 辅助属性
     var area: CGFloat { frame.width * frame.height }
@@ -17,9 +18,16 @@ struct WindowInfo: Identifiable {
 
 class WindowMonitor {
     static let shared = WindowMonitor()
-    
-    // 最小窗口面积阈值 (例如 100x100)
-    private let minWindowArea: CGFloat = 10000
+
+    var minWindowAreaRatio: CGFloat = 0.05 {
+        didSet {
+            let clamped = max(0.001, min(minWindowAreaRatio, 0.5))
+            if clamped != minWindowAreaRatio {
+                minWindowAreaRatio = clamped
+                return
+            }
+        }
+    }
     
     // 窗口层级过滤：通常应用窗口在 Layer 0
     // Dock 是 20, MenuBar 是 24, 屏保是 1000+
@@ -37,6 +45,8 @@ class WindowMonitor {
     func getVisibleWindows() -> [WindowInfo] {
         // 1. 获取屏幕信息 (CG Coordinates)
         let screens = getScreenBounds()
+        let referenceArea = screens.map { $0.width * $0.height }.max() ?? 0
+        let minWindowArea = referenceArea * minWindowAreaRatio
         
         // 2. 获取所有窗口信息
         // option: .optionOnScreenOnly 排除最小化和隐藏的窗口
@@ -49,7 +59,6 @@ class WindowMonitor {
         var visibleWindows: [WindowInfo] = []
         
         for info in windowListInfo {
-            // 解析基本信息
             guard let layer = info[kCGWindowLayer as String] as? Int,
                   targetWindowLayers.contains(layer), // 只保留普通应用层级
                   let id = info[kCGWindowNumber as String] as? CGWindowID,
@@ -61,8 +70,9 @@ class WindowMonitor {
                 continue
             }
             
-            // 获取 Bundle ID
-            let bundleId = NSRunningApplication(processIdentifier: pid)?.bundleIdentifier
+            let runningApp = NSRunningApplication(processIdentifier: pid)
+            let bundleId = runningApp?.bundleIdentifier
+            let activationPolicy = runningApp?.activationPolicy ?? .prohibited
             
             // 排除太小的窗口
             if frame.width * frame.height < minWindowArea {
@@ -88,13 +98,29 @@ class WindowMonitor {
                     ownerName: ownerName,
                     frame: frame,
                     layer: layer,
-                    isOnScreen: true
+                    isOnScreen: true,
+                    activationPolicy: activationPolicy
                 )
                 visibleWindows.append(window)
             }
         }
         
         return visibleWindows
+    }
+
+    /// 屏幕录制权限检测方法,不会主动弹框.只是检测当前是否授权，适合在统计逻辑中决定是否启用退化策略。
+    func isScreenCaptureAuthorized() -> Bool {
+        if #available(macOS 10.15, *) {
+            return CGPreflightScreenCaptureAccess()
+        } else {
+            return true
+        }
+    }
+    
+    func requestScreenCaptureAccessIfNeeded() {
+        if #available(macOS 10.15, *) {
+            _ = CGRequestScreenCaptureAccess()
+        }
     }
     
     /// 获取所有屏幕的 Bounds (CG Coordinates: Top-Left Origin)

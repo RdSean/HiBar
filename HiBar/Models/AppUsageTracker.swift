@@ -2,6 +2,25 @@ import Foundation
 import AppKit
 import Combine
 
+enum TrackingMode: String, CaseIterable, Identifiable {
+    case auto
+    case forceWeighted
+    case forceFrontmost
+    
+    var id: String { rawValue }
+
+    var displayName: String {
+        switch self {
+        case .auto:
+            return NSLocalizedString("Auto (Recommended)", comment: "")
+        case .forceWeighted:
+            return NSLocalizedString("Detailed (Multi-window)", comment: "")
+        case .forceFrontmost:
+            return NSLocalizedString("Simple (Frontmost Only)", comment: "")
+        }
+    }
+}
+
 class AppUsageTracker: ObservableObject {
     @Published var dailyStats: [String: AppUsageStats] = [:]
     @Published var totalSwitches: Int = 0
@@ -28,11 +47,37 @@ class AppUsageTracker: ObservableObject {
     @Published var recalculationStatusMessage: String? = nil
     
     // Idle detection (发呆检测)
-    @Published var idleThreshold: TimeInterval = 300 { // 默认 5 分钟无操作视为发呆
+    @Published var idleThreshold: TimeInterval = SessionMonitor.shared.idleThreshold {
         didSet {
-            UserDefaults.standard.set(idleThreshold, forKey: "idleThreshold")
+            SessionMonitor.shared.idleThreshold = idleThreshold
         }
     }
+
+    @Published var trackingMode: TrackingMode = .auto {
+        didSet {
+            UserDefaults.standard.set(trackingMode.rawValue, forKey: "trackingMode")
+        }
+    }
+    
+    @Published var minWindowAreaRatio: Double = 0.05 {
+        didSet {
+            let clamped = max(0.001, min(minWindowAreaRatio, 0.5))
+            if clamped != minWindowAreaRatio {
+                minWindowAreaRatio = clamped
+                return
+            }
+            UserDefaults.standard.set(minWindowAreaRatio, forKey: "minWindowAreaRatio")
+            WindowMonitor.shared.minWindowAreaRatio = CGFloat(minWindowAreaRatio)
+        }
+    }
+    
+    @Published var includeSoftExcludedApps: Bool = false {
+        didSet {
+            UserDefaults.standard.set(includeSoftExcludedApps, forKey: "includeSoftExcludedApps")
+        }
+    }
+    
+    @Published var isWindowTrackingDegraded: Bool = false
     private let idleAppName = NSLocalizedString("Idle", comment: "App name for idle time")
     
     private let statsEngine = UsageStatsEngine()
@@ -121,6 +166,20 @@ class AppUsageTracker: ObservableObject {
     
     init() {
         self.lastSaveDate = Self.dateFormatter.string(from: Date())
+
+        if let raw = UserDefaults.standard.string(forKey: "trackingMode"),
+           let mode = TrackingMode(rawValue: raw) {
+            self.trackingMode = mode
+        }
+
+        let savedRatio = UserDefaults.standard.double(forKey: "minWindowAreaRatio")
+        if savedRatio > 0 {
+            self.minWindowAreaRatio = max(0.001, min(savedRatio, 0.5))
+        }
+
+        if UserDefaults.standard.object(forKey: "includeSoftExcludedApps") != nil {
+            self.includeSoftExcludedApps = UserDefaults.standard.bool(forKey: "includeSoftExcludedApps")
+        }
         
         // 加载目标设定
         if let target = UserDefaults.standard.object(forKey: "dailyTargetDuration") as? Double {
@@ -129,6 +188,8 @@ class AppUsageTracker: ObservableObject {
         
         setupCategorizerObservation()
         loadStats()
+
+        WindowMonitor.shared.minWindowAreaRatio = CGFloat(minWindowAreaRatio)
         
         // 如果历史数据为空，加载 Mock 数据以便观察热力图效果
         if historyUsageStats.isEmpty {
@@ -230,11 +291,23 @@ class AppUsageTracker: ObservableObject {
             }
             .store(in: &cancellables)
     }
-    
+
     private func trackUsage() {
         // 1. Determine Effective State
         var effectiveState = sessionMonitor.state
-        let visibleWindows = windowMonitor.getVisibleWindows()
+
+        let isScreenCaptureAuthorized = windowMonitor.isScreenCaptureAuthorized()
+        let shouldUseWindows: Bool
+        switch trackingMode {
+        case .auto:
+            shouldUseWindows = isScreenCaptureAuthorized
+        case .forceWeighted:
+            shouldUseWindows = isScreenCaptureAuthorized
+        case .forceFrontmost:
+            shouldUseWindows = false
+        }
+        isWindowTrackingDegraded = !shouldUseWindows
+        let visibleWindows = shouldUseWindows ? windowMonitor.getVisibleWindows() : []
         
         // If system thinks it's idle, check if the frontmost app prevents idle (e.g. Video Player)
         if effectiveState == .idle {
@@ -259,18 +332,62 @@ class AppUsageTracker: ObservableObject {
     }
     
     private func trackActiveUsage(visibleWindows: [WindowInfo]) {
-        let mouseLocation = windowMonitor.getMouseLocation()
         let frontmostApp = NSWorkspace.shared.frontmostApplication
         let frontmostBundleId = frontmostApp?.bundleIdentifier
+        let frontmostName = frontmostApp?.localizedName
+        
+        var isFrontmostTrackable = false
+        if let app = frontmostApp,
+           app.activationPolicy == .regular,
+           let bundleId = frontmostBundleId {
+            let policy = exclusionManager.evaluate(bundleId: bundleId, appName: frontmostName)
+            if policy != .hardExclude && policy != .idleTrigger && (policy != .softExclude || includeSoftExcludedApps) {
+                isFrontmostTrackable = true
+            }
+        }
+        if isWindowTrackingDegraded {
+            guard isFrontmostTrackable, let bundleId = frontmostBundleId else { return }
+            
+            if bundleId != lastFrontmostBundleId {
+                totalSwitches += 1
+                lastFrontmostBundleId = bundleId
+                
+                let appName = frontmostName ?? "Unknown"
+                statsEngine.updateStats(
+                    dailyStats: &dailyStats,
+                    appName: appName,
+                    bundleId: bundleId,
+                    duration: 0,
+                    isSwitch: true
+                )
+            }
+            
+            let appName = frontmostName ?? "Unknown"
+            let duration = trackingInterval
+            let now = Date()
+            let hour = Calendar.current.component(.hour, from: now)
+            
+            statsEngine.updateStats(
+                dailyStats: &dailyStats,
+                appName: appName,
+                bundleId: bundleId,
+                duration: duration,
+                isSwitch: false
+            )
+            
+            currentHourlyActivity[hour, default: 0] += duration
+            return
+        }
+        let mouseLocation = windowMonitor.getMouseLocation()
         
         // Track switches
-        if let currentFront = frontmostBundleId, currentFront != lastFrontmostBundleId {
+        if isFrontmostTrackable, let currentFront = frontmostBundleId, currentFront != lastFrontmostBundleId {
             totalSwitches += 1
             lastFrontmostBundleId = currentFront
             
             // Increment switch count for the new frontmost app
             // We need app name. Try to get it from visibleWindows or NSRunningApplication
-            let appName = NSWorkspace.shared.frontmostApplication?.localizedName ?? "Unknown"
+            let appName = frontmostName ?? "Unknown"
             
             statsEngine.updateStats(
                 dailyStats: &dailyStats,
@@ -280,24 +397,19 @@ class AppUsageTracker: ObservableObject {
                 isSwitch: true
             )
         }
-        
-        // 1. Filter and Group Windows by App (BundleId)
         var appWindows: [String: [WindowInfo]] = [:] // BundleId -> Windows
         var appNames: [String: String] = [:] // BundleId -> AppName
         
         for window in visibleWindows {
-            // Apply Exclusion Rules
+            if window.activationPolicy != .regular {
+                continue
+            }
+            
             let policy = exclusionManager.evaluate(bundleId: window.bundleId, appName: window.ownerName)
-            
-            // Skip hard excluded apps
-            if policy == .hardExclude { continue }
-            
-            // For soft exclude, we might want to skip tracking or track with low weight?
-            // Requirement says: "Soft Exclusion: Record but don't show in charts" or "Filter from stats".
-            // Usually "Soft Exclude" means "Don't count it".
-            // Let's assume soft exclude also means skip for now, or maybe track but mark hidden?
-            // The prompt says: "Soft Exclusion: e.g. Helper tools. Can be ignored."
-            if policy == .softExclude { continue }
+
+            if policy == .hardExclude || policy == .idleTrigger || (policy == .softExclude && !includeSoftExcludedApps) {
+                continue
+            }
             
             guard let bundleId = window.bundleId else { continue }
             appWindows[bundleId, default: []].append(window)
@@ -473,11 +585,6 @@ class AppUsageTracker: ObservableObject {
         }
         self.totalSwitches = UserDefaults.standard.integer(forKey: "totalAppSwitches")
         self.isRecalculationNeeded = UserDefaults.standard.bool(forKey: "isRecalculationNeeded")
-        
-        let savedThreshold = UserDefaults.standard.double(forKey: "idleThreshold")
-        if savedThreshold > 0 {
-            self.idleThreshold = savedThreshold
-        }
     }
 
     private func loadMockData() {
