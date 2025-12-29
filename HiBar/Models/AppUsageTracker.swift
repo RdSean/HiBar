@@ -33,7 +33,6 @@ class AppUsageTracker: ObservableObject {
             UserDefaults.standard.set(idleThreshold, forKey: "idleThreshold")
         }
     }
-    private var isCurrentlyIdle: Bool = false
     private let idleAppName = NSLocalizedString("Idle", comment: "App name for idle time")
     
     private let statsEngine = UsageStatsEngine()
@@ -111,9 +110,6 @@ class AppUsageTracker: ObservableObject {
         return result
     }
     
-    private var lastSwitchTime: Date?
-    private var currentApp: String?
-    private var currentBundleId: String?
     private var cancellables = Set<AnyCancellable>()
     var lastSaveDate: String
     
@@ -131,35 +127,16 @@ class AppUsageTracker: ObservableObject {
             self.dailyTargetDuration = target
         }
         
-        setupNotifications()
         setupCategorizerObservation()
         loadStats()
         
         // 如果历史数据为空，加载 Mock 数据以便观察热力图效果
         if historyUsageStats.isEmpty {
-        loadMockData()
+            loadMockData()
         }
         
-        // Initialize current app immediately
-        if let currentApp = NSWorkspace.shared.frontmostApplication {
-            self.currentApp = currentApp.localizedName
-            self.currentBundleId = currentApp.bundleIdentifier
-            self.lastSwitchTime = Date()
-            
-            if let appName = self.currentApp {
-                statsEngine.updateStats(dailyStats: &dailyStats, appName: appName, bundleId: currentBundleId, duration: 0, isSwitch: true)
-            }
-        }
-        
-        // Timer to save every minute and handle day transition
-        Timer.publish(every: 60, on: .main, in: .common)
-            .autoconnect()
-            .sink { [weak self] _ in
-                self?.checkDayTransition()
-                self?.updateCurrentAppDuration()
-                self?.saveStats()
-            }
-            .store(in: &cancellables)
+        // Setup new tracking logic
+        setupTracking()
     }
     
     func recalculateHistoryStats() {
@@ -222,142 +199,213 @@ class AppUsageTracker: ObservableObject {
         }
     }
     
-    // MARK: - Private Methods
+    // MARK: - Tracking Logic (New Architecture)
     
-    private func setupNotifications() {
-        let center = NSWorkspace.shared.notificationCenter
-        center.addObserver(self, selector: #selector(appDidActivate), name: NSWorkspace.didActivateApplicationNotification, object: nil)
-        center.addObserver(self, selector: #selector(systemWillSleep), name: NSWorkspace.willSleepNotification, object: nil)
-        center.addObserver(self, selector: #selector(systemDidWake), name: NSWorkspace.didWakeNotification, object: nil)
-    }
+    private let sessionMonitor = SessionMonitor.shared
+    private let windowMonitor = WindowMonitor.shared
+    private let activityMonitor = ActivityMonitor.shared
+    private let exclusionManager = ExclusionManager.shared
     
-    @objc private func systemWillSleep(_ notification: Notification) {
-        // Save state before sleep to avoid counting sleep time
-        updateCurrentAppDuration()
-        lastSwitchTime = nil // Pause tracking
-        saveStats()
-    }
-
-    @objc private func systemDidWake(_ notification: Notification) {
-        // Resume tracking upon wake
-        checkDayTransition()
-        if let currentApp = NSWorkspace.shared.frontmostApplication {
-            self.currentApp = currentApp.localizedName
-            self.currentBundleId = currentApp.bundleIdentifier
-            self.lastSwitchTime = Date()
-            
-            if let appName = self.currentApp {
-                statsEngine.updateStats(dailyStats: &dailyStats, appName: appName, bundleId: currentBundleId, duration: 0, isSwitch: true)
+    private var trackingTimer: Timer?
+    private var lastFrontmostBundleId: String?
+    
+    // Time interval for tracking loop (1 second)
+    private let trackingInterval: TimeInterval = 1.0
+    
+    private func setupTracking() {
+        // Start Session Monitor (Already started in init)
+        // sessionMonitor.startMonitoring()
+        
+        // Start Tracking Loop
+        trackingTimer = Timer.scheduledTimer(withTimeInterval: trackingInterval, repeats: true) { [weak self] _ in
+            self?.trackUsage()
+        }
+        
+        // Start Save Loop (every 60s)
+        Timer.publish(every: 60, on: .main, in: .common)
+            .autoconnect()
+            .sink { [weak self] _ in
+                self?.checkDayTransition()
+                self?.saveStats()
             }
-        }
+            .store(in: &cancellables)
     }
     
-    @objc private func appDidActivate(notification: Notification) {
-        guard let app = notification.userInfo?[NSWorkspace.applicationUserInfoKey] as? NSRunningApplication,
-              let appName = app.localizedName else { return }
+    private func trackUsage() {
+        // 1. Determine Effective State
+        var effectiveState = sessionMonitor.state
+        let visibleWindows = windowMonitor.getVisibleWindows()
         
-        let bundleId = app.bundleIdentifier
-        DispatchQueue.main.async {
-            self.handleAppSwitch(to: appName, bundleId: bundleId)
-        }
-    }
-    
-    private func handleAppSwitch(to newApp: String, bundleId: String? = nil) {
-        if isCurrentlyIdle {
-            // 如果在空闲状态下切换应用，意味着用户回来了，Idle 逻辑会在 updateCurrentAppDuration 中自动处理
-            // 这里只需要确保不打断 Idle 的退出逻辑即可
-            updateCurrentAppDuration()
-            return
-        }
-        
-        checkDayTransition()
-        
-        let now = Date()
-        
-        // Update duration for the previous app
-        if let lastApp = currentApp, let lastTime = lastSwitchTime {
-            let duration = now.timeIntervalSince(lastTime)
-            statsEngine.updateStats(dailyStats: &dailyStats, appName: lastApp, bundleId: currentBundleId, duration: duration, isSwitch: false)
-            updateHourlyActivity(duration: duration, isIdle: isCurrentlyIdle)
-        }
-        
-        // Update for new app
-        currentApp = newApp
-        currentBundleId = bundleId
-        lastSwitchTime = now
-        totalSwitches += 1
-        
-        // 即使是已经存在的记录，也尝试更新 bundleId，这样旧数据的图标也能补全
-        statsEngine.updateStats(dailyStats: &dailyStats, appName: newApp, bundleId: bundleId, duration: 0, isSwitch: true)
-    }
-    
-    private func updateHourlyActivity(duration: Double, isIdle: Bool = false) {
-        guard let lastTime = lastSwitchTime else { return }
-        let hour = Calendar.current.component(.hour, from: lastTime)
-        currentHourlyActivity[hour, default: 0] += duration
-        if isIdle {
-            currentIdleHourlyActivity[hour, default: 0] += duration
-        }
-    }
-
-    private func getSystemIdleTime() -> TimeInterval {
-        return CGEventSource.secondsSinceLastEventType(.hidSystemState, eventType: CGEventType(rawValue: ~0)!)
-    }
-    
-    private func updateCurrentAppDuration() {
-        guard let lastApp = currentApp, let lastTime = lastSwitchTime else { return }
-        
-        let now = Date()
-        let duration = now.timeIntervalSince(lastTime)
-        let idleTime = getSystemIdleTime()
-        
-        // 如果系统空闲时间超过阈值，且当前还未标记为 Idle
-        if idleTime >= idleThreshold && !isCurrentlyIdle {
-            // 1. 结算当前 App 直到它变为空闲前的时间 (总时长 - 空闲时长)
-            let activeDuration = max(0, duration - idleTime)
-            if activeDuration > 0 {
-                statsEngine.updateStats(dailyStats: &dailyStats, appName: lastApp, bundleId: currentBundleId, duration: activeDuration, isSwitch: false)
-                updateHourlyActivity(duration: activeDuration, isIdle: false)
-            }
-            
-            // 2. 切换到 Idle 模式
-            isCurrentlyIdle = true
-            currentApp = idleAppName
-            lastSwitchTime = now.addingTimeInterval(-idleTime) // 将开始时间设为进入空闲的那一刻
-            
-            // 3. 记录 Idle 的时间
-            statsEngine.updateStats(dailyStats: &dailyStats, appName: idleAppName, bundleId: nil, duration: idleTime, isSwitch: true)
-            updateHourlyActivity(duration: idleTime, isIdle: true)
-            
-        } else if idleTime < idleThreshold && isCurrentlyIdle {
-            // 如果之前是 Idle 模式，现在用户动了
-            // 1. 结算 Idle 时间
-            statsEngine.updateStats(dailyStats: &dailyStats, appName: idleAppName, bundleId: nil, duration: duration, isSwitch: false)
-            updateHourlyActivity(duration: duration, isIdle: true)
-            
-            // 2. 切回最前端 App
-            isCurrentlyIdle = false
-            if let frontmostApp = NSWorkspace.shared.frontmostApplication {
-                currentApp = frontmostApp.localizedName
-                let bundleId = frontmostApp.bundleIdentifier
-                lastSwitchTime = now
-                if let appName = currentApp {
-                    statsEngine.updateStats(dailyStats: &dailyStats, appName: appName, bundleId: bundleId, duration: 0, isSwitch: true)
+        // If system thinks it's idle, check if the frontmost app prevents idle (e.g. Video Player)
+        if effectiveState == .idle {
+            if let frontmost = NSWorkspace.shared.frontmostApplication,
+               let bundleId = frontmost.bundleIdentifier {
+                if exclusionManager.evaluate(bundleId: bundleId, appName: frontmost.localizedName) == .preventIdle {
+                    effectiveState = .active
                 }
             }
-        } else {
-            // 正常状态累加
-            statsEngine.updateStats(dailyStats: &dailyStats, appName: lastApp, bundleId: nil, duration: duration, isSwitch: false)
-            updateHourlyActivity(duration: duration, isIdle: isCurrentlyIdle)
-            lastSwitchTime = now
+        }
+        
+        // 2. Handle State
+        switch effectiveState {
+        case .active:
+            trackActiveUsage(visibleWindows: visibleWindows)
+        case .idle:
+            trackIdleUsage()
+        case .locked, .sleeping:
+            // Do not track usage
+            break
         }
     }
+    
+    private func trackActiveUsage(visibleWindows: [WindowInfo]) {
+        let mouseLocation = windowMonitor.getMouseLocation()
+        let frontmostApp = NSWorkspace.shared.frontmostApplication
+        let frontmostBundleId = frontmostApp?.bundleIdentifier
+        
+        // Track switches
+        if let currentFront = frontmostBundleId, currentFront != lastFrontmostBundleId {
+            totalSwitches += 1
+            lastFrontmostBundleId = currentFront
+            
+            // Increment switch count for the new frontmost app
+            // We need app name. Try to get it from visibleWindows or NSRunningApplication
+            let appName = NSWorkspace.shared.frontmostApplication?.localizedName ?? "Unknown"
+            
+            statsEngine.updateStats(
+                dailyStats: &dailyStats,
+                appName: appName,
+                bundleId: currentFront,
+                duration: 0,
+                isSwitch: true
+            )
+        }
+        
+        // 1. Filter and Group Windows by App (BundleId)
+        var appWindows: [String: [WindowInfo]] = [:] // BundleId -> Windows
+        var appNames: [String: String] = [:] // BundleId -> AppName
+        
+        for window in visibleWindows {
+            // Apply Exclusion Rules
+            let policy = exclusionManager.evaluate(bundleId: window.bundleId, appName: window.ownerName)
+            
+            // Skip hard excluded apps
+            if policy == .hardExclude { continue }
+            
+            // For soft exclude, we might want to skip tracking or track with low weight?
+            // Requirement says: "Soft Exclusion: Record but don't show in charts" or "Filter from stats".
+            // Usually "Soft Exclude" means "Don't count it".
+            // Let's assume soft exclude also means skip for now, or maybe track but mark hidden?
+            // The prompt says: "Soft Exclusion: e.g. Helper tools. Can be ignored."
+            if policy == .softExclude { continue }
+            
+            guard let bundleId = window.bundleId else { continue }
+            appWindows[bundleId, default: []].append(window)
+            appNames[bundleId] = window.ownerName
+        }
+        
+        // 2. Calculate Weights
+        var appWeights: [String: Double] = [:]
+        var totalWeight: Double = 0.0
+        
+        for (bundleId, windows) in appWindows {
+            let isFrontmost = (bundleId == frontmostBundleId)
+            
+            // Check mouse over (any window of this app)
+            var isMouseOver = false
+            if let mousePt = mouseLocation {
+                // Check if mouse is inside any window of this app
+                // Note: windows are in CG coordinates (Top-Left), mouse is global.
+                // We need to ensure coordinate systems match.
+                // window.frame is from CGWindowList (Global Display Coords).
+                // mouseLocation from CGEvent is Global Display Coords.
+                // So contains check is valid.
+                isMouseOver = windows.contains { $0.frame.contains(mousePt) }
+            }
+            
+            // Check visibility (implied by being in visibleWindows)
+            let isVisible = true
+            
+            // Recent Input: ActivityMonitor tracks global input.
+            // We can ask ActivityMonitor if there was recent input?
+            // Or just pass `true` if we know this app received input?
+            // Current `ActivityMonitor` tracks global input timestamp.
+            // But we don't know *which* app received it easily without accessibility API.
+            // We can assume Frontmost App receives keyboard input.
+            // Mouse input is tricky.
+            // Let's use `ActivityMonitor.shared.lastInputTime` to determine "Global Recent Input".
+            // If global recent input exists, we attribute it to Frontmost app (for keyboard) or MouseOver app?
+            // Simpler: Just pass `isFrontmost` and `isMouseOver`.
+            // ActivityMonitor.calculateWeight uses `recentInput` param.
+            // We can infer `recentInput` = (TimeSinceLastInput < 5s).
+            let recentInput = activityMonitor.isInputActive(threshold: 5.0)
+            
+            // Refine recentInput: Only applies to Frontmost (Keyboard) or MouseOver (Mouse)?
+            // For now, apply to this app if it is frontmost or mouseover.
+            let appHasInput = recentInput && (isFrontmost || isMouseOver)
+            
+            let weight = activityMonitor.calculateWeight(
+                isFrontmost: isFrontmost,
+                isMouseOver: isMouseOver,
+                isVisible: isVisible,
+                recentInput: appHasInput
+            )
+            
+            appWeights[bundleId] = weight
+            totalWeight += weight
+        }
+        
+        // 3. Distribute Duration
+        guard totalWeight > 0 else { return }
+        
+        let now = Date()
+        let hour = Calendar.current.component(.hour, from: now)
+        
+        for (bundleId, weight) in appWeights {
+            let duration = trackingInterval * (weight / totalWeight)
+            let appName = appNames[bundleId] ?? "Unknown"
+            
+            // Update Stats
+            statsEngine.updateStats(
+                dailyStats: &dailyStats,
+                appName: appName,
+                bundleId: bundleId,
+                duration: duration,
+                isSwitch: false // We handle switches separately
+            )
+            
+            // Update Hourly
+            currentHourlyActivity[hour, default: 0] += duration
+        }
+    }
+    
+    private func trackIdleUsage() {
+        // Track "Idle" as a pseudo-app
+        let duration = trackingInterval
+        statsEngine.updateStats(
+            dailyStats: &dailyStats,
+            appName: idleAppName,
+            bundleId: nil,
+            duration: duration,
+            isSwitch: false
+        )
+        
+        let hour = Calendar.current.component(.hour, from: Date())
+        currentHourlyActivity[hour, default: 0] += duration // Optional: Include idle in total activity?
+        // Usually Idle is excluded from "Activity", but included in "Timeline".
+        // `currentHourlyActivity` usually means "Total Time Tracked".
+        
+        currentIdleHourlyActivity[hour, default: 0] += duration
+    }
+    
+    // ... Rest of the class ...
     
     private func checkDayTransition() {
         let today = Self.dateFormatter.string(from: Date())
         
         if today != lastSaveDate {
-            updateCurrentAppDuration()
+            // New day detected
+            // updateCurrentAppDuration() was removed as we track continuously
             
             let summary = statsEngine.createSummary(
                 date: lastSaveDate,

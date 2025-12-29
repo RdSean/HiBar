@@ -41,6 +41,10 @@
 		AD3383D32EFB9B6900B5A7F0 /* WebRulesSettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = AD3383D22EFB9B6900B5A7F0 /* WebRulesSettingsView.swift */; };
 		AD3383D52EFBA1AF00B5A7F0 /* TargetSettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = AD3383D42EFBA1AF00B5A7F0 /* TargetSettingsView.swift */; };
 		AD3383D72EFBFF3400B5A7F0 /* Theme.swift in Sources */ = {isa = PBXBuildFile; fileRef = AD3383D62EFBFF3400B5A7F0 /* Theme.swift */; };
+		ADDD58A72F0242F00061DB98 /* WindowMonitor.swift in Sources */ = {isa = PBXBuildFile; fileRef = ADDD58A32F0242F00061DB98 /* WindowMonitor.swift */; };
+		ADDD58A82F0242F00061DB98 /* SessionMonitor.swift in Sources */ = {isa = PBXBuildFile; fileRef = ADDD58A42F0242F00061DB98 /* SessionMonitor.swift */; };
+		ADDD58A92F0242F00061DB98 /* ActivityMonitor.swift in Sources */ = {isa = PBXBuildFile; fileRef = ADDD58A52F0242F00061DB98 /* ActivityMonitor.swift */; };
+		ADDD58AA2F0242F00061DB98 /* ExclusionManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = ADDD58A62F0242F00061DB98 /* ExclusionManager.swift */; };
 		ADFA54132EFE73C0004E8DFA /* campfire.mp3 in Resources */ = {isa = PBXBuildFile; fileRef = ADFA54062EFE73C0004E8DFA /* campfire.mp3 */; };
 		ADFA54142EFE73C0004E8DFA /* droplets.mp3 in Resources */ = {isa = PBXBuildFile; fileRef = ADFA54072EFE73C0004E8DFA /* droplets.mp3 */; };
 		ADFA54152EFE73C0004E8DFA /* howling-wind.mp3 in Resources */ = {isa = PBXBuildFile; fileRef = ADFA54082EFE73C0004E8DFA /* howling-wind.mp3 */; };
@@ -114,6 +118,10 @@
 		AD3383D22EFB9B6900B5A7F0 /* WebRulesSettingsView.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = WebRulesSettingsView.swift; sourceTree = "<group>"; };
 		AD3383D42EFBA1AF00B5A7F0 /* TargetSettingsView.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = TargetSettingsView.swift; sourceTree = "<group>"; };
 		AD3383D62EFBFF3400B5A7F0 /* Theme.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = Theme.swift; sourceTree = "<group>"; };
+		ADDD58A32F0242F00061DB98 /* WindowMonitor.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = WindowMonitor.swift; sourceTree = "<group>"; };
+		ADDD58A42F0242F00061DB98 /* SessionMonitor.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = SessionMonitor.swift; sourceTree = "<group>"; };
+		ADDD58A52F0242F00061DB98 /* ActivityMonitor.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = ActivityMonitor.swift; sourceTree = "<group>"; };
+		ADDD58A62F0242F00061DB98 /* ExclusionManager.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = ExclusionManager.swift; sourceTree = "<group>"; };
 		ADFA54062EFE73C0004E8DFA /* campfire.mp3 */ = {isa = PBXFileReference; lastKnownFileType = audio.mp3; path = campfire.mp3; sourceTree = "<group>"; };
 		ADFA54072EFE73C0004E8DFA /* droplets.mp3 */ = {isa = PBXFileReference; lastKnownFileType = audio.mp3; path = droplets.mp3; sourceTree = "<group>"; };
 		ADFA54082EFE73C0004E8DFA /* howling-wind.mp3 */ = {isa = PBXFileReference; lastKnownFileType = audio.mp3; path = "howling-wind.mp3"; sourceTree = "<group>"; };
@@ -243,6 +251,10 @@
 		AD3383AF2EF9345B00B5A7F0 /* Models */ = {
 			isa = PBXGroup;
 			children = (
+				ADDD58A52F0242F00061DB98 /* ActivityMonitor.swift */,
+				ADDD58A62F0242F00061DB98 /* ExclusionManager.swift */,
+				ADDD58A42F0242F00061DB98 /* SessionMonitor.swift */,
+				ADDD58A32F0242F00061DB98 /* WindowMonitor.swift */,
 				ADFA54212EFE73E4004E8DFA /* AudioManager.swift */,
 				AD3383D02EFB9B5300B5A7F0 /* WebRule.swift */,
 				AD3383BC2EFA5CAA00B5A7F0 /* BrowserMonitor.swift */,
@@ -443,13 +455,16 @@
 			files = (
 				AD3383B82EFA3FCB00B5A7F0 /* UsageCategorizer.swift in Sources */,
 				AD3383922EF9147700B5A7F0 /* InputView.swift in Sources */,
+				ADDD58A72F0242F00061DB98 /* WindowMonitor.swift in Sources */,
 				AD3383932EF9147700B5A7F0 /* MenuBarView.swift in Sources */,
 				AD3383C02EFA5CAA00B5A7F0 /* BrowserMonitor.swift in Sources */,
+				ADDD58A92F0242F00061DB98 /* ActivityMonitor.swift in Sources */,
 				AD3383C32EFA5CAA00B5A7F0 /* WebCategory.swift in Sources */,
 				AD3383B62EFA3FCB00B5A7F0 /* AppCategory.swift in Sources */,
 				AD3383D52EFBA1AF00B5A7F0 /* TargetSettingsView.swift in Sources */,
 				ADFA54202EFE73DE004E8DFA /* WhiteNoiseView.swift in Sources */,
 				AD3383632EF90E2200B5A7F0 /* HiBarApp.swift in Sources */,
+				ADDD58A82F0242F00061DB98 /* SessionMonitor.swift in Sources */,
 				AD3383AD2EF9331D00B5A7F0 /* ContributionGraphView.swift in Sources */,
 				AD3383B02EF9345B00B5A7F0 /* AppUsageTracker.swift in Sources */,
 				AD3383CA2EFA9AC400B5A7F0 /* AppRulesSettingsView.swift in Sources */,
@@ -460,6 +475,7 @@
 				AD3383BB2EFA5C9A00B5A7F0 /* SettingsView.swift in Sources */,
 				AD3383D32EFB9B6900B5A7F0 /* WebRulesSettingsView.swift in Sources */,
 				AD3383982EF914FE00B5A7F0 /* AppState.swift in Sources */,
+				ADDD58AA2F0242F00061DB98 /* ExclusionManager.swift in Sources */,
 				AD3383B22EF9479900B5A7F0 /* ActivityPeriodView.swift in Sources */,
 				AD33839B2EF92E4700B5A7F0 /* UsageStatsView.swift in Sources */,
 				AD3383C12EFA5CAA00B5A7F0 /* WebCategorizer.swift in Sources */,
