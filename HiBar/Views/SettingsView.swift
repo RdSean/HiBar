@@ -98,6 +98,7 @@ private struct StatsStrategySettingsView: View {
 
     @State private var automationStatus: AutomationCheckStatus = .unknown
     @State private var automationStatusDetail: String? = nil
+    @State private var isScreenCaptureAuthorized: Bool = WindowMonitor.shared.isScreenCaptureAuthorized()
 
     private let windowRatioOptions: [Double] = [
         0.001, 0.002, 0.005,
@@ -187,9 +188,9 @@ private struct StatsStrategySettingsView: View {
                             HStack(spacing: 10) {
                                 capabilityPill(
                                     title: NSLocalizedString("Multi-window detail", comment: ""),
-                                    iconName: WindowMonitor.shared.isScreenCaptureAuthorized() ? "checkmark.circle.fill" : "circle",
-                                    iconColor: WindowMonitor.shared.isScreenCaptureAuthorized() ? .green : .secondary,
-                                    action: { openScreenCaptureSettings() }
+                                    iconName: isScreenCaptureAuthorized ? "checkmark.circle.fill" : "circle",
+                                    iconColor: isScreenCaptureAuthorized ? .green : .secondary,
+                                    action: { handleScreenCaptureCapabilityTap() }
                                 )
 
                                 capabilityPill(
@@ -262,7 +263,7 @@ private struct StatsStrategySettingsView: View {
     }
 
     private var capabilitiesHintText: String {
-        let multiWindowOff = !WindowMonitor.shared.isScreenCaptureAuthorized()
+        let multiWindowOff = !isScreenCaptureAuthorized
         let browserOff = (automationStatus == .disabled)
 
         if multiWindowOff && browserOff {
@@ -299,6 +300,12 @@ private struct StatsStrategySettingsView: View {
             )
         }
         .buttonStyle(.plain)
+    }
+
+    private func handleScreenCaptureCapabilityTap() {
+        let _ = WindowMonitor.shared.requestScreenCaptureAccessIfNeeded()
+        isScreenCaptureAuthorized = WindowMonitor.shared.isScreenCaptureAuthorized()
+        openScreenCaptureSettings()
     }
 
     private func formattedPercent(_ ratio: Double) -> String {
@@ -353,7 +360,6 @@ private struct StatsStrategySettingsView: View {
     }
 
     private func openScreenCaptureSettings() {
-        WindowMonitor.shared.requestScreenCaptureAccessIfNeeded()
         openSystemSettings(urls: [
             "x-apple.systempreferences:com.apple.preference.security?Privacy_ScreenCapture",
             "x-apple.systempreferences:com.apple.preference.security?Privacy"
@@ -551,5 +557,15 @@ struct GeneralSettingsView: View {
                     .foregroundColor(.secondary)
             }
         }
+    }
+}
+
+struct SettingsView_Previews: PreviewProvider {
+    static var previews: some View {
+        let appState = AppState()
+        appState.currentText = "今天的目标"
+        appState.detailText = "在这里可以预览 HiBar 的设置界面效果。"
+        return SettingsView(appState: appState)
+            .frame(width: Theme.minWindowWidth, height: Theme.minWindowHeight)
     }
 }

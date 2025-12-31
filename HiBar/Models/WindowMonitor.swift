@@ -108,7 +108,6 @@ class WindowMonitor {
         return visibleWindows
     }
 
-    /// 屏幕录制权限检测方法,不会主动弹框.只是检测当前是否授权，适合在统计逻辑中决定是否启用退化策略。
     func isScreenCaptureAuthorized() -> Bool {
         if #available(macOS 10.15, *) {
             return CGPreflightScreenCaptureAccess()
@@ -117,9 +116,14 @@ class WindowMonitor {
         }
     }
     
-    func requestScreenCaptureAccessIfNeeded() {
+    func requestScreenCaptureAccessIfNeeded() -> Bool {
         if #available(macOS 10.15, *) {
-            _ = CGRequestScreenCaptureAccess()
+            if CGPreflightScreenCaptureAccess() {
+                return true
+            }
+            return CGRequestScreenCaptureAccess()
+        } else {
+            return true
         }
     }
     

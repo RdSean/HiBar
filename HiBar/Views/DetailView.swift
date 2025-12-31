@@ -32,3 +32,12 @@ struct DetailView: View {
         }
     }
 }
+
+struct DetailView_Previews: PreviewProvider {
+    static var previews: some View {
+        let appState = AppState()
+        appState.currentText = "今天的目标"
+        appState.detailText = "这是一个示例的详情说明，用于预览 DetailView。"
+        return DetailView(appState: appState)
+    }
+}
