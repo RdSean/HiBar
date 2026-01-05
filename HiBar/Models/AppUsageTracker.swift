@@ -260,6 +260,32 @@ class AppUsageTracker: ObservableObject {
         }
     }
     
+    /// 清除特定时间段的历史统计数据
+    /// - Parameters:
+    ///   - startDate: 开始日期 (yyyy-MM-dd)
+    ///   - endDate: 结束日期 (yyyy-MM-dd)
+    func clearHistoryData(from startDate: String, to endDate: String) {
+        let originalCount = historyUsageStats.count
+        historyUsageStats.removeAll { summary in
+            summary.date >= startDate && summary.date <= endDate
+        }
+        
+        // 如果包含今天，也要清除今天的数据
+        let today = lastSaveDate
+        if today >= startDate && today <= endDate {
+            dailyStats = [:]
+            totalSwitches = 0
+            currentHourlyActivity = [:]
+            currentIdleHourlyActivity = [:]
+        }
+        
+        if historyUsageStats.count != originalCount || (today >= startDate && today <= endDate) {
+            saveStats()
+            objectWillChange.send()
+            print("Cleared history data from \(startDate) to \(endDate)")
+        }
+    }
+    
     // MARK: - Tracking Logic (New Architecture)
     
     private let sessionMonitor = SessionMonitor.shared

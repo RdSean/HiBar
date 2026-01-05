@@ -267,6 +267,16 @@
         }
       }
     },
+    "Are you sure you want to clear history data?" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "确认清除历史数据吗？"
+          }
+        }
+      }
+    },
     "Auto (Recommended)" : {
       "localizations" : {
         "zh-Hans" : {
@@ -479,6 +489,36 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "检查一次"
+          }
+        }
+      }
+    },
+    "Clear Data" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "清除数据"
+          }
+        }
+      }
+    },
+    "Clear History Data" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "清除历史数据"
+          }
+        }
+      }
+    },
+    "Clear selected period" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "清除选中时段"
           }
         }
       }
@@ -798,13 +838,23 @@
         }
       }
     },
+    "From:" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "从:"
+          }
+        }
+      }
+    },
     "General" : {
       "extractionState" : "manual",
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "采集配置"
+            "value" : "通用"
           }
         }
       }
@@ -1195,6 +1245,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "暂停"
+          }
+        }
+      }
+    },
+    "Permanently delete usage statistics for the selected time range. This action cannot be undone." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "永久删除选定时间范围内的使用统计数据。此操作无法撤销。"
           }
         }
       }
@@ -1606,12 +1666,46 @@
         }
       }
     },
+    "This will delete all stats from (AppUsageTracker.dateFormatter.string(from: clearStartDate)) to (AppUsageTracker.dateFormatter.string(from: clearEndDate))." : {
+
+    },
+    "This will delete all stats from %@ to %@." : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "这将删除从 %1$@ 到 %2$@ 的所有统计数据。"
+          }
+        }
+      }
+    },
     "Tip: tap “Browser site recognition” to check once. If it’s off, HiBar will fall back automatically." : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "小提示：点一下“浏览器站点识别”可以检查一次。就算没开，HiBar 也会自动降级。"
+          }
+        }
+      }
+    },
+    "to" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "至"
+          }
+        }
+      }
+    },
+    "To:" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "到:"
           }
         }
       }

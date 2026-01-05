@@ -12,6 +12,9 @@ enum SettingsPage: String, CaseIterable, Identifiable {
     var id: String { rawValue }
     
     var displayName: String {
+        if self == .general {
+            return NSLocalizedString("General", comment: "")
+        }
         return NSLocalizedString(self.rawValue, comment: "")
     }
     
@@ -393,6 +396,10 @@ struct GeneralSettingsView: View {
     // Helper for formatting minutes
     private let timeOptions = [1, 2, 3, 5, 10, 15, 30, 45, 60]
     
+    @State private var clearStartDate = Date().addingTimeInterval(-7 * 24 * 3600)
+    @State private var clearEndDate = Date()
+    @State private var showingClearConfirmation = false
+    
     var body: some View {
         ///- SessionMonitor 在构造时会从 UserDefaults 读取并设置 idleThreshold 。
         /// - AppUsageTracker 初始化时直接用 SessionMonitor 当前值作为 UI 显示值。
@@ -495,6 +502,52 @@ struct GeneralSettingsView: View {
                             }
                             .padding(.leading, Theme.labelWidth + 8)
                             .font(.system(size: 13))
+                        }
+                        .settingsCardStyle()
+                    }
+                    
+                    // Group 2: Clear History Data
+                    VStack(alignment: .leading, spacing: Theme.itemSpacing) {
+                        Text(NSLocalizedString("Clear History Data", comment: ""))
+                            .settingsSectionTitle()
+                        
+                        VStack(alignment: .leading, spacing: 16) {
+                            Text(NSLocalizedString("Permanently delete usage statistics for the selected time range. This action cannot be undone.", comment: ""))
+                                .font(.caption)
+                                .foregroundColor(.secondary)
+                            
+                            HStack {
+                                DatePicker(NSLocalizedString("From:", comment: ""), selection: $clearStartDate, displayedComponents: .date)
+                                    .labelsHidden()
+                                
+                                Text(NSLocalizedString("to", comment: ""))
+                                    .foregroundColor(.secondary)
+                                
+                                DatePicker(NSLocalizedString("To:", comment: ""), selection: $clearEndDate, displayedComponents: .date)
+                                    .labelsHidden()
+                                
+                                Spacer()
+                                
+                                Button(role: .destructive) {
+                                    showingClearConfirmation = true
+                                } label: {
+                                    Text(NSLocalizedString("Clear Data", comment: ""))
+                                }
+                                .confirmationDialog(
+                                    NSLocalizedString("Are you sure you want to clear history data?", comment: ""),
+                                    isPresented: $showingClearConfirmation,
+                                    titleVisibility: .visible
+                                ) {
+                                    Button(NSLocalizedString("Clear selected period", comment: ""), role: .destructive) {
+                                        let startStr = AppUsageTracker.dateFormatter.string(from: clearStartDate)
+                                        let endStr = AppUsageTracker.dateFormatter.string(from: clearEndDate)
+                                        appState.usageTracker.clearHistoryData(from: startStr, to: endStr)
+                                    }
+                                    Button(NSLocalizedString("Cancel", comment: ""), role: .cancel) {}
+                                } message: {
+                                    Text(NSLocalizedString("This will delete all stats from \(AppUsageTracker.dateFormatter.string(from: clearStartDate)) to \(AppUsageTracker.dateFormatter.string(from: clearEndDate)).", comment: ""))
+                                }
+                            }
                         }
                         .settingsCardStyle()
                     }
