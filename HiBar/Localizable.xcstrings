@@ -61,12 +61,25 @@
         }
       }
     },
+    "%lld 次切换" : {
+
+    },
     "%lld:00 - %lldm" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "new",
             "value" : "%1$lld:00 - %2$lldm"
+          }
+        }
+      }
+    },
+    "%lld. %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$lld. %2$@"
           }
         }
       }
@@ -190,6 +203,9 @@
           }
         }
       }
+    },
+    "API 密钥:" : {
+
     },
     "App Name (Exact Match)" : {
       "extractionState" : "manual",
@@ -752,6 +768,9 @@
         }
       }
     },
+    "Dot 设备配置" : {
+
+    },
     "Edit" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -858,6 +877,9 @@
           }
         }
       }
+    },
+    "HiBar" : {
+
     },
     "Hide Idle Stats" : {
       "extractionState" : "manual",
@@ -990,6 +1012,9 @@
           }
         }
       }
+    },
+    "Integration" : {
+
     },
     "Launch at Login" : {
       "extractionState" : "manual",
@@ -1991,6 +2016,45 @@
           }
         }
       }
+    },
+    "今日专注" : {
+
+    },
+    "最后推送预览" : {
+
+    },
+    "推送频率" : {
+
+    },
+    "操作" : {
+
+    },
+    "效率热力图" : {
+
+    },
+    "每日统计:" : {
+
+    },
+    "立即推送每日统计" : {
+
+    },
+    "立即推送贡献图" : {
+
+    },
+    "设备 ID:" : {
+
+    },
+    "贡献图:" : {
+
+    },
+    "输入 API 密钥" : {
+
+    },
+    "输入设备 ID" : {
+
+    },
+    "近5个月" : {
+
     }
   },
   "version" : "1.0"

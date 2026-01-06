@@ -8,6 +8,7 @@ enum SettingsPage: String, CaseIterable, Identifiable {
     case statsStrategy = "Stats Strategy"
     case appRules = "App Rules"
     case webRules = "Web Rules"
+    case dotDevice = "Dot Device"
     
     var id: String { rawValue }
     
@@ -25,6 +26,7 @@ enum SettingsPage: String, CaseIterable, Identifiable {
         case .statsStrategy: return "chart.bar"
         case .appRules: return "square.grid.2x2"
         case .webRules: return "globe"
+        case .dotDevice: return "dot.circle.and.hand.point.up.left.fill"
         }
     }
 }
@@ -68,6 +70,12 @@ struct SettingsView: View {
                             Label(SettingsPage.webRules.displayName, systemImage: SettingsPage.webRules.icon)
                         }
                     }
+                    
+                    Section(header: Text(NSLocalizedString("Integration", comment: ""))) {
+                        NavigationLink(value: SettingsPage.dotDevice) {
+                            Label(SettingsPage.dotDevice.displayName, systemImage: SettingsPage.dotDevice.icon)
+                        }
+                    }
                 }
                 .listStyle(SidebarListStyle())
             .frame(minWidth: 200)
@@ -80,6 +88,10 @@ struct SettingsView: View {
                 case .statsStrategy: StatsStrategySettingsView(usageTracker: appState.usageTracker)
                 case .appRules: AppRulesSettingsView(appState: appState)
                 case .webRules: WebRulesSettingsView(webCategorizer: appState.webCategorizer)
+                case .dotDevice: 
+                    if let delegate = NSApplication.shared.delegate as? AppDelegate {
+                        DotSettingsView(appState: appState, dotManager: delegate.dotManager)
+                    }
                 }
             } else {
                 Text(NSLocalizedString("Select a setting", comment: ""))

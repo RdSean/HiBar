@@ -27,6 +27,12 @@ class AppState: ObservableObject {
     @AppStorage("todayAppsLimit") var todayAppsLimit: Int = 15
     @AppStorage("hideIdleStats") var hideIdleStats: Bool = false
     
+    // Dot Device Settings
+    @AppStorage("dotDeviceId") var dotDeviceId: String = "48F6EE57A2F0"
+    @AppStorage("dotApiKey") var dotApiKey: String = "dot_app_hDcBixjOyzUeLxFdKJmSoGhUpsBdJnrumcCuCigejKfpYftNRWMgsMIOwRNreBEO"
+    @AppStorage("dotDailyPushInterval") var dotDailyPushInterval: Double = 30 * 60 // 30 minutes in seconds
+    @AppStorage("dotContributionPushInterval") var dotContributionPushInterval: Double = 4 * 3600 // 4 hours in seconds
+    
     init() {
         // Bridge usageTracker updates to AppState
         trackerCancellable = usageTracker.objectWillChange.sink { [weak self] _ in

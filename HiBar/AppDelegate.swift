@@ -9,6 +9,9 @@ class AppDelegate: NSObject, NSApplicationDelegate {
     var contextMenu: NSMenu!
     var settingsWindow: NSWindow?
     
+    // Dot Device Integration
+    var dotManager = DotDeviceManager()
+    
     private var isHoveringIcon = false
     private var isHoveringPanel = false
     private var isDetailPersistent = false
@@ -17,6 +20,10 @@ class AppDelegate: NSObject, NSApplicationDelegate {
     private var globalClickMonitor: Any?
     
     func applicationDidFinishLaunching(_ notification: Notification) {
+        // 0. Initialize Dot Manager
+        dotManager.configure(with: appState)
+        dotManager.startTimers()
+        
         // 1. Create Status Item
         statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
         

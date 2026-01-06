@@ -6,6 +6,7 @@ struct Theme {
     static let verticalPadding: CGFloat = 24
     static let sectionSpacing: CGFloat = 16
     static let itemSpacing: CGFloat = 12
+    static let detailPadding: CGFloat = 24
     
     // MARK: - Colors
     static let backgroundColor = Color(NSColor.windowBackgroundColor)
