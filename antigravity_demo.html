@@ -1,0 +1,359 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Google Antigravity Effect Demo</title>
+    <style>
+        body {
+            margin: 0;
+            overflow: hidden;
+            background-color: #ffffff; /* 改为白色背景 */
+            font-family: 'Google Sans', sans-serif;
+        }
+        #canvas-container {
+            width: 100vw;
+            height: 100vh;
+            display: block;
+        }
+        .content {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            color: #202124; /* 改为深色文字 */
+            text-align: center;
+            pointer-events: none;
+            z-index: 1;
+        }
+        h1 {
+            font-weight: 300;
+            letter-spacing: 2px;
+            font-size: 2rem;
+            margin-bottom: 0.5rem;
+        }
+        p {
+            font-size: 0.9rem;
+            color: #5f6368; /* 次级文字颜色 */
+        }
+    </style>
+</head>
+<body>
+    <div class="content">
+        <h1>ANTIGRAVITY</h1>
+        <p>Three.js Particle System</p>
+    </div>
+    <div id="canvas-container"></div>
+
+    <!-- 引入 Three.js -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+
+    <script>
+        // 1. 初始化场景
+        const scene = new THREE.Scene();
+        scene.fog = new THREE.FogExp2(0xffffff, 0.002);
+
+        const camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 1, 1000);
+        // 调整相机位置，以便俯视观察"甜甜圈"
+        camera.position.set(0, 80, 60); 
+        camera.lookAt(0, 0, 0);
+
+        const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+        renderer.setSize(window.innerWidth, window.innerHeight);
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+        document.getElementById('canvas-container').appendChild(renderer.domElement);
+
+        // 2. 创建粒子系统 - 使用 InstancedBufferGeometry 渲染实体几何体
+        // 基础几何体：小长圆柱体 (胶囊状)
+        // 增加半径以确保可见性，保持细长比例
+        const baseGeometry = new THREE.CylinderGeometry(0.45, 0.45, 2.0, 8);
+        baseGeometry.rotateX(Math.PI / 2); // 躺平，指向 Z 轴
+
+        const instancedGeometry = new THREE.InstancedBufferGeometry();
+        instancedGeometry.index = baseGeometry.index;
+        instancedGeometry.attributes.position = baseGeometry.attributes.position;
+        instancedGeometry.attributes.normal = baseGeometry.attributes.normal;
+        instancedGeometry.attributes.uv = baseGeometry.attributes.uv;
+
+        const particleCount = 500;
+        
+        // 我们不再预计算 xyz offset，而是传入环面参数 u, v，在 Shader 中实时计算位置
+        // 这样才能实现“沿着管壁滚动”和“肌体变形”
+        const aCoordinates = new Float32Array(particleCount * 2); // u, v
+        const aRandomness = new Float32Array(particleCount * 3); // randomR, randomSpeed, randomPhase
+        const scales = new Float32Array(particleCount);
+        const colors = new Float32Array(particleCount * 3);
+
+        const colorPalette = [
+            new THREE.Color(0x4285F4), // Google Blue
+            new THREE.Color(0x8AB4F8), // Light Blue
+            new THREE.Color(0x1967D2), // Dark Blue
+            new THREE.Color(0x24C1E0)  // Cyan
+        ];
+
+        for (let i = 0; i < particleCount; i++) {
+            // u: 主环角度 (0 ~ 2PI)
+            const u = Math.random() * Math.PI * 2;
+            // v: 管环角度 (0 ~ 2PI)
+            const v = Math.random() * Math.PI * 2;
+            
+            aCoordinates[i * 2] = u;
+            aCoordinates[i * 2 + 1] = v;
+
+            // 随机属性
+            // rOffset: 管径的随机偏移 (-5 ~ 5)
+            aRandomness[i * 3] = (Math.random() - 0.5) * 10.0;
+            // speed: 滚动速异
+            aRandomness[i * 3 + 1] = 0.5 + Math.random() * 1.0; 
+            // phase: 呼吸相位差异
+            aRandomness[i * 3 + 2] = Math.random() * Math.PI * 2;
+
+            // 基础大小
+            scales[i] = 1.0;
+
+            // 颜色
+            const c = colorPalette[Math.floor(Math.random() * colorPalette.length)];
+            colors[i * 3] = c.r;
+            colors[i * 3 + 1] = c.g;
+            colors[i * 3 + 2] = c.b;
+        }
+
+        instancedGeometry.setAttribute('aCoordinates', new THREE.InstancedBufferAttribute(aCoordinates, 2));
+        instancedGeometry.setAttribute('aRandomness', new THREE.InstancedBufferAttribute(aRandomness, 3));
+        instancedGeometry.setAttribute('aScale', new THREE.InstancedBufferAttribute(scales, 1));
+        instancedGeometry.setAttribute('aColor', new THREE.InstancedBufferAttribute(colors, 3));
+
+        // 3. Shader Material
+        const material = new THREE.ShaderMaterial({
+            uniforms: {
+                uTime: { value: 0 },
+                uMouse: { value: new THREE.Vector2(0, 0) }
+            },
+            vertexShader: `
+                uniform float uTime;
+                
+                attribute vec2 aCoordinates; // x=u, y=v
+                attribute vec3 aRandomness;  // x=rOffset, y=speed, z=phase
+                attribute float aScale;
+                attribute vec3 aColor;
+
+                varying vec3 vColor;
+                varying float vAlpha;
+
+                #define PI 3.14159265359
+
+                // 构建旋转矩阵：从 vFrom 对齐到 vTo
+                mat3 rotateAlign(vec3 vFrom, vec3 vTo) {
+                    vec3 axis = cross(vFrom, vTo);
+                    float cosA = dot(vFrom, vTo);
+                    float k = 1.0 / (1.0 + cosA);
+                    
+                    return mat3(
+                        (axis.x * axis.x * k) + cosA,
+                        (axis.y * axis.x * k) - axis.z, 
+                        (axis.z * axis.x * k) + axis.y,
+                        
+                        (axis.x * axis.y * k) + axis.z, 
+                        (axis.y * axis.y * k) + cosA,           
+                        (axis.z * axis.y * k) - axis.x,
+                        
+                        (axis.x * axis.z * k) - axis.y, 
+                        (axis.y * axis.z * k) + axis.x,  
+                        (axis.z * axis.z * k) + cosA
+                    );
+                }
+
+                void main() {
+                    float u = aCoordinates.x;
+                    float v = aCoordinates.y;
+                    float rOffset = aCoordinates.x;
+                    float speed = aRandomness.y;
+                    
+                    // --- 1. 动态计算 u, v ---
+                    
+                    // 滚动效果：v 随时间增加 (逆时针滚动)
+                    float currentV = v - uTime * 0.5 * speed;
+                    
+                    // 仿生蠕动：u 也会轻微波动
+                    float currentU = u + sin(uTime * 0.3 + aRandomness.z) * 0.05;
+
+                    // --- 2. 动态计算 R (主半径) 和 r (管半径) ---
+                    
+                    // 呼吸节奏
+                    float breathe = sin(uTime * 0.8); // -1 ~ 1
+                    
+                    // 主半径 R: 随呼吸收缩扩张 (55 ~ 65)
+                    // 增加波浪起伏：sin(u * 3.0) 让圆环变成波浪环
+                    float wave = sin(currentU * 4.0 + uTime) * 3.0;
+                    float R = 60.0 + breathe * 5.0 + wave;
+                    
+                    // 管半径 r: 随呼吸反向变化 (肌肉挤压感) (20 ~ 30)
+                    // 并且不同部位粗细不同：sin(u) 让甜甜圈有的地方粗有的地方细
+                    float tubeThickness = sin(currentU * 2.0 + uTime * 0.5) * 5.0;
+                    float r = 25.0 - breathe * 2.0 + tubeThickness + aRandomness.x;
+
+                    // --- 3. 计算环面位置 ---
+                    
+                    // 环面公式
+                    // x = (R + r * cos(v)) * cos(u)
+                    // z = (R + r * cos(v)) * sin(u)
+                    // y = r * sin(v)
+                    
+                    float cx = (R + r * cos(currentV)) * cos(currentU);
+                    float cz = (R + r * cos(currentV)) * sin(currentU);
+                    float cy = r * sin(currentV) * 0.6; // 压扁一点
+
+                    // 增加整体的"水母摆动"
+                    // 边缘(R大的地方)上下摆动幅度大
+                    cy += sin(currentU * 3.0 + uTime * 1.5) * 5.0;
+
+                    vec3 finalPos = vec3(cx, cy, cz);
+
+                    // --- 4. 旋转与朝向 ---
+                    
+                    // 原始几何体是朝向 Z 轴的 (我们在 JS 里 rotateX(PI/2) 了吗？
+                    // 让我们确认一下：Cylinder 默认是 Y 轴朝上。
+                    // JS 中：baseGeometry.rotateX(Math.PI / 2); -> 现在是 Z 轴朝前。
+                    // 我们希望它指向圆心(0,0,0)，也就是 -finalPos 方向。
+                    
+                    vec3 targetDir = normalize(-finalPos); // 指向圆心
+                    vec3 initialDir = vec3(0.0, 0.0, 1.0); // 几何体原本朝向 Z
+                    
+                    // 计算旋转矩阵
+                    mat3 rotMat = rotateAlign(initialDir, targetDir);
+                    
+                    // 应用旋转
+                    vec3 transformed = rotMat * position;
+
+                    // --- 5. 缩放 ---
+                    // 顶部(Y高)变大，呼吸变大
+                    float heightFactor = smoothstep(-20.0, 20.0, cy);
+                    float scaleBreathe = 1.0 + breathe * 0.2;
+                    float finalScale = aScale * scaleBreathe * (0.8 + 1.2 * heightFactor);
+                    
+                    transformed *= finalScale;
+
+                    // --- 6. 最终位置 ---
+                    vec4 mvPosition = modelViewMatrix * vec4(finalPos + transformed, 1.0);
+                    gl_Position = projectionMatrix * mvPosition;
+
+                    vColor = aColor;
+
+                    // --- 7. 透明度 ---
+                    float dist = -mvPosition.z;
+                    float depthAlpha = 1.0 - smoothstep(50.0, 250.0, dist);
+                    float heightAlpha = smoothstep(-30.0, 20.0, cy);
+                    vAlpha = depthAlpha * (0.3 + 0.7 * heightAlpha);
+                }
+            `,
+            fragmentShader: `
+                varying vec3 vColor;
+                varying float vAlpha;
+
+                void main() {
+                    if (vAlpha < 0.05) discard;
+                    gl_FragColor = vec4(vColor, vAlpha);
+                }
+            `,
+            transparent: true,
+            depthWrite: false, 
+            side: THREE.DoubleSide
+        });
+
+        const mesh = new THREE.Mesh(instancedGeometry, material);
+        scene.add(mesh);
+
+        // 4. 交互与动画
+        let mouseX = 0;
+        let mouseY = 0;
+        let isMouseActive = false; // 标记鼠标是否在画布内
+
+        document.addEventListener('mousemove', (event) => {
+            mouseX = (event.clientX / window.innerWidth) * 2 - 1;
+            mouseY = -(event.clientY / window.innerHeight) * 2 + 1;
+            isMouseActive = true;
+        });
+
+        document.addEventListener('mouseleave', () => {
+            isMouseActive = false;
+        });
+        
+        // 确保鼠标进入时也能激活
+        document.addEventListener('mouseenter', () => {
+            isMouseActive = true;
+        });
+
+        const clock = new THREE.Clock();
+
+        // 目标位置 (用于平滑跟随)
+        let targetX = 0;
+        let targetY = 0;
+        
+        // 游走噪声参数
+        const noiseScale = 30.0; // 游走范围半径
+        const noiseSpeed = 0.5;  // 游走速度
+
+        function animate() {
+            requestAnimationFrame(animate);
+
+            const time = clock.getElapsedTime();
+            material.uniforms.uTime.value = time;
+            
+            // 缓慢自转
+            mesh.rotation.y += 0.002;
+            
+            // 计算平滑的随机游走偏移 (Simplex Noise 的简化版：叠加正弦波)
+            // 使用不同的频率和相位叠加，模拟无规则运动
+            const wanderX = Math.sin(time * noiseSpeed) * noiseScale + 
+                          Math.cos(time * noiseSpeed * 0.4) * (noiseScale * 0.5);
+            const wanderY = Math.cos(time * noiseSpeed * 0.8) * noiseScale + 
+                          Math.sin(time * noiseSpeed * 0.3) * (noiseScale * 0.5);
+
+            // 确定基准中心点
+            let baseX, baseY;
+
+            if (isMouseActive) {
+                // 鼠标在屏幕内：以鼠标为基准
+                // 鼠标坐标 (-1~1) 映射到世界坐标 (假设 Z=160, 视野宽约 160)
+                baseX = mouseX * 80;
+                baseY = mouseY * 80;
+            } else {
+                // 鼠标移出：以屏幕中心 (0,0) 为基准，但允许更大的随机游走范围
+                baseX = 0;
+                baseY = 0;
+                // 没鼠标时，让它跑得更远一点，增加一点动态感
+                // 这里实际上是叠加在 target 上的，所以不需要额外加
+            }
+
+            // 最终目标 = 基准点 + 随机游走偏移
+            // 这样即使鼠标不动，圆心也会绕着鼠标转圈圈
+            targetX = baseX + wanderX;
+            targetY = baseY + wanderY;
+
+            // 平滑插值 (Lerp) - 这里的系数控制跟随的“粘性”
+            // 系数越小，惯性越大，动作越像水母/重物
+            mesh.position.x += (targetX - mesh.position.x) * 0.03;
+            mesh.position.y += (targetY - mesh.position.y) * 0.03;
+
+            // 根据移动方向产生倾斜 (Banking)
+            // 当向右移动时(targetX > mesh.position.x), 绕 Z 轴逆时针旋转
+            // 限制最大倾斜角度
+            const bankZ = (targetX - mesh.position.x) * -0.01; // 稍微减小倾斜灵敏度
+            const bankX = (targetY - mesh.position.y) * 0.01;
+            
+            mesh.rotation.z += (bankZ - mesh.rotation.z) * 0.05;
+            mesh.rotation.x += (bankX - mesh.rotation.x) * 0.05;
+
+            renderer.render(scene, camera);
+        }
+
+        animate();
+
+        window.addEventListener('resize', () => {
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight);
+        });
+    </script>
+</body>
+</html>

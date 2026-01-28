@@ -165,7 +165,7 @@ if __name__ == "__main__":
         # 推送文字
         # push_text("Hello from Python!")
         
-        # 推送图片
+        # 推送图片  
         push_image(b64_data)
         pass
     else:

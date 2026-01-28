@@ -6,9 +6,21 @@ class DotDeviceManager: ObservableObject {
     private var appState: AppState?
     private var cancellables = Set<AnyCancellable>()
     
+    // 配置快照：用于检测配置是否真的变化了，避免无意义的 Timer 重置
+    private var currentDeviceId: String = ""
+    private var currentApiKey: String = ""
+    private var currentDailyInterval: Double = 0
+    private var currentContributionInterval: Double = 0
+    
+    // 防抖用的 DispatchWorkItem
+    private var configChangeWorkItem: DispatchWorkItem?
+    
     // Timers
     private var dailyStatsTimer: Timer?
     private var contributionTimer: Timer?
+    
+    // 是否已经执行过初始推送
+    private var hasPerformedInitialPush: Bool = false
     
     // Last pushed images
     @Published var lastPushedImage: NSImage?
@@ -26,37 +38,92 @@ class DotDeviceManager: ObservableObject {
     func configure(with state: AppState) {
         self.appState = state
         
-        // Listen to setting changes to restart timers
+        // 监听设置变化，使用防抖机制避免频繁重启 Timer
         state.objectWillChange
             .receive(on: RunLoop.main)
             .sink { [weak self] _ in
-                // We use a small delay to let AppStorage update
-                DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) {
-                    self?.startTimers()
-                }
+                self?.scheduleConfigCheck()
             }
             .store(in: &cancellables)
-            
+        
+        // 初始启动：立即检查并启动 Timer
+        checkAndRestartTimersIfNeeded(performInitialPush: true)
+        
         print("[DotManager] Configured with AppState")
     }
     
-    func startTimers() {
+    /// 使用防抖机制延迟检查配置变化
+    private func scheduleConfigCheck() {
+        // 取消之前的检查任务
+        configChangeWorkItem?.cancel()
+        
+        // 创建新的延迟检查任务（防抖 2 秒）
+        let workItem = DispatchWorkItem { [weak self] in
+            self?.checkAndRestartTimersIfNeeded(performInitialPush: false)
+        }
+        configChangeWorkItem = workItem
+        
+        DispatchQueue.main.asyncAfter(deadline: .now() + 2.0, execute: workItem)
+    }
+    
+    /// 检查配置是否变化，只有真正变化时才重启 Timer
+    private func checkAndRestartTimersIfNeeded(performInitialPush: Bool) {
+        guard let state = appState else { return }
+        
+        let deviceId = state.dotDeviceId
+        let apiKey = state.dotApiKey
+        let dailyInterval = state.dotDailyPushInterval
+        let contributionInterval = state.dotContributionPushInterval
+        
+        // 检查配置是否真的发生了变化
+        let configChanged = deviceId != currentDeviceId ||
+                           apiKey != currentApiKey ||
+                           dailyInterval != currentDailyInterval ||
+                           contributionInterval != currentContributionInterval
+        
+        guard configChanged else {
+            print("[DotManager] Config unchanged, skipping timer restart")
+            return
+        }
+        
+        // 更新配置快照
+        currentDeviceId = deviceId
+        currentApiKey = apiKey
+        currentDailyInterval = dailyInterval
+        currentContributionInterval = contributionInterval
+        
+        // 重启 Timer
+        startTimers(performInitialPush: performInitialPush)
+    }
+    
+    public func startTimers(performInitialPush: Bool) {
         stopTimers()
         
-        guard let state = appState, !state.dotDeviceId.isEmpty, !state.dotApiKey.isEmpty else {
+        guard !currentDeviceId.isEmpty, !currentApiKey.isEmpty else {
             print("[DotManager] Skip starting timers: Missing config")
             return
         }
         
-        print("[DotManager] Starting timers (Daily: \(state.dotDailyPushInterval)s, Contribution: \(state.dotContributionPushInterval)s)...")
+        print("[DotManager] Starting timers (Daily: \(currentDailyInterval)s, Contribution: \(currentContributionInterval)s)...")
         
         // Schedule timers
-        dailyStatsTimer = Timer.scheduledTimer(withTimeInterval: state.dotDailyPushInterval, repeats: true) { [weak self] _ in
+        dailyStatsTimer = Timer.scheduledTimer(withTimeInterval: currentDailyInterval, repeats: true) { [weak self] _ in
             self?.pushDailyStats()
         }
         
-        contributionTimer = Timer.scheduledTimer(withTimeInterval: state.dotContributionPushInterval, repeats: true) { [weak self] _ in
+        contributionTimer = Timer.scheduledTimer(withTimeInterval: currentContributionInterval, repeats: true) { [weak self] _ in
             self?.pushContributionGraph()
+        }
+        
+        // 启动时立即执行一次推送（仅首次启动或用户手动配置时）
+        if performInitialPush && !hasPerformedInitialPush {
+            hasPerformedInitialPush = true
+            print("[DotManager] Performing initial push...")
+            // 延迟 5 秒执行，给数据加载一些时间
+            DispatchQueue.main.asyncAfter(deadline: .now() + 5.0) { [weak self] in
+                self?.pushDailyStats()
+                self?.pushContributionGraph()
+            }
         }
     }
     

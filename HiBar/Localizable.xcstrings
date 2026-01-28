@@ -1691,9 +1691,6 @@
         }
       }
     },
-    "This will delete all stats from (AppUsageTracker.dateFormatter.string(from: clearStartDate)) to (AppUsageTracker.dateFormatter.string(from: clearEndDate))." : {
-
-    },
     "This will delete all stats from %@ to %@." : {
       "extractionState" : "stale",
       "localizations" : {
@@ -2051,9 +2048,6 @@
 
     },
     "输入设备 ID" : {
-
-    },
-    "近5个月" : {
 
     }
   },

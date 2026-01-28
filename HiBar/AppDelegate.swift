@@ -22,7 +22,6 @@ class AppDelegate: NSObject, NSApplicationDelegate {
     func applicationDidFinishLaunching(_ notification: Notification) {
         // 0. Initialize Dot Manager
         dotManager.configure(with: appState)
-        dotManager.startTimers()
         
         // 1. Create Status Item
         statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
