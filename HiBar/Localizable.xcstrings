@@ -4,6 +4,9 @@
     "" : {
 
     },
+    "/oz" : {
+
+    },
     "%lld" : {
 
     },
@@ -105,6 +108,9 @@
       }
     },
     "^https://.*" : {
+
+    },
+    "$" : {
 
     },
     "Action" : {
@@ -892,6 +898,9 @@
         }
       }
     },
+    "High" : {
+      "comment" : "最高"
+    },
     "History updated successfully." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -1038,6 +1047,9 @@
         }
       }
     },
+    "Loading..." : {
+      "comment" : "加载中..."
+    },
     "Lock screen immediately after display sleep" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -1059,6 +1071,9 @@
           }
         }
       }
+    },
+    "Low" : {
+      "comment" : "最低"
     },
     "Match" : {
       "extractionState" : "manual",
@@ -1243,6 +1258,9 @@
         }
       }
     },
+    "Open" : {
+      "comment" : "开盘"
+    },
     "Open Safari/Chrome/Edge/Arc, then try again." : {
       "localizations" : {
         "zh-Hans" : {
@@ -1263,6 +1281,9 @@
           }
         }
       }
+    },
+    "Outside trading hours" : {
+      "comment" : "非交易时间"
     },
     "Paused" : {
       "localizations" : {
@@ -1520,6 +1541,9 @@
           }
         }
       }
+    },
+    "Spot Gold" : {
+      "comment" : "现货黄金"
     },
     "Start HiBar automatically when you log into your Mac." : {
       "extractionState" : "manual",

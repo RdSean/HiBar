@@ -20,6 +20,11 @@ struct DetailView: View {
                 Divider()
             }
             
+            // 金价监控
+            GoldPriceView()
+            
+            Divider()
+            
             WhiteNoiseView(audioManager: appState.audioManager)
                 .padding(.vertical, 8)
             

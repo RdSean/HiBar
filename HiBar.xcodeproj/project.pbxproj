@@ -49,6 +49,8 @@
 		ADDD58A82F0242F00061DB98 /* SessionMonitor.swift in Sources */ = {isa = PBXBuildFile; fileRef = ADDD58A42F0242F00061DB98 /* SessionMonitor.swift */; };
 		ADDD58A92F0242F00061DB98 /* ActivityMonitor.swift in Sources */ = {isa = PBXBuildFile; fileRef = ADDD58A52F0242F00061DB98 /* ActivityMonitor.swift */; };
 		ADDD58AA2F0242F00061DB98 /* ExclusionManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = ADDD58A62F0242F00061DB98 /* ExclusionManager.swift */; };
+		ADE943A22F2A1EAA00328CC0 /* GoldPriceView.swift in Sources */ = {isa = PBXBuildFile; fileRef = ADE943A12F2A1EAA00328CC0 /* GoldPriceView.swift */; };
+		ADE943A42F2A1EBC00328CC0 /* GoldPriceService.swift in Sources */ = {isa = PBXBuildFile; fileRef = ADE943A32F2A1EBC00328CC0 /* GoldPriceService.swift */; };
 		ADFA54132EFE73C0004E8DFA /* campfire.mp3 in Resources */ = {isa = PBXBuildFile; fileRef = ADFA54062EFE73C0004E8DFA /* campfire.mp3 */; };
 		ADFA54142EFE73C0004E8DFA /* droplets.mp3 in Resources */ = {isa = PBXBuildFile; fileRef = ADFA54072EFE73C0004E8DFA /* droplets.mp3 */; };
 		ADFA54152EFE73C0004E8DFA /* howling-wind.mp3 in Resources */ = {isa = PBXBuildFile; fileRef = ADFA54082EFE73C0004E8DFA /* howling-wind.mp3 */; };
@@ -130,6 +132,8 @@
 		ADDD58A42F0242F00061DB98 /* SessionMonitor.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = SessionMonitor.swift; sourceTree = "<group>"; };
 		ADDD58A52F0242F00061DB98 /* ActivityMonitor.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = ActivityMonitor.swift; sourceTree = "<group>"; };
 		ADDD58A62F0242F00061DB98 /* ExclusionManager.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = ExclusionManager.swift; sourceTree = "<group>"; };
+		ADE943A12F2A1EAA00328CC0 /* GoldPriceView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GoldPriceView.swift; sourceTree = "<group>"; };
+		ADE943A32F2A1EBC00328CC0 /* GoldPriceService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GoldPriceService.swift; sourceTree = "<group>"; };
 		ADFA54062EFE73C0004E8DFA /* campfire.mp3 */ = {isa = PBXFileReference; lastKnownFileType = audio.mp3; path = campfire.mp3; sourceTree = "<group>"; };
 		ADFA54072EFE73C0004E8DFA /* droplets.mp3 */ = {isa = PBXFileReference; lastKnownFileType = audio.mp3; path = droplets.mp3; sourceTree = "<group>"; };
 		ADFA54082EFE73C0004E8DFA /* howling-wind.mp3 */ = {isa = PBXFileReference; lastKnownFileType = audio.mp3; path = "howling-wind.mp3"; sourceTree = "<group>"; };
@@ -239,6 +243,7 @@
 		AD3383902EF9147700B5A7F0 /* Views */ = {
 			isa = PBXGroup;
 			children = (
+				ADE943A12F2A1EAA00328CC0 /* GoldPriceView.swift */,
 				AD910B122F0B912A005FC386 /* Dot */,
 				ADFA541F2EFE73DE004E8DFA /* WhiteNoiseView.swift */,
 				AD3383D62EFBFF3400B5A7F0 /* Theme.swift */,
@@ -260,6 +265,7 @@
 		AD3383AF2EF9345B00B5A7F0 /* Models */ = {
 			isa = PBXGroup;
 			children = (
+				ADE943A32F2A1EBC00328CC0 /* GoldPriceService.swift */,
 				AD910B152F0B914B005FC386 /* DotDeviceManager.swift */,
 				ADDD58A52F0242F00061DB98 /* ActivityMonitor.swift */,
 				ADDD58A62F0242F00061DB98 /* ExclusionManager.swift */,
@@ -479,6 +485,8 @@
 				AD3383932EF9147700B5A7F0 /* MenuBarView.swift in Sources */,
 				AD3383C02EFA5CAA00B5A7F0 /* BrowserMonitor.swift in Sources */,
 				ADDD58A92F0242F00061DB98 /* ActivityMonitor.swift in Sources */,
+				ADE943A22F2A1EAA00328CC0 /* GoldPriceView.swift in Sources */,
+				ADE943A42F2A1EBC00328CC0 /* GoldPriceService.swift in Sources */,
 				AD3383C32EFA5CAA00B5A7F0 /* WebCategory.swift in Sources */,
 				AD910B142F0B912A005FC386 /* DotDailyStatsView.swift in Sources */,
 				AD3383B62EFA3FCB00B5A7F0 /* AppCategory.swift in Sources */,

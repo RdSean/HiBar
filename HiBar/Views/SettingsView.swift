@@ -563,6 +563,22 @@ struct GeneralSettingsView: View {
                         }
                         .settingsCardStyle()
                     }
+                    // Group 3: About
+                    VStack(alignment: .leading, spacing: Theme.itemSpacing) {
+                        Text(NSLocalizedString("About", comment: ""))
+                            .settingsSectionTitle()
+                        
+                        VStack(alignment: .leading, spacing: 8) {
+                            HStack {
+                                Text(NSLocalizedString("Version:", comment: ""))
+                                    .settingsLabel()
+                                Text("1.0.1.28")
+                                    .font(.system(size: 13, design: .monospaced))
+                                    .foregroundColor(.secondary)
+                            }
+                        }
+                        .settingsCardStyle()
+                    }
                 }
                 .padding(.horizontal, Theme.horizontalPadding)
                 .padding(.vertical, Theme.verticalPadding)
