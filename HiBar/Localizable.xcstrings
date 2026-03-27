@@ -113,6 +113,12 @@
     "$" : {
 
     },
+    "1.0.1.28" : {
+
+    },
+    "About" : {
+
+    },
     "Action" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -167,6 +173,9 @@
           }
         }
       }
+    },
+    "Agent" : {
+
     },
     "All Categories" : {
       "extractionState" : "manual",
@@ -1305,6 +1314,9 @@
         }
       }
     },
+    "Pet Size" : {
+      "comment" : "Pet Size"
+    },
     "Pick the style you like. If a capability isn't enabled, HiBar will quietly switch to a simpler way to keep things moving." : {
       "localizations" : {
         "zh-Hans" : {
@@ -1874,6 +1886,9 @@
           }
         }
       }
+    },
+    "Version:" : {
+
     },
     "Web Rules" : {
       "extractionState" : "manual",

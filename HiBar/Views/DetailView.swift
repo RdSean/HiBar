@@ -6,10 +6,24 @@ struct DetailView: View {
     
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
-            Text(appState.currentText)
+            Text(appState.agentStatusStore.menuBarStatusText ?? appState.currentText)
                 .font(.headline)
                 .padding(.bottom, 2)
             
+            Divider()
+
+            VStack(alignment: .leading, spacing: 4) {
+                Text("Agent")
+                    .font(.subheadline.weight(.semibold))
+
+                ForEach(appState.agentStatusStore.agentDebugLines, id: \.self) { line in
+                    Text(line)
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+            }
+
             Divider()
             
             if !appState.detailText.isEmpty {

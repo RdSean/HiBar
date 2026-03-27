@@ -5,6 +5,7 @@ import ServiceManagement
 
 class AppState: ObservableObject {
     @Published var usageTracker = AppUsageTracker()
+    @Published var agentStatusStore = AgentStatusStore()
     var webCategorizer: WebCategorizer { usageTracker.webCategorizer } // Proxy accessor
     
     // Audio Manager
@@ -12,6 +13,7 @@ class AppState: ObservableObject {
     
     private var trackerCancellable: AnyCancellable?
     private var webRulesCancellable: AnyCancellable?
+    private var agentStatusCancellable: AnyCancellable?
     
     @AppStorage("currentText") var currentText: String = "HiBar Focus"
     @AppStorage("detailText") var detailText: String = "Hover me to see more details about your current task."
@@ -41,6 +43,10 @@ class AppState: ObservableObject {
         
         // Bridge webCategorizer updates to AppState (for settings UI updates)
         webRulesCancellable = usageTracker.webCategorizer.objectWillChange.sink { [weak self] _ in
+            self?.objectWillChange.send()
+        }
+
+        agentStatusCancellable = agentStatusStore.objectWillChange.sink { [weak self] _ in
             self?.objectWillChange.send()
         }
         

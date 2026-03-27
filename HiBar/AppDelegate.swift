@@ -1,13 +1,18 @@
 import Cocoa
 import SwiftUI
+import Darwin
 
+@MainActor
 class AppDelegate: NSObject, NSApplicationDelegate {
     var statusItem: NSStatusItem!
     var appState = AppState()
+    lazy var bridgeClient = BridgeClient(statusStore: appState.agentStatusStore)
     var popover: NSPopover!
     var detailPanel: NSPanel!
     var contextMenu: NSMenu!
     var settingsWindow: NSWindow?
+    var desktopPetWindowController: DesktopPetWindowController?
+    var petSizeMenu: NSMenu?
     
     // Dot Device Integration
     var dotManager = DotDeviceManager()
@@ -18,8 +23,15 @@ class AppDelegate: NSObject, NSApplicationDelegate {
     private var closeTimer: Timer?
     private var localClickMonitor: Any?
     private var globalClickMonitor: Any?
+    private var bridgeProcess: Process?
+    private var bridgeStdoutPipe: Pipe?
+    private var bridgeOutputBuffer = Data()
     
     func applicationDidFinishLaunching(_ notification: Notification) {
+        _ = bridgeClient
+        logCodexAccessProbe()
+        startAgentBridgeIfAvailable()
+
         // 0. Initialize Dot Manager
         dotManager.configure(with: appState)
         
@@ -39,6 +51,17 @@ class AppDelegate: NSObject, NSApplicationDelegate {
         
         // 4. Setup Detail Panel (Hover)
         createDetailPanel()
+
+        // 4.5 Setup Desktop Pet
+        desktopPetWindowController = DesktopPetWindowController(
+            appState: appState,
+            menu: contextMenu
+        )
+        desktopPetWindowController?.onSizeChange = { [weak self] _ in
+            self?.refreshPetSizeMenuState()
+        }
+        refreshPetSizeMenuState()
+        desktopPetWindowController?.show()
         
         // 5. Setup Menu Bar View
         if let button = statusItem.button {
@@ -95,12 +118,56 @@ class AppDelegate: NSObject, NSApplicationDelegate {
         // Settings
         let settingsItem = NSMenuItem(title: NSLocalizedString("Settings", comment: "Settings"), action: #selector(openSettings), keyEquivalent: ",")
         contextMenu.addItem(settingsItem)
+
+        let petSizeTitle = NSLocalizedString("Pet Size", comment: "Pet Size")
+        let petSizeItem = NSMenuItem(title: petSizeTitle, action: nil, keyEquivalent: "")
+        let petSizeMenu = NSMenu(title: petSizeTitle)
+        for size in DesktopPetSize.allCases {
+            let item = NSMenuItem(
+                title: size.rawValue,
+                action: #selector(selectPetSize(_:)),
+                keyEquivalent: ""
+            )
+            item.target = self
+            item.representedObject = size.rawValue
+            petSizeMenu.addItem(item)
+        }
+        petSizeItem.submenu = petSizeMenu
+        contextMenu.addItem(petSizeItem)
+        self.petSizeMenu = petSizeMenu
         
         contextMenu.addItem(NSMenuItem.separator())
         
         // Quit
         let quitItem = NSMenuItem(title: NSLocalizedString("Quit", comment: "Quit"), action: #selector(quitApp), keyEquivalent: "q")
         contextMenu.addItem(quitItem)
+    }
+
+    @objc func selectPetSize(_ sender: NSMenuItem) {
+        guard
+            let rawValue = sender.representedObject as? String,
+            let size = DesktopPetSize(rawValue: rawValue)
+        else {
+            return
+        }
+
+        desktopPetWindowController?.setSize(size)
+        refreshPetSizeMenuState()
+    }
+
+    func refreshPetSizeMenuState() {
+        let activeSize = desktopPetWindowController?.selectedSize ?? .defaultValue
+        for item in petSizeMenu?.items ?? [] {
+            guard
+                let rawValue = item.representedObject as? String,
+                let size = DesktopPetSize(rawValue: rawValue)
+            else {
+                item.state = .off
+                continue
+            }
+
+            item.state = size == activeSize ? .on : .off
+        }
     }
 
     @objc func openSettings() {
@@ -128,6 +195,11 @@ class AppDelegate: NSObject, NSApplicationDelegate {
 
     @objc func quitApp() {
         NSApplication.shared.terminate(nil)
+    }
+
+    func applicationWillTerminate(_ notification: Notification) {
+        desktopPetWindowController?.hide()
+        stopAgentBridge()
     }
     
     func createDetailPanel() {
@@ -281,6 +353,131 @@ class AppDelegate: NSObject, NSApplicationDelegate {
                     }
                     self.closeTimer = nil
                 }
+            }
+        }
+    }
+
+    private func startAgentBridgeIfAvailable() {
+        guard bridgeProcess == nil else {
+            logAgentBridge("Launch skipped because helper is already running.")
+            return
+        }
+
+        guard let executableURL = bundledAgentBridgeExecutableURL() else {
+            let expectedPath = Bundle.main.bundleURL
+                .appendingPathComponent("Contents", isDirectory: true)
+                .appendingPathComponent("Helpers", isDirectory: true)
+                .appendingPathComponent("AgentBridge", isDirectory: false)
+                .path
+            logAgentBridge("Helper executable not found at \(expectedPath)")
+            return
+        }
+
+        logAgentBridge("Launching helper from \(executableURL.path)")
+
+        let process = Process()
+        let stdoutPipe = Pipe()
+
+        process.executableURL = executableURL
+        process.standardOutput = stdoutPipe
+        process.standardError = FileHandle.nullDevice
+        process.terminationHandler = { [weak self] _ in
+            DispatchQueue.main.async {
+                self?.logAgentBridge("Helper terminated.")
+                self?.stopAgentBridge(clearProcess: false)
+                self?.appState.agentStatusStore.clearAll()
+            }
+        }
+
+        stdoutPipe.fileHandleForReading.readabilityHandler = { [weak self] handle in
+            let data = handle.availableData
+            guard !data.isEmpty else {
+                return
+            }
+
+            DispatchQueue.main.async {
+                self?.ingestBridgeOutput(data)
+            }
+        }
+
+        do {
+            try process.run()
+            bridgeStdoutPipe = stdoutPipe
+            bridgeProcess = process
+            logAgentBridge("Helper started with pid \(process.processIdentifier)")
+        } catch {
+            stdoutPipe.fileHandleForReading.readabilityHandler = nil
+            bridgeStdoutPipe = nil
+            bridgeProcess = nil
+            logAgentBridge("Failed to launch helper: \(error.localizedDescription)")
+        }
+    }
+
+    private func stopAgentBridge(clearProcess: Bool = true) {
+        bridgeStdoutPipe?.fileHandleForReading.readabilityHandler = nil
+        bridgeStdoutPipe = nil
+        bridgeOutputBuffer.removeAll(keepingCapacity: false)
+
+        guard clearProcess, let bridgeProcess else {
+            return
+        }
+
+        if bridgeProcess.isRunning {
+            bridgeProcess.terminate()
+        }
+
+        self.bridgeProcess = nil
+    }
+
+    private func bundledAgentBridgeExecutableURL() -> URL? {
+        let candidate = Bundle.main.bundleURL
+            .appendingPathComponent("Contents", isDirectory: true)
+            .appendingPathComponent("Helpers", isDirectory: true)
+            .appendingPathComponent("AgentBridge", isDirectory: false)
+
+        guard FileManager.default.isExecutableFile(atPath: candidate.path) else {
+            return nil
+        }
+
+        return candidate
+    }
+
+    private func logAgentBridge(_ message: String) {
+        print("[AgentBridge] \(message)")
+    }
+
+    private func logCodexAccessProbe() {
+        guard let passwordEntry = getpwuid(getuid()) else {
+            logAgentBridge("Codex probe failed: could not resolve user home directory.")
+            return
+        }
+
+        let homeDirectory = String(cString: passwordEntry.pointee.pw_dir)
+        let codexSessionsPath = (homeDirectory as NSString).appendingPathComponent(".codex/sessions")
+        let fileManager = FileManager.default
+        let exists = fileManager.fileExists(atPath: codexSessionsPath)
+        let readable = fileManager.isReadableFile(atPath: codexSessionsPath)
+
+        logAgentBridge(
+            "Codex probe path=\(codexSessionsPath) exists=\(exists) readable=\(readable)"
+        )
+    }
+
+    private func ingestBridgeOutput(_ data: Data) {
+        bridgeOutputBuffer.append(data)
+
+        while let newlineIndex = bridgeOutputBuffer.firstIndex(of: 0x0A) {
+            let frame = bridgeOutputBuffer.prefix(upTo: newlineIndex)
+            bridgeOutputBuffer.removeSubrange(...newlineIndex)
+
+            guard !frame.isEmpty else {
+                continue
+            }
+
+            do {
+                try bridgeClient.handle(messageData: Data(frame))
+            } catch {
+                continue
             }
         }
     }

@@ -9,28 +9,616 @@ import XCTest
 @testable import HiBar
 
 final class HiBarTests: XCTestCase {
+    func testAgentStatusStoreBuildsMenuBarStatusTextFromDominantSession() throws {
+        let store = AgentStatusStore()
 
-    override func setUpWithError() throws {
-        // Put setup code here. This method is called before the invocation of each test method in the class.
+        store.apply(
+            snapshot: BridgeStateSnapshot(
+                sessions: [
+                    BridgeSessionSnapshot(
+                        source: .codex,
+                        sessionID: "session-1",
+                        state: .working,
+                        updatedAt: Date(timeIntervalSince1970: 500),
+                        cwd: "/tmp/project",
+                        sourcePID: nil,
+                        agentPID: nil,
+                        editor: nil,
+                        supportsFocus: false
+                    )
+                ],
+                helperStatus: .connected,
+                pendingPermissionRequest: nil,
+                generatedAt: Date(timeIntervalSince1970: 600)
+            )
+        )
+
+        XCTAssertEqual(store.menuBarStatusText, "Codex Working")
     }
 
-    override func tearDownWithError() throws {
-        // Put teardown code here. This method is called after the invocation of each test method in the class.
+    func testAgentStatusStoreBuildsBridgeReadyMenuTextWhenConnectedWithoutSessions() throws {
+        let store = AgentStatusStore()
+
+        store.apply(
+            snapshot: BridgeStateSnapshot(
+                sessions: [],
+                helperStatus: .connected,
+                pendingPermissionRequest: nil,
+                generatedAt: Date(timeIntervalSince1970: 700)
+            )
+        )
+
+        XCTAssertEqual(store.menuBarStatusText, "Bridge Ready")
     }
 
-    func testExample() throws {
-        // This is an example of a functional test case.
-        // Use XCTAssert and related functions to verify your tests produce the correct results.
-        // Any test you write for XCTest can be annotated as throws and async.
-        // Mark your test throws to produce an unexpected failure when your test encounters an uncaught error.
-        // Mark your test async to allow awaiting for asynchronous code to complete. Check the results with assertions afterwards.
+    func testAgentStatusStoreBuildsAgentDebugLines() throws {
+        let store = AgentStatusStore(nowProvider: { Date(timeIntervalSince1970: 801) })
+
+        store.apply(
+            snapshot: BridgeStateSnapshot(
+                sessions: [
+                    BridgeSessionSnapshot(
+                        source: .claude,
+                        sessionID: "session-2",
+                        state: .attention,
+                        updatedAt: Date(timeIntervalSince1970: 800),
+                        cwd: "/tmp/claude-project",
+                        sourcePID: 42,
+                        agentPID: nil,
+                        editor: "Cursor",
+                        supportsFocus: true
+                    )
+                ],
+                helperStatus: .connected,
+                pendingPermissionRequest: PendingPermissionRequest(
+                    id: "perm-1",
+                    toolName: "Bash",
+                    commandPreview: "git status"
+                ),
+                generatedAt: Date(timeIntervalSince1970: 900)
+            )
+        )
+
+        XCTAssertEqual(
+            store.agentDebugLines,
+            [
+                "Bridge: Connected",
+                "Session: Claude / Attention",
+                "Path: /tmp/claude-project",
+                "Approval: Bash · git status"
+            ]
+        )
     }
 
-    func testPerformanceExample() throws {
-        // This is an example of a performance test case.
-        self.measure {
-            // Put the code you want to measure the time of here.
-        }
+    func testAgentStatusStoreSortsSessionsByMostRecentUpdate() throws {
+        let store = AgentStatusStore()
+        let older = Date(timeIntervalSince1970: 100)
+        let newer = Date(timeIntervalSince1970: 200)
+
+        store.apply(
+            session: AgentSession(
+                source: .claude,
+                sessionID: "older",
+                state: .working,
+                updatedAt: older,
+                cwd: "/tmp/older",
+                sourcePID: 1001,
+                agentPID: 2001,
+                editor: "code"
+            )
+        )
+        store.apply(
+            session: AgentSession(
+                source: .codex,
+                sessionID: "newer",
+                state: .thinking,
+                updatedAt: newer,
+                cwd: "/tmp/newer",
+                sourcePID: nil,
+                agentPID: nil,
+                editor: nil
+            )
+        )
+
+        XCTAssertEqual(store.sessions.map(\.sessionID), ["newer", "older"])
     }
 
+    func testAgentStatusStoreUsesHigherPriorityDisplayState() throws {
+        let store = AgentStatusStore()
+
+        store.apply(
+            session: AgentSession(
+                source: .claude,
+                sessionID: "working",
+                state: .working,
+                updatedAt: Date(timeIntervalSince1970: 300),
+                cwd: nil,
+                sourcePID: 123,
+                agentPID: 456,
+                editor: nil
+            )
+        )
+        store.apply(
+            session: AgentSession(
+                source: .codex,
+                sessionID: "error",
+                state: .error,
+                updatedAt: Date(timeIntervalSince1970: 200),
+                cwd: nil,
+                sourcePID: nil,
+                agentPID: nil,
+                editor: nil
+            )
+        )
+
+        XCTAssertEqual(store.dominantDisplayState, .error)
+        XCTAssertEqual(store.dominantSession?.sessionID, "error")
+    }
+
+    func testAgentSessionDisablesFocusWhenPidMetadataIsMissing() throws {
+        let missingPID = AgentSession(
+            source: .codex,
+            sessionID: "codex-no-pid",
+            state: .working,
+            updatedAt: Date(),
+            cwd: nil,
+            sourcePID: nil,
+            agentPID: nil,
+            editor: nil
+        )
+        let withPID = AgentSession(
+            source: .claude,
+            sessionID: "claude-pid",
+            state: .working,
+            updatedAt: Date(),
+            cwd: nil,
+            sourcePID: 321,
+            agentPID: nil,
+            editor: nil
+        )
+
+        XCTAssertFalse(missingPID.supportsFocus)
+        XCTAssertTrue(withPID.supportsFocus)
+    }
+
+    func testDesktopPetStateUsesIdleFollowSvgWhenConnectedWithoutSessions() throws {
+        let store = AgentStatusStore()
+        store.apply(
+            snapshot: BridgeStateSnapshot(
+                sessions: [],
+                helperStatus: .connected,
+                pendingPermissionRequest: nil,
+                generatedAt: Date(timeIntervalSince1970: 1_001)
+            )
+        )
+
+        let petState = DesktopPetState(statusStore: store)
+
+        XCTAssertEqual(petState.state, .idle)
+        XCTAssertEqual(petState.svgName, "clawd-idle-follow.svg")
+        XCTAssertTrue(petState.tracksEyes)
+    }
+
+    func testDesktopPetStateUsesWorkingTypingSvgForSingleActiveSession() throws {
+        let store = AgentStatusStore()
+        store.apply(
+            snapshot: BridgeStateSnapshot(
+                sessions: [
+                    BridgeSessionSnapshot(
+                        source: .codex,
+                        sessionID: "focus-session",
+                        state: .working,
+                        updatedAt: Date(timeIntervalSince1970: 1_200),
+                        cwd: "/tmp/focused",
+                        sourcePID: 88,
+                        agentPID: nil,
+                        editor: nil,
+                        supportsFocus: true
+                    )
+                ],
+                helperStatus: .connected,
+                pendingPermissionRequest: nil,
+                generatedAt: Date(timeIntervalSince1970: 1_201)
+            )
+        )
+
+        let petState = DesktopPetState(statusStore: store)
+
+        XCTAssertEqual(petState.state, .working)
+        XCTAssertEqual(petState.svgName, "clawd-working-typing.svg")
+        XCTAssertFalse(petState.tracksEyes)
+    }
+
+    func testDesktopPetStateUsesWorkingJugglingSvgWhenTwoSessionsAreActive() throws {
+        let store = AgentStatusStore()
+        store.apply(
+            snapshot: BridgeStateSnapshot(
+                sessions: [
+                    BridgeSessionSnapshot(
+                        source: .claude,
+                        sessionID: "primary-working",
+                        state: .working,
+                        updatedAt: Date(timeIntervalSince1970: 1_300),
+                        cwd: "/tmp/primary",
+                        sourcePID: nil,
+                        agentPID: nil,
+                        editor: nil,
+                        supportsFocus: false
+                    ),
+                    BridgeSessionSnapshot(
+                        source: .codex,
+                        sessionID: "secondary-thinking",
+                        state: .thinking,
+                        updatedAt: Date(timeIntervalSince1970: 1_200),
+                        cwd: "/tmp/secondary",
+                        sourcePID: nil,
+                        agentPID: nil,
+                        editor: nil,
+                        supportsFocus: false
+                    )
+                ],
+                helperStatus: .connected,
+                pendingPermissionRequest: nil,
+                generatedAt: Date(timeIntervalSince1970: 1_301)
+            )
+        )
+
+        let petState = DesktopPetState(statusStore: store)
+
+        XCTAssertEqual(petState.state, .working)
+        XCTAssertEqual(petState.svgName, "clawd-working-juggling.svg")
+    }
+
+    func testDesktopPetStateUsesWorkingBuildingSvgWhenThreeSessionsAreActive() throws {
+        let store = AgentStatusStore()
+        store.apply(
+            snapshot: BridgeStateSnapshot(
+                sessions: [
+                    BridgeSessionSnapshot(
+                        source: .claude,
+                        sessionID: "primary-working",
+                        state: .working,
+                        updatedAt: Date(timeIntervalSince1970: 1_400),
+                        cwd: nil,
+                        sourcePID: nil,
+                        agentPID: nil,
+                        editor: nil,
+                        supportsFocus: false
+                    ),
+                    BridgeSessionSnapshot(
+                        source: .codex,
+                        sessionID: "secondary-thinking",
+                        state: .thinking,
+                        updatedAt: Date(timeIntervalSince1970: 1_399),
+                        cwd: nil,
+                        sourcePID: nil,
+                        agentPID: nil,
+                        editor: nil,
+                        supportsFocus: false
+                    ),
+                    BridgeSessionSnapshot(
+                        source: .codex,
+                        sessionID: "tertiary-juggling",
+                        state: .juggling,
+                        updatedAt: Date(timeIntervalSince1970: 1_398),
+                        cwd: nil,
+                        sourcePID: nil,
+                        agentPID: nil,
+                        editor: nil,
+                        supportsFocus: false
+                    )
+                ],
+                helperStatus: .connected,
+                pendingPermissionRequest: nil,
+                generatedAt: Date(timeIntervalSince1970: 1_401)
+            )
+        )
+
+        let petState = DesktopPetState(statusStore: store)
+
+        XCTAssertEqual(petState.state, .working)
+        XCTAssertEqual(petState.svgName, "clawd-working-building.svg")
+    }
+
+    func testDesktopPetStateUsesConductingSvgForMultipleJugglingSessions() throws {
+        let store = AgentStatusStore()
+        store.apply(
+            snapshot: BridgeStateSnapshot(
+                sessions: [
+                    BridgeSessionSnapshot(
+                        source: .claude,
+                        sessionID: "juggling-1",
+                        state: .juggling,
+                        updatedAt: Date(timeIntervalSince1970: 1_500),
+                        cwd: nil,
+                        sourcePID: nil,
+                        agentPID: nil,
+                        editor: nil,
+                        supportsFocus: false
+                    ),
+                    BridgeSessionSnapshot(
+                        source: .codex,
+                        sessionID: "juggling-2",
+                        state: .juggling,
+                        updatedAt: Date(timeIntervalSince1970: 1_499),
+                        cwd: nil,
+                        sourcePID: nil,
+                        agentPID: nil,
+                        editor: nil,
+                        supportsFocus: false
+                    )
+                ],
+                helperStatus: .connected,
+                pendingPermissionRequest: nil,
+                generatedAt: Date(timeIntervalSince1970: 1_501)
+            )
+        )
+
+        let petState = DesktopPetState(statusStore: store)
+
+        XCTAssertEqual(petState.state, .juggling)
+        XCTAssertEqual(petState.svgName, "clawd-working-conducting.svg")
+    }
+
+    func testDesktopPetStateUsesNotificationSvgForPendingApproval() throws {
+        let store = AgentStatusStore()
+        store.apply(
+            snapshot: BridgeStateSnapshot(
+                sessions: [],
+                helperStatus: .connected,
+                pendingPermissionRequest: PendingPermissionRequest(
+                    id: "perm-9",
+                    toolName: "Bash",
+                    commandPreview: "rm -rf build"
+                ),
+                generatedAt: Date(timeIntervalSince1970: 1_600)
+            )
+        )
+
+        let petState = DesktopPetState(statusStore: store)
+
+        XCTAssertEqual(petState.state, .notification)
+        XCTAssertEqual(petState.svgName, "clawd-notification.svg")
+    }
+
+    func testDesktopPetStateUsesSweepingSvgForTransientSweepingDisplay() throws {
+        let store = AgentStatusStore(nowProvider: { Date(timeIntervalSince1970: 2_000) })
+        store.apply(
+            snapshot: BridgeStateSnapshot(
+                sessions: [
+                    BridgeSessionSnapshot(
+                        source: .claude,
+                        sessionID: "session-sweeping",
+                        state: .sweeping,
+                        updatedAt: Date(timeIntervalSince1970: 2_000),
+                        cwd: "/tmp/compact",
+                        sourcePID: nil,
+                        agentPID: nil,
+                        editor: nil,
+                        supportsFocus: false
+                    )
+                ],
+                helperStatus: .connected,
+                pendingPermissionRequest: nil,
+                generatedAt: Date(timeIntervalSince1970: 2_000)
+            )
+        )
+
+        let petState = DesktopPetState(statusStore: store)
+
+        XCTAssertEqual(petState.state, .sweeping)
+        XCTAssertEqual(petState.svgName, "clawd-working-sweeping.svg")
+        XCTAssertEqual(store.sessions.first?.state, .idle)
+    }
+
+    func testDesktopPetStateUsesSleepingSvgWhenBridgeIsDisconnected() throws {
+        let store = AgentStatusStore()
+        store.apply(
+            snapshot: BridgeStateSnapshot(
+                sessions: [],
+                helperStatus: .disconnected,
+                pendingPermissionRequest: nil,
+                generatedAt: Date(timeIntervalSince1970: 1_700)
+            )
+        )
+
+        let petState = DesktopPetState(statusStore: store)
+
+        XCTAssertEqual(petState.state, .sleeping)
+        XCTAssertEqual(petState.svgName, "clawd-sleeping.svg")
+    }
+
+    @MainActor
+    func testDesktopPetViewExposesNonZeroFittingSize() throws {
+        let view = DesktopPetView(frame: .zero)
+
+        XCTAssertGreaterThan(view.fittingSize.width, 0)
+        XCTAssertGreaterThan(view.fittingSize.height, 0)
+    }
+
+    func testDesktopPetViewBuildsSVGRegistryScriptFromResourceDirectory() throws {
+        let testFileURL = URL(fileURLWithPath: #filePath)
+        let projectRoot = testFileURL
+            .deletingLastPathComponent()
+            .deletingLastPathComponent()
+        let resourceRoot = projectRoot
+            .appendingPathComponent("HiBar", isDirectory: true)
+            .appendingPathComponent("Resources", isDirectory: true)
+            .appendingPathComponent("DesktopPet", isDirectory: true)
+
+        let registry = try XCTUnwrap(
+            DesktopPetView.loadSVGRegistry(resourceRoot: resourceRoot)
+        )
+        let scripts = DesktopPetView.makeSVGRegistryInjectionScripts(registry: registry)
+        let script = try XCTUnwrap(scripts.joined(separator: "\n"))
+
+        XCTAssertEqual(registry["clawd-idle-follow.svg"]?.contains("<svg"), true)
+        XCTAssertTrue(script.contains("window.desktopPetBeginSVGRegistry();"))
+        XCTAssertTrue(script.contains("window.desktopPetAppendSVG("))
+        XCTAssertTrue(script.contains("clawd-idle-follow.svg"))
+        XCTAssertTrue(script.contains("window.desktopPetCommitSVGRegistry();"))
+    }
+
+    func testDesktopPetEyeOffsetMovesUpWhenCursorIsAbovePet() {
+        let panelFrame = CGRect(x: 100, y: 100, width: 188, height: 132)
+        let cursor = CGPoint(x: panelFrame.midX, y: panelFrame.maxY + 80)
+
+        let offset = DesktopPetWindowController.computeEyeOffset(
+            cursor: cursor,
+            panelFrame: panelFrame
+        )
+
+        XCTAssertLessThan(offset.y, 0)
+    }
+
+    func testDesktopPetContextMenuAnchorTracksMousePositionInsidePetView() {
+        let panelFrame = CGRect(x: 1200, y: 300, width: 200, height: 200)
+        let cursor = CGPoint(x: 1268, y: 452)
+
+        let anchor = DesktopPetWindowController.computeContextMenuAnchor(
+            cursor: cursor,
+            panelFrame: panelFrame,
+            viewSize: panelFrame.size
+        )
+
+        XCTAssertEqual(anchor.x, 68, accuracy: 0.5)
+        XCTAssertEqual(anchor.y, 152, accuracy: 0.5)
+    }
+
+    func testDesktopPetRendererAllowsInlineSvgAnimationStyles() throws {
+        let testFileURL = URL(fileURLWithPath: #filePath)
+        let projectRoot = testFileURL
+            .deletingLastPathComponent()
+            .deletingLastPathComponent()
+        let indexHTML = projectRoot
+            .appendingPathComponent("HiBar", isDirectory: true)
+            .appendingPathComponent("Resources", isDirectory: true)
+            .appendingPathComponent("DesktopPet", isDirectory: true)
+            .appendingPathComponent("index.html")
+
+        let html = try String(contentsOf: indexHTML, encoding: .utf8)
+
+        XCTAssertTrue(html.contains("style-src 'self' 'unsafe-inline'"))
+    }
+
+    func testDesktopPetRendererPreservesDragReactionUntilPointerRelease() throws {
+        let testFileURL = URL(fileURLWithPath: #filePath)
+        let projectRoot = testFileURL
+            .deletingLastPathComponent()
+            .deletingLastPathComponent()
+        let rendererJS = projectRoot
+            .appendingPathComponent("HiBar", isDirectory: true)
+            .appendingPathComponent("Resources", isDirectory: true)
+            .appendingPathComponent("DesktopPet", isDirectory: true)
+            .appendingPathComponent("renderer.js")
+
+        let script = try String(contentsOf: rendererJS, encoding: .utf8)
+
+        XCTAssertTrue(script.contains("if (isDragging || isDragReacting) {\n    return;\n  }"))
+        XCTAssertTrue(script.contains("applyCurrentState();"))
+    }
+
+    @MainActor
+    func testDesktopPetDragEndPreservesDraggedWindowPosition() throws {
+        let defaults = UserDefaults(suiteName: #function)!
+        defaults.removePersistentDomain(forName: #function)
+        let controller = DesktopPetWindowController(appState: AppState(), userDefaults: defaults)
+        controller.show()
+
+        let panel = try XCTUnwrap(privateValue(named: "panel", in: controller) as? NSPanel)
+        let petView = try XCTUnwrap(privateValue(named: "petView", in: controller) as? DesktopPetView)
+
+        let draggedOrigin = NSPoint(x: 1600, y: 200)
+        panel.setFrameOrigin(draggedOrigin)
+
+        petView.onDragEnd?()
+
+        XCTAssertEqual(panel.frame.origin.x, draggedOrigin.x)
+        XCTAssertEqual(panel.frame.origin.y, draggedOrigin.y)
+        XCTAssertEqual(defaults.double(forKey: "desktopPet.origin.x"), draggedOrigin.x)
+        XCTAssertEqual(defaults.double(forKey: "desktopPet.origin.y"), draggedOrigin.y)
+
+        controller.hide()
+    }
+
+    @MainActor
+    func testDesktopPetRestoresPersistedPositionOnNextLaunch() throws {
+        let defaults = UserDefaults(suiteName: #function)!
+        defaults.removePersistentDomain(forName: #function)
+        let visibleFrame = try XCTUnwrap(NSScreen.main?.visibleFrame)
+        let expectedOrigin = NSPoint(
+            x: visibleFrame.minX + 80,
+            y: visibleFrame.minY + 120
+        )
+        defaults.set(expectedOrigin.x, forKey: "desktopPet.origin.x")
+        defaults.set(expectedOrigin.y, forKey: "desktopPet.origin.y")
+
+        let controller = DesktopPetWindowController(appState: AppState(), userDefaults: defaults)
+        controller.show()
+
+        let panel = try XCTUnwrap(privateValue(named: "panel", in: controller) as? NSPanel)
+
+        XCTAssertEqual(panel.frame.origin.x, expectedOrigin.x)
+        XCTAssertEqual(panel.frame.origin.y, expectedOrigin.y)
+
+        controller.hide()
+    }
+
+    @MainActor
+    func testDesktopPetDefaultsToSmallSize() throws {
+        let defaults = UserDefaults(suiteName: #function)!
+        defaults.removePersistentDomain(forName: #function)
+
+        let controller = DesktopPetWindowController(appState: AppState(), userDefaults: defaults)
+        controller.show()
+
+        let panel = try XCTUnwrap(privateValue(named: "panel", in: controller) as? NSPanel)
+
+        XCTAssertEqual(controller.selectedSize, .s)
+        XCTAssertEqual(panel.frame.size.width, 200, accuracy: 0.5)
+        XCTAssertEqual(panel.frame.size.height, 200, accuracy: 0.5)
+
+        controller.hide()
+    }
+
+    @MainActor
+    func testDesktopPetPersistsSelectedSizeWhenResized() throws {
+        let defaults = UserDefaults(suiteName: #function)!
+        defaults.removePersistentDomain(forName: #function)
+
+        let controller = DesktopPetWindowController(appState: AppState(), userDefaults: defaults)
+        controller.show()
+        controller.setSize(.l)
+
+        let panel = try XCTUnwrap(privateValue(named: "panel", in: controller) as? NSPanel)
+
+        XCTAssertEqual(controller.selectedSize, .l)
+        XCTAssertEqual(panel.frame.size.width, 360, accuracy: 0.5)
+        XCTAssertEqual(panel.frame.size.height, 360, accuracy: 0.5)
+        XCTAssertEqual(defaults.string(forKey: "desktopPet.size"), DesktopPetSize.l.rawValue)
+
+        controller.hide()
+    }
+
+    @MainActor
+    func testDesktopPetRestoresPersistedSizeOnNextLaunch() throws {
+        let defaults = UserDefaults(suiteName: #function)!
+        defaults.removePersistentDomain(forName: #function)
+        defaults.set(DesktopPetSize.m.rawValue, forKey: "desktopPet.size")
+
+        let controller = DesktopPetWindowController(appState: AppState(), userDefaults: defaults)
+        controller.show()
+
+        let panel = try XCTUnwrap(privateValue(named: "panel", in: controller) as? NSPanel)
+
+        XCTAssertEqual(controller.selectedSize, .m)
+        XCTAssertEqual(panel.frame.size.width, 280, accuracy: 0.5)
+        XCTAssertEqual(panel.frame.size.height, 280, accuracy: 0.5)
+
+        controller.hide()
+    }
+
+    private func privateValue(named name: String, in target: Any) -> Any? {
+        Mirror(reflecting: target).children.first { $0.label == name }?.value
+    }
 }

@@ -1,0 +1,339 @@
+import AppKit
+import WebKit
+
+@MainActor
+final class DesktopPetView: NSView {
+    static let defaultPreferredSize = DesktopPetSize.defaultValue.nsSize
+
+    var onMoveWindowBy: ((CGFloat, CGFloat) -> Void)?
+    var onFocusSession: (() -> Void)?
+    var onPauseCursorPolling: (() -> Void)?
+    var onResumeCursorPolling: (() -> Void)?
+    var onShowContextMenu: (() -> Void)?
+    var onDragEnd: (() -> Void)?
+    var onDebugLog: ((String) -> Void)?
+
+    private lazy var webView: WKWebView = {
+        let userContentController = WKUserContentController()
+        userContentController.add(scriptBridge, name: "desktopPet")
+
+        let configuration = WKWebViewConfiguration()
+        configuration.userContentController = userContentController
+
+        let webView = WKWebView(frame: .zero, configuration: configuration)
+        webView.navigationDelegate = self
+        webView.setValue(false, forKey: "drawsBackground")
+        webView.translatesAutoresizingMaskIntoConstraints = false
+        return webView
+    }()
+
+    private lazy var scriptBridge = DesktopPetScriptBridge(owner: self)
+    private var hasLoadedRenderer = false
+    private var hasInjectedSVGRegistry = false
+    private var pendingState: DesktopPetState?
+    private var pendingEyeOffset: CGPoint?
+    private var preferredSize: NSSize
+
+    override init(frame frameRect: NSRect) {
+        let resolvedSize: NSSize
+        if frameRect.size.width > 1, frameRect.size.height > 1 {
+            resolvedSize = frameRect.size
+        } else {
+            resolvedSize = Self.defaultPreferredSize
+        }
+
+        self.preferredSize = resolvedSize
+        super.init(frame: NSRect(origin: frameRect.origin, size: resolvedSize))
+        setupView()
+        loadRenderer()
+    }
+
+    convenience init(size: DesktopPetSize) {
+        self.init(frame: NSRect(origin: .zero, size: size.nsSize))
+    }
+
+    @available(*, unavailable)
+    required init?(coder: NSCoder) {
+        fatalError("init(coder:) has not been implemented")
+    }
+
+    override var intrinsicContentSize: NSSize {
+        preferredSize
+    }
+
+    func setPreferredSize(_ size: DesktopPetSize) {
+        preferredSize = size.nsSize
+        frame.size = preferredSize
+        invalidateIntrinsicContentSize()
+        needsLayout = true
+        layoutSubtreeIfNeeded()
+    }
+
+    func render(_ state: DesktopPetState) {
+        pendingState = state
+        guard hasLoadedRenderer, hasInjectedSVGRegistry else {
+            return
+        }
+
+        evaluateJavaScript(
+            "window.desktopPetSetState(\(javaScriptLiteral(state.state.rawValue)), \(javaScriptLiteral(state.svgName)));"
+        )
+    }
+
+    func setEyeOffset(dx: CGFloat, dy: CGFloat) {
+        pendingEyeOffset = CGPoint(x: dx, y: dy)
+        guard hasLoadedRenderer, hasInjectedSVGRegistry else {
+            return
+        }
+
+        evaluateJavaScript(
+            "window.desktopPetSetEye(\(javaScriptNumber(dx)), \(javaScriptNumber(dy)));"
+        )
+    }
+
+    private func setupView() {
+        wantsLayer = true
+        layer?.backgroundColor = .clear
+
+        addSubview(webView)
+
+        NSLayoutConstraint.activate([
+            webView.leadingAnchor.constraint(equalTo: leadingAnchor),
+            webView.trailingAnchor.constraint(equalTo: trailingAnchor),
+            webView.topAnchor.constraint(equalTo: topAnchor),
+            webView.bottomAnchor.constraint(equalTo: bottomAnchor)
+        ])
+    }
+
+    private func loadRenderer() {
+        guard
+            let resourceRoot = Bundle.main.resourceURL?.appendingPathComponent("DesktopPet", isDirectory: true)
+        else {
+            print("[DesktopPet] Missing resource root")
+            return
+        }
+
+        let indexURL = resourceRoot.appendingPathComponent("index.html")
+        print("[DesktopPet] Loading renderer from \(indexURL.path)")
+        webView.loadFileURL(indexURL, allowingReadAccessTo: resourceRoot)
+    }
+
+    private func rendererDidFinishLoading() {
+        hasLoadedRenderer = true
+        print("[DesktopPet] Renderer finished loading")
+
+        guard
+            let resourceRoot = Bundle.main.resourceURL?.appendingPathComponent("DesktopPet", isDirectory: true),
+            let registry = Self.loadSVGRegistry(resourceRoot: resourceRoot)
+        else {
+            print("[DesktopPet] Failed to load SVG registry from bundle resources")
+            return
+        }
+
+        print("[DesktopPet] Preparing to inject \(registry.count) SVG assets")
+        let scripts = Self.makeSVGRegistryInjectionScripts(registry: registry)
+        evaluateJavaScriptScripts(scripts) { [weak self] success in
+            guard let self else { return }
+            guard success else {
+                print("[DesktopPet] SVG registry injection failed")
+                return
+            }
+
+            self.hasInjectedSVGRegistry = true
+
+            if let pendingState {
+                self.render(pendingState)
+            }
+
+            if let pendingEyeOffset {
+                self.setEyeOffset(dx: pendingEyeOffset.x, dy: pendingEyeOffset.y)
+            }
+        }
+    }
+
+    fileprivate func handleScriptMessage(_ body: Any) {
+        guard
+            let payload = body as? [String: Any],
+            let type = payload["type"] as? String
+        else {
+            return
+        }
+
+        switch type {
+        case "moveWindowBy":
+            let dx = (payload["dx"] as? NSNumber)?.doubleValue ?? 0
+            let dy = (payload["dy"] as? NSNumber)?.doubleValue ?? 0
+            onMoveWindowBy?(CGFloat(dx), CGFloat(dy))
+        case "focusSession":
+            onFocusSession?()
+        case "pauseCursorPolling":
+            onPauseCursorPolling?()
+        case "resumeCursorPolling":
+            onResumeCursorPolling?()
+        case "showContextMenu":
+            onShowContextMenu?()
+        case "dragEnd":
+            onDragEnd?()
+        case "debugLog":
+            if let message = payload["message"] as? String {
+                onDebugLog?(message)
+            }
+        default:
+            break
+        }
+    }
+
+    private func evaluateJavaScript(
+        _ script: String,
+        completion: ((Any?, Error?) -> Void)? = nil
+    ) {
+        webView.evaluateJavaScript(script) { result, error in
+            if let error {
+                print("[DesktopPet] JavaScript error: \(Self.describeJavaScriptError(error))")
+            }
+            completion?(result, error)
+        }
+    }
+
+    private func evaluateJavaScriptScripts(
+        _ scripts: [String],
+        completion: @escaping (Bool) -> Void
+    ) {
+        guard let script = scripts.first else {
+            completion(true)
+            return
+        }
+
+        let remainingScripts = Array(scripts.dropFirst())
+        evaluateJavaScript(script) { [weak self] _, error in
+            guard let self else { return }
+            guard error == nil else {
+                completion(false)
+                return
+            }
+
+            self.evaluateJavaScriptScripts(remainingScripts, completion: completion)
+        }
+    }
+
+    private func javaScriptLiteral(_ string: String) -> String {
+        let data = try? JSONSerialization.data(withJSONObject: [string])
+        let encoded = data.flatMap { String(data: $0, encoding: .utf8) } ?? "[\"\"]"
+        return String(encoded.dropFirst().dropLast())
+    }
+
+    private func javaScriptNumber(_ value: CGFloat) -> String {
+        String(format: "%.2f", value)
+    }
+
+    nonisolated static func loadSVGRegistry(resourceRoot: URL) -> [String: String]? {
+        let svgDirectory = resourceRoot.appendingPathComponent("svg", isDirectory: true)
+        guard let fileURLs = try? FileManager.default.contentsOfDirectory(
+            at: svgDirectory,
+            includingPropertiesForKeys: nil,
+            options: [.skipsHiddenFiles]
+        ) else {
+            return nil
+        }
+
+        let registry = fileURLs
+            .filter { $0.pathExtension == "svg" }
+            .sorted { $0.lastPathComponent < $1.lastPathComponent }
+            .reduce(into: [String: String]()) { partialResult, fileURL in
+                guard let content = try? String(contentsOf: fileURL, encoding: .utf8) else {
+                    return
+                }
+                partialResult[fileURL.lastPathComponent] = content
+            }
+
+        guard !registry.isEmpty else {
+            return nil
+        }
+
+        return registry
+    }
+
+    nonisolated static func makeSVGRegistryInjectionScripts(registry: [String: String]) -> [String] {
+        var scripts = ["window.desktopPetBeginSVGRegistry();"]
+        let sortedEntries = registry.sorted { $0.key < $1.key }
+
+        for (name, markup) in sortedEntries {
+            scripts.append(
+                "window.desktopPetAppendSVG(\(javaScriptLiteral(name)), \(javaScriptLiteral(markup)));"
+            )
+        }
+
+        scripts.append("window.desktopPetCommitSVGRegistry();")
+        return scripts
+    }
+
+    nonisolated static func makeSVGRegistryBootstrapScript(resourceRoot: URL) -> String? {
+        guard let registry = loadSVGRegistry(resourceRoot: resourceRoot) else {
+            return nil
+        }
+
+        return makeSVGRegistryInjectionScripts(registry: registry).joined()
+    }
+
+    nonisolated private static func javaScriptLiteral(_ string: String) -> String {
+        let data = try? JSONSerialization.data(withJSONObject: [string])
+        let encoded = data.flatMap { String(data: $0, encoding: .utf8) } ?? "[\"\"]"
+        return String(encoded.dropFirst().dropLast())
+    }
+
+    nonisolated private static func describeJavaScriptError(_ error: Error) -> String {
+        let nsError = error as NSError
+        let message = (nsError.userInfo["WKJavaScriptExceptionMessage"] as? String)
+            ?? error.localizedDescription
+        let line = (nsError.userInfo["WKJavaScriptExceptionLineNumber"] as? NSNumber)?.intValue
+        let column = (nsError.userInfo["WKJavaScriptExceptionColumnNumber"] as? NSNumber)?.intValue
+
+        if let line, let column {
+            return "\(message) (line \(line), column \(column))"
+        }
+
+        if let line {
+            return "\(message) (line \(line))"
+        }
+
+        return message
+    }
+}
+
+@MainActor
+extension DesktopPetView: WKNavigationDelegate {
+    func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
+        rendererDidFinishLoading()
+    }
+
+    func webView(
+        _ webView: WKWebView,
+        didFail navigation: WKNavigation!,
+        withError error: Error
+    ) {
+        print("[DesktopPet] Renderer navigation failed: \(error)")
+    }
+
+    func webView(
+        _ webView: WKWebView,
+        didFailProvisionalNavigation navigation: WKNavigation!,
+        withError error: Error
+    ) {
+        print("[DesktopPet] Renderer provisional navigation failed: \(error)")
+    }
+}
+
+private final class DesktopPetScriptBridge: NSObject, WKScriptMessageHandler {
+    weak var owner: DesktopPetView?
+
+    init(owner: DesktopPetView) {
+        self.owner = owner
+    }
+
+    func userContentController(
+        _ userContentController: WKUserContentController,
+        didReceive message: WKScriptMessage
+    ) {
+        owner?.handleScriptMessage(message.body)
+    }
+}

@@ -15,7 +15,7 @@ struct MenuBarView: View {
                 .renderingMode(.template) // Ensure it uses tint color (usually black/white for menu bar)
                 .aspectRatio(contentMode: .fit)
                 .frame(width: 18, height: 18)
-            Text(appState.currentText)
+            Text(appState.agentStatusStore.menuBarStatusText ?? appState.currentText)
                 .font(.system(size: 13, weight: .medium))
                 .lineLimit(1)
                 .fixedSize() // Ensure text doesn't truncate prematurely if space allows

@@ -161,8 +161,10 @@ struct GoldPriceView: View {
     }
 }
 
-#Preview {
-    GoldPriceView()
-        .padding()
-        .frame(width: 280)
+struct GoldPriceView_Previews: PreviewProvider {
+    static var previews: some View {
+        GoldPriceView()
+            .padding()
+            .frame(width: 280)
+    }
 }
