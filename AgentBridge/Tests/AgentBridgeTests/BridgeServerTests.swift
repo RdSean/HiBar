@@ -135,6 +135,85 @@ final class BridgeServerTests: XCTestCase {
         XCTAssertEqual(notifier.completedEventKeys, ["Stop"])
     }
 
+    func testRefreshStateOnlyPlaysLastCompletionSoundWhenMultipleCompletionsArriveTogether() throws {
+        let codexCompletion = CodexMonitorEvent(
+            session: BridgeSessionSnapshot(
+                source: .codex,
+                sessionID: "codex-session-1",
+                state: .attention,
+                updatedAt: Date(timeIntervalSince1970: 1_710_000_165),
+                cwd: "/tmp/codex-project",
+                sourcePID: nil,
+                agentPID: nil,
+                editor: nil,
+                supportsFocus: false
+            ),
+            eventKey: "event_msg:task_complete"
+        )
+        let claudeCompletion = CodexMonitorEvent(
+            session: BridgeSessionSnapshot(
+                source: .claude,
+                sessionID: "claude-session-1",
+                state: .attention,
+                updatedAt: Date(timeIntervalSince1970: 1_710_000_170),
+                cwd: "/tmp/claude-project",
+                sourcePID: nil,
+                agentPID: nil,
+                editor: nil,
+                supportsFocus: false
+            ),
+            eventKey: "Stop"
+        )
+        let notifier = MockCompletionNotifier()
+        let server = AgentBridgeServer(
+            codexMonitor: MockCodexSessionMonitor(
+                pollEvents: [codexCompletion]
+            ),
+            claudeHookReceiver: MockClaudeHookReceiver(
+                pollEvents: [claudeCompletion]
+            ),
+            claudePermissionBroker: MockClaudePermissionBroker(),
+            completionNotifier: notifier
+        )
+
+        try server.refreshState(now: Date(timeIntervalSince1970: 1_710_000_171))
+
+        XCTAssertEqual(notifier.completedEventKeys, ["Stop"])
+    }
+
+    func testFirstRefreshAfterStartDoesNotReplayHistoricalCompletionSound() async throws {
+        let session = BridgeSessionSnapshot(
+            source: .codex,
+            sessionID: "codex-session-1",
+            state: .attention,
+            updatedAt: Date(timeIntervalSince1970: 1_710_000_175),
+            cwd: "/tmp/project",
+            sourcePID: nil,
+            agentPID: nil,
+            editor: nil,
+            supportsFocus: false
+        )
+        let notifier = MockCompletionNotifier()
+        let server = AgentBridgeServer(
+            codexMonitor: MockCodexSessionMonitor(
+                pollEvents: [
+                    CodexMonitorEvent(
+                        session: session,
+                        eventKey: "event_msg:task_complete"
+                    )
+                ]
+            ),
+            claudeHookReceiver: MockClaudeHookReceiver(),
+            claudePermissionBroker: MockClaudePermissionBroker(),
+            completionNotifier: notifier
+        )
+
+        try await server.start()
+        try server.refreshState(now: Date(timeIntervalSince1970: 1_710_000_176))
+
+        XCTAssertTrue(notifier.completedEventKeys.isEmpty)
+    }
+
     func testRefreshStateDoesNotPlayCompletionSoundForStaleCleanup() throws {
         let session = BridgeSessionSnapshot(
             source: .codex,

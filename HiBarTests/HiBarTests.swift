@@ -546,6 +546,61 @@ final class HiBarTests: XCTestCase {
         XCTAssertTrue(script.contains("applyCurrentState();"))
     }
 
+    func testDesktopPetRendererStartsNativeDragWhenDragReactionBegins() throws {
+        let testFileURL = URL(fileURLWithPath: #filePath)
+        let projectRoot = testFileURL
+            .deletingLastPathComponent()
+            .deletingLastPathComponent()
+        let rendererJS = projectRoot
+            .appendingPathComponent("HiBar", isDirectory: true)
+            .appendingPathComponent("Resources", isDirectory: true)
+            .appendingPathComponent("DesktopPet", isDirectory: true)
+            .appendingPathComponent("renderer.js")
+
+        let script = try String(contentsOf: rendererJS, encoding: .utf8)
+
+        XCTAssertTrue(script.contains("postMessage(\"beginNativeDrag\")"))
+        XCTAssertTrue(script.contains("postMessage(\"endNativeDrag\")"))
+    }
+
+    func testDesktopPetRendererUsesInjectedSVGRegistryInsteadOfLocalFetch() throws {
+        let testFileURL = URL(fileURLWithPath: #filePath)
+        let projectRoot = testFileURL
+            .deletingLastPathComponent()
+            .deletingLastPathComponent()
+        let rendererJS = projectRoot
+            .appendingPathComponent("HiBar", isDirectory: true)
+            .appendingPathComponent("Resources", isDirectory: true)
+            .appendingPathComponent("DesktopPet", isDirectory: true)
+            .appendingPathComponent("renderer.js")
+
+        let script = try String(contentsOf: rendererJS, encoding: .utf8)
+
+        XCTAssertTrue(script.contains("const svgMarkupCache = new Map();"))
+        XCTAssertTrue(script.contains("window.desktopPetAppendSVG = (name, markup) =>"))
+        XCTAssertTrue(script.contains("throw new Error(`Missing injected SVG: ${svgFile}`)"))
+        XCTAssertTrue(script.contains("new DOMParser()"))
+        XCTAssertFalse(script.contains("fetch(`svg/${svgFile}`)"))
+    }
+
+    @MainActor
+    func testDesktopPetPanelDoesNotConstrainFrameRect() throws {
+        let panel = DesktopPetPanel(
+            contentRect: CGRect(x: 0, y: 0, width: 200, height: 200),
+            styleMask: [.borderless, .nonactivatingPanel],
+            backing: .buffered,
+            defer: false
+        )
+        let frame = CGRect(x: 100, y: 950, width: 200, height: 200)
+
+        let resolved = panel.constrainFrameRect(frame, to: NSScreen.main)
+
+        XCTAssertEqual(resolved.origin.x, frame.origin.x)
+        XCTAssertEqual(resolved.origin.y, frame.origin.y)
+        XCTAssertEqual(resolved.size.width, frame.size.width)
+        XCTAssertEqual(resolved.size.height, frame.size.height)
+    }
+
     @MainActor
     func testDesktopPetDragEndPreservesDraggedWindowPosition() throws {
         let defaults = UserDefaults(suiteName: #function)!
@@ -714,6 +769,71 @@ final class HiBarTests: XCTestCase {
         XCTAssertEqual(resolved, rightScreen.visibleFrame)
     }
 
+    func testDesktopPetClampedOriginSnapsToTopWhenCursorReachesScreenEdge() {
+        let visibleFrame = CGRect(x: 0, y: 0, width: 1440, height: 900)
+
+        let resolved = DesktopPetWindowController.clampedOrigin(
+            proposedOrigin: CGPoint(x: 300, y: 560),
+            size: CGSize(width: 200, height: 200),
+            visibleFrame: visibleFrame,
+            currentOrigin: CGPoint(x: 300, y: 500),
+            cursorLocation: CGPoint(x: 420, y: 892)
+        )
+
+        XCTAssertEqual(resolved.y, visibleFrame.maxY - 200)
+    }
+
+    func testDesktopPetDraggedOriginUsesAbsoluteCursorDeltaToReachTopEdge() {
+        let visibleFrame = CGRect(x: 0, y: 0, width: 1440, height: 900)
+
+        let resolved = DesktopPetWindowController.draggedOrigin(
+            startOrigin: CGPoint(x: 300, y: 120),
+            startCursorLocation: CGPoint(x: 410, y: 270),
+            currentCursorLocation: CGPoint(x: 410, y: 900),
+            size: CGSize(width: 200, height: 200),
+            visibleFrame: visibleFrame
+        )
+
+        XCTAssertEqual(resolved.x, 300, accuracy: 0.5)
+        XCTAssertEqual(resolved.y, visibleFrame.maxY - 200, accuracy: 0.5)
+    }
+
+    func testDesktopPetDefersRendererDragEndWhileLeftMouseButtonIsStillPressed() {
+        XCTAssertFalse(
+            DesktopPetWindowController.shouldFinishNativeDrag(
+                requestedByRenderer: true,
+                pressedMouseButtons: 1
+            )
+        )
+        XCTAssertTrue(
+            DesktopPetWindowController.shouldFinishNativeDrag(
+                requestedByRenderer: true,
+                pressedMouseButtons: 0
+            )
+        )
+        XCTAssertTrue(
+            DesktopPetWindowController.shouldFinishNativeDrag(
+                requestedByRenderer: false,
+                pressedMouseButtons: 1
+            )
+        )
+    }
+
+    func testDesktopPetMovementBoundsMirrorOriginalClampMargins() {
+        let screen = DesktopPetScreen(
+            frame: CGRect(x: 0, y: 0, width: 1512, height: 982),
+            visibleFrame: CGRect(x: 0, y: 0, width: 1512, height: 894)
+        )
+
+        let size = CGSize(width: 200, height: 200)
+        let movementBounds = DesktopPetWindowController.movementBounds(for: screen, size: size)
+
+        XCTAssertEqual(movementBounds.minX, screen.visibleFrame.minX - 50, accuracy: 0.5)
+        XCTAssertEqual(movementBounds.maxX, screen.visibleFrame.maxX + 50, accuracy: 0.5)
+        XCTAssertEqual(movementBounds.minY, screen.visibleFrame.minY - 8, accuracy: 0.5)
+        XCTAssertEqual(movementBounds.maxY, screen.visibleFrame.maxY + 120, accuracy: 0.5)
+    }
+
     func testPermissionBubbleManagerStacksRequestsUpwardFromBottomRight() {
         let requests = [
             PendingPermissionRequest(
@@ -825,6 +945,7 @@ final class HiBarTests: XCTestCase {
         let contentView = try? XCTUnwrap(panel?.contentView)
         let materialView = contentView?.subviews.first as? NSVisualEffectView
         XCTAssertNotNil(materialView)
+        XCTAssertEqual(materialView?.material, .popover)
         XCTAssertNotNil(materialView?.layer?.mask)
 
         manager.closeAll()

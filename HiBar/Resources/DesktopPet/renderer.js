@@ -11,15 +11,11 @@ const SVG_IDLE_FOLLOW = "clawd-idle-follow.svg";
 
 let isDragging = false;
 let didDrag = false;
-let lastScreenX = 0;
-let lastScreenY = 0;
 let mouseDownX = 0;
 let mouseDownY = 0;
-let pendingDx = 0;
-let pendingDy = 0;
-let dragRAF = null;
 let clawdEl = null;
 let pendingSwapToken = 0;
+const svgMarkupCache = new Map();
 let currentState = "idle";
 let currentDisplayedSvg = null;
 let currentIdleSvg = SVG_IDLE_FOLLOW;
@@ -35,7 +31,6 @@ let shadowTarget = null;
 let lastEyeDx = 0;
 let lastEyeDy = 0;
 let eyeAttachToken = 0;
-let svgRegistry = Object.create(null);
 
 const DRAG_THRESHOLD = 3;
 
@@ -56,36 +51,42 @@ function postDebug(message) {
   postMessage("debugLog", { message });
 }
 
-function setSvgTransform(target, cssTransform, svgTransform) {
+function getMountedSvgName(svgEl) {
+  if (!svgEl) {
+    return null;
+  }
+
+  return svgEl.dataset?.svgFile || null;
+}
+
+function setSvgTransform(target, cssTransform) {
   if (!target) {
     return;
   }
 
   target.style.transform = cssTransform;
-
-  if (svgTransform && svgTransform !== "none") {
-    target.setAttribute("transform", svgTransform);
-  } else {
-    target.removeAttribute("transform");
-  }
 }
 
-async function loadSvgElement(svgFile) {
-  const markup = svgRegistry[svgFile];
-  if (!markup) {
-    throw new Error(`Missing injected SVG: ${svgFile}`);
+async function loadSVGMarkup(svgFile) {
+  if (svgMarkupCache.has(svgFile)) {
+    return svgMarkupCache.get(svgFile);
   }
 
-  const doc = new DOMParser().parseFromString(markup, "image/svg+xml");
-  const parserError = doc.querySelector("parsererror");
-  if (parserError) {
-    throw new Error("SVG parse error");
+  throw new Error(`Missing injected SVG: ${svgFile}`);
+}
+
+function createInlineSvgElement(svgFile, markup) {
+  const parsed = new DOMParser().parseFromString(markup, "image/svg+xml");
+  const svgRoot = parsed.documentElement;
+  if (!svgRoot || svgRoot.nodeName.toLowerCase() !== "svg") {
+    throw new Error("Invalid SVG document");
   }
 
-  const svgRoot = document.importNode(doc.documentElement, true);
-  svgRoot.id = "clawd";
-  svgRoot.style.opacity = "0";
-  return svgRoot;
+  const next = document.importNode(svgRoot, true);
+  next.id = "clawd";
+  next.dataset.svgFile = svgFile;
+  next.style.opacity = "0";
+  return next;
 }
 
 function removeMountedSvg(exceptEl = null) {
@@ -96,41 +97,42 @@ function removeMountedSvg(exceptEl = null) {
   }
 }
 
-async function swapToSvg(svgFile, stateForTracking = null) {
+function swapToSvg(svgFile, stateForTracking = null) {
   const token = ++pendingSwapToken;
 
-  try {
-    const next = await loadSvgElement(svgFile);
-    if (token !== pendingSwapToken) {
-      return;
-    }
+  loadSVGMarkup(svgFile)
+    .then((markup) => {
+      if (token !== pendingSwapToken) {
+        return;
+      }
 
-    next.style.transition = "none";
-    container.appendChild(next);
-    removeMountedSvg(next);
-    next.style.opacity = "1";
-    clawdEl = next;
-    currentDisplayedSvg = svgFile;
+      const next = createInlineSvgElement(svgFile, markup);
+      next.style.transition = "none";
+      next.style.opacity = "1";
+      container.appendChild(next);
+      removeMountedSvg(next);
+      clawdEl = next;
+      currentDisplayedSvg = svgFile;
 
-    if (stateForTracking && shouldTrackEyes(stateForTracking, svgFile)) {
-      attachEyeTracking(next);
-    }
-  } catch (error) {
-    if (token !== pendingSwapToken) {
-      return;
-    }
+      if (stateForTracking && shouldTrackEyes(stateForTracking, svgFile)) {
+        attachEyeTracking(next);
+      }
+    })
+    .catch((error) => {
+      if (token !== pendingSwapToken) {
+        return;
+      }
 
-    const message = error instanceof Error ? error.message : String(error);
-    postDebug(`Failed to load ${svgFile}: ${message}`);
-  }
+      const message = error instanceof Error ? error.message : String(error);
+      postDebug(`Failed to load ${svgFile}: ${message}`);
+    });
 }
 
 function applyEyeMove(dx, dy) {
   if (eyeTarget) {
     setSvgTransform(
       eyeTarget,
-      `translate(${dx}px, ${dy}px)`,
-      `translate(${dx} ${dy})`
+      `translate(${dx}px, ${dy}px)`
     );
   }
 
@@ -140,8 +142,7 @@ function applyEyeMove(dx, dy) {
     if (bodyTarget) {
       setSvgTransform(
         bodyTarget,
-        `translate(${bdx}px, ${bdy}px)`,
-        `translate(${bdx} ${bdy})`
+        `translate(${bdx}px, ${bdy}px)`
       );
     }
     if (shadowTarget) {
@@ -150,41 +151,58 @@ function applyEyeMove(dx, dy) {
       const shiftX = Math.round(bdx * 0.3 * 2) / 2;
       setSvgTransform(
         shadowTarget,
-        `translate(${shiftX}px, 0) scaleX(${scaleX})`,
-        `translate(${shiftX} 0) scale(${scaleX} 1)`
+        `translate(${shiftX}px, 0) scaleX(${scaleX})`
       );
     }
   }
 }
 
-function attachEyeTracking(svgRoot) {
+function attachEyeTracking(objectEl) {
   const token = ++eyeAttachToken;
   eyeTarget = null;
   bodyTarget = null;
   shadowTarget = null;
 
-  if (token !== eyeAttachToken || !svgRoot || !svgRoot.isConnected) {
-    return;
-  }
+  const tryAttach = (attempt) => {
+    if (token !== eyeAttachToken || !objectEl || !objectEl.isConnected) {
+      return;
+    }
 
-  const eyes = svgRoot.querySelector("#eyes-js");
-  if (!eyes) {
-    postDebug(`Missing eye targets in ${currentDisplayedSvg ?? "unknown"}`);
-    return;
-  }
+    try {
+      const svgRoot = objectEl.nodeName?.toLowerCase() === "svg"
+        ? objectEl
+        : objectEl.contentDocument?.documentElement;
+      const eyes = svgRoot && svgRoot.querySelector("#eyes-js");
+      if (eyes) {
+        eyeTarget = eyes;
+        bodyTarget = svgRoot.querySelector("#body-js");
+        shadowTarget = svgRoot.querySelector("#shadow-js");
+        postDebug(`Eye tracking attached for ${currentDisplayedSvg ?? "unknown"}`);
+        applyEyeMove(lastEyeDx, lastEyeDy);
+        return;
+      }
+    } catch (error) {
+      const message = error instanceof Error ? error.message : String(error);
+      postDebug(`Cannot access SVG contentDocument: ${message}`);
+      return;
+    }
 
-  eyeTarget = eyes;
-  bodyTarget = svgRoot.querySelector("#body-js");
-  shadowTarget = svgRoot.querySelector("#shadow-js");
-  postDebug(`Eye tracking attached for ${currentDisplayedSvg ?? "unknown"}`);
-  applyEyeMove(lastEyeDx, lastEyeDy);
+    if (attempt >= 60) {
+      postDebug(`Timed out waiting for eye targets in ${currentDisplayedSvg ?? "unknown"}`);
+      return;
+    }
+
+    setTimeout(() => tryAttach(attempt + 1), 16);
+  };
+
+  tryAttach(0);
 }
 
 function detachEyeTracking() {
   eyeAttachToken += 1;
-  setSvgTransform(eyeTarget, "none", "none");
-  setSvgTransform(bodyTarget, "none", "none");
-  setSvgTransform(shadowTarget, "none", "none");
+  setSvgTransform(eyeTarget, "none");
+  setSvgTransform(bodyTarget, "none");
+  setSvgTransform(shadowTarget, "none");
   eyeTarget = null;
   bodyTarget = null;
   shadowTarget = null;
@@ -243,6 +261,7 @@ function startDragReaction() {
   isDragReacting = true;
   detachEyeTracking();
   postMessage("pauseCursorPolling");
+  postMessage("beginNativeDrag");
   swapToSvg(REACT_DRAG_SVG);
 }
 
@@ -320,12 +339,8 @@ container.addEventListener("pointerdown", (event) => {
   container.setPointerCapture(event.pointerId);
   isDragging = true;
   didDrag = false;
-  lastScreenX = event.screenX;
-  lastScreenY = event.screenY;
   mouseDownX = event.clientX;
   mouseDownY = event.clientY;
-  pendingDx = 0;
-  pendingDy = 0;
   container.classList.add("dragging");
 });
 
@@ -333,11 +348,6 @@ document.addEventListener("pointermove", (event) => {
   if (!isDragging) {
     return;
   }
-
-  pendingDx += event.screenX - lastScreenX;
-  pendingDy += event.screenY - lastScreenY;
-  lastScreenX = event.screenX;
-  lastScreenY = event.screenY;
 
   if (!didDrag) {
     const totalDx = event.clientX - mouseDownX;
@@ -348,14 +358,6 @@ document.addEventListener("pointermove", (event) => {
     }
   }
 
-  if (!dragRAF) {
-    dragRAF = setTimeout(() => {
-      postMessage("moveWindowBy", { dx: pendingDx, dy: pendingDy });
-      pendingDx = 0;
-      pendingDy = 0;
-      dragRAF = null;
-    }, 0);
-  }
 });
 
 function stopDrag() {
@@ -366,17 +368,8 @@ function stopDrag() {
   isDragging = false;
   container.classList.remove("dragging");
 
-  if (pendingDx !== 0 || pendingDy !== 0) {
-    if (dragRAF) {
-      clearTimeout(dragRAF);
-      dragRAF = null;
-    }
-    postMessage("moveWindowBy", { dx: pendingDx, dy: pendingDy });
-    pendingDx = 0;
-    pendingDy = 0;
-  }
-
   if (didDrag) {
+    postMessage("endNativeDrag");
     postMessage("dragEnd");
   }
   endDragReaction();
@@ -430,23 +423,21 @@ document.addEventListener("contextmenu", (event) => {
   postMessage("showContextMenu");
 });
 
-window.desktopPetBeginSVGRegistry = () => {
-  svgRegistry = Object.create(null);
-};
-
+window.desktopPetBeginSVGRegistry = () => {};
 window.desktopPetAppendSVG = (name, markup) => {
-  if (!name || typeof markup !== "string") {
+  if (!name || typeof markup !== "string" || !markup.includes("<svg")) {
     return;
   }
 
-  svgRegistry[name] = markup;
+  svgMarkupCache.set(name, markup);
 };
-
-window.desktopPetCommitSVGRegistry = () => {
-  postDebug(`Injected ${Object.keys(svgRegistry).length} SVG assets`);
-};
-
+window.desktopPetCommitSVGRegistry = () => {};
 window.desktopPetSetSVGRegistry = (registry) => {
-  svgRegistry = registry || Object.create(null);
-  window.desktopPetCommitSVGRegistry();
+  if (!registry || typeof registry !== "object") {
+    return;
+  }
+
+  for (const [name, markup] of Object.entries(registry)) {
+    window.desktopPetAppendSVG(name, markup);
+  }
 };

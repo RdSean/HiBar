@@ -6,12 +6,31 @@ struct DesktopPetScreen {
     let visibleFrame: CGRect
 }
 
+struct DesktopPetMovementBounds {
+    let minX: CGFloat
+    let maxX: CGFloat
+    let minY: CGFloat
+    let maxY: CGFloat
+}
+
+final class DesktopPetPanel: NSPanel {
+    override func constrainFrameRect(_ frameRect: NSRect, to screen: NSScreen?) -> NSRect {
+        frameRect
+    }
+}
+
 @MainActor
 final class DesktopPetWindowController {
     private enum PersistenceKeys {
         static let originX = "desktopPet.origin.x"
         static let originY = "desktopPet.origin.y"
         static let size = "desktopPet.size"
+    }
+    private enum ClampRatios {
+        static let left: CGFloat = 0.25
+        static let right: CGFloat = 0.25
+        static let top: CGFloat = 0.6
+        static let bottom: CGFloat = 0.04
     }
 
     private let appState: AppState
@@ -27,6 +46,10 @@ final class DesktopPetWindowController {
     private var isCursorPollingPaused = false
     private var lastEyeOffset = CGPoint.zero
     private var hasSentZeroEyeOffset = false
+    private var nativeDragStartMouseLocation: CGPoint?
+    private var nativeDragStartPanelOrigin: CGPoint?
+    private var nativeDragLocalMonitor: Any?
+    private var nativeDragGlobalMonitor: Any?
     var onSizeChange: ((DesktopPetSize) -> Void)?
     var onFrameChange: (() -> Void)?
 
@@ -39,7 +62,7 @@ final class DesktopPetWindowController {
             storedValue: userDefaults.string(forKey: PersistenceKeys.size)
         )
 
-        let panel = NSPanel(
+        let panel = DesktopPetPanel(
             contentRect: NSRect(origin: .zero, size: selectedSize.nsSize),
             styleMask: [.borderless, .nonactivatingPanel],
             backing: .buffered,
@@ -72,6 +95,7 @@ final class DesktopPetWindowController {
     }
 
     func hide() {
+        endNativeDrag()
         stopEyeTracking()
         panel.orderOut(nil)
     }
@@ -121,9 +145,6 @@ final class DesktopPetWindowController {
     }
 
     private func bindCallbacks() {
-        petView.onMoveWindowBy = { [weak self] dx, dy in
-            self?.movePanelBy(dx: dx, dy: dy)
-        }
         petView.onFocusSession = { [weak self] in
             self?.focusDominantSession()
         }
@@ -140,6 +161,12 @@ final class DesktopPetWindowController {
         }
         petView.onDragEnd = { [weak self] in
             self?.persistPanelOrigin()
+        }
+        petView.onBeginNativeDrag = { [weak self] in
+            self?.beginNativeDrag()
+        }
+        petView.onEndNativeDrag = { [weak self] in
+            self?.requestEndNativeDragFromRenderer()
         }
         petView.onDebugLog = { message in
             print("[DesktopPet] \(message)")
@@ -289,16 +316,115 @@ final class DesktopPetWindowController {
         petView.setEyeOffset(dx: 0, dy: 0)
     }
 
-    private func movePanelBy(dx: CGFloat, dy: CGFloat) {
-        let newOrigin = CGPoint(
-            x: panel.frame.origin.x + dx,
-            y: panel.frame.origin.y - dy
-        )
+    private func beginNativeDrag() {
+        let cursorLocation = NSEvent.mouseLocation
 
-        panel.setFrameOrigin(
-            clampedPanelOrigin(for: newOrigin, size: panel.frame.size)
+        nativeDragStartMouseLocation = cursorLocation
+        nativeDragStartPanelOrigin = panel.frame.origin
+
+        if nativeDragLocalMonitor == nil {
+            nativeDragLocalMonitor = NSEvent.addLocalMonitorForEvents(
+                matching: [.leftMouseDragged, .leftMouseUp]
+            ) { [weak self] event in
+                self?.handleNativeDragEvent(event)
+                return event
+            }
+        }
+
+        if nativeDragGlobalMonitor == nil {
+            nativeDragGlobalMonitor = NSEvent.addGlobalMonitorForEvents(
+                matching: [.leftMouseDragged, .leftMouseUp]
+            ) { [weak self] event in
+                Task { @MainActor [weak self] in
+                    self?.handleNativeDragEvent(event)
+                }
+            }
+        }
+    }
+
+    private func handleNativeDragEvent(_ event: NSEvent) {
+        switch event.type {
+        case .leftMouseDragged:
+            updateNativeDrag(cursorLocation: NSEvent.mouseLocation)
+        case .leftMouseUp:
+            endNativeDrag()
+        default:
+            break
+        }
+    }
+
+    private func updateNativeDrag(cursorLocation: CGPoint) {
+        guard
+            let startMouseLocation = nativeDragStartMouseLocation,
+            let startPanelOrigin = nativeDragStartPanelOrigin
+        else {
+            return
+        }
+
+        let proposedOrigin = CGPoint(
+            x: startPanelOrigin.x + (cursorLocation.x - startMouseLocation.x),
+            y: startPanelOrigin.y + (cursorLocation.y - startMouseLocation.y)
         )
+        let availableScreens = NSScreen.screens.map {
+            DesktopPetScreen(frame: $0.frame, visibleFrame: $0.visibleFrame)
+        }
+        guard let targetScreen = Self.targetScreen(
+            proposedOrigin: proposedOrigin,
+            size: panel.frame.size,
+            cursorLocation: cursorLocation,
+            currentScreen: panel.screen.map {
+                DesktopPetScreen(frame: $0.frame, visibleFrame: $0.visibleFrame)
+            },
+            screens: availableScreens
+        ) else {
+            return
+        }
+        let movementBounds = Self.movementBounds(for: targetScreen, size: panel.frame.size)
+
+        let nextOrigin = Self.draggedOrigin(
+            startOrigin: startPanelOrigin,
+            startCursorLocation: startMouseLocation,
+            currentCursorLocation: cursorLocation,
+            currentOrigin: panel.frame.origin,
+            size: panel.frame.size,
+            movementBounds: movementBounds
+        )
+        panel.setFrameOrigin(NSPoint(x: nextOrigin.x, y: nextOrigin.y))
+        let actualOrigin = panel.frame.origin
+        if abs(actualOrigin.x - nextOrigin.x) > 0.5 || abs(actualOrigin.y - nextOrigin.y) > 0.5 {
+            print("[DesktopPet] Native drag constrained requested=\(nextOrigin) actual=\(actualOrigin)")
+        }
         onFrameChange?()
+    }
+
+    private func endNativeDrag() {
+        nativeDragStartMouseLocation = nil
+        nativeDragStartPanelOrigin = nil
+
+        if let nativeDragLocalMonitor {
+            NSEvent.removeMonitor(nativeDragLocalMonitor)
+            self.nativeDragLocalMonitor = nil
+        }
+
+        if let nativeDragGlobalMonitor {
+            NSEvent.removeMonitor(nativeDragGlobalMonitor)
+            self.nativeDragGlobalMonitor = nil
+        }
+
+        persistPanelOrigin()
+    }
+
+    private func requestEndNativeDragFromRenderer() {
+        let pressedMouseButtons = Int(NSEvent.pressedMouseButtons)
+        guard Self.shouldFinishNativeDrag(
+            requestedByRenderer: true,
+            pressedMouseButtons: pressedMouseButtons
+        ) else {
+            print("[DesktopPet] Deferring renderer drag end while left mouse is still pressed")
+            return
+        }
+
+        endNativeDrag()
     }
 
     private func persistPanelOrigin() {
@@ -335,34 +461,42 @@ final class DesktopPetWindowController {
     private func clampedPanelOrigin(
         for proposedOrigin: NSPoint,
         size: NSSize,
-        preferredScreen: NSScreen? = nil
+        preferredScreen: NSScreen? = nil,
+        currentOrigin: NSPoint? = nil,
+        cursorLocation: CGPoint? = nil
     ) -> NSPoint {
         let availableScreens = NSScreen.screens.map {
             DesktopPetScreen(frame: $0.frame, visibleFrame: $0.visibleFrame)
         }
-        let visibleFrame = Self.targetVisibleFrame(
+        let resolvedCursorLocation = cursorLocation ?? NSEvent.mouseLocation
+        let targetScreen = Self.targetScreen(
             proposedOrigin: proposedOrigin,
             size: size,
-            cursorLocation: NSEvent.mouseLocation,
-            preferredVisibleFrame: preferredScreen?.visibleFrame,
-            currentVisibleFrame: panel.screen?.visibleFrame,
+            cursorLocation: resolvedCursorLocation,
+            preferredScreen: preferredScreen.map {
+                DesktopPetScreen(frame: $0.frame, visibleFrame: $0.visibleFrame)
+            },
+            currentScreen: panel.screen.map {
+                DesktopPetScreen(frame: $0.frame, visibleFrame: $0.visibleFrame)
+            },
             screens: availableScreens
         )
 
-        guard let visibleFrame else {
+        guard let targetScreen else {
             return proposedOrigin
         }
 
-        let clampedX = min(
-            max(proposedOrigin.x, visibleFrame.minX),
-            visibleFrame.maxX - size.width
-        )
-        let clampedY = min(
-            max(proposedOrigin.y, visibleFrame.minY),
-            visibleFrame.maxY - size.height
+        let movementBounds = Self.movementBounds(for: targetScreen, size: size)
+
+        let clampedOrigin = Self.clampedOrigin(
+            proposedOrigin: proposedOrigin,
+            size: size,
+            movementBounds: movementBounds,
+            currentOrigin: currentOrigin,
+            cursorLocation: cursorLocation
         )
 
-        return NSPoint(x: clampedX, y: clampedY)
+        return NSPoint(x: clampedOrigin.x, y: clampedOrigin.y)
     }
 
     private func showContextMenu() {
@@ -404,16 +538,16 @@ final class DesktopPetWindowController {
         NSScreen.screens.first { $0.frame.contains(point) }
     }
 
-    nonisolated static func targetVisibleFrame(
+    nonisolated static func targetScreen(
         proposedOrigin: CGPoint,
         size: CGSize,
         cursorLocation: CGPoint,
-        preferredVisibleFrame: CGRect? = nil,
-        currentVisibleFrame: CGRect? = nil,
+        preferredScreen: DesktopPetScreen? = nil,
+        currentScreen: DesktopPetScreen? = nil,
         screens: [DesktopPetScreen]
-    ) -> CGRect? {
-        if let preferredVisibleFrame {
-            return preferredVisibleFrame
+    ) -> DesktopPetScreen? {
+        if let preferredScreen {
+            return preferredScreen
         }
 
         let proposedFrame = CGRect(origin: proposedOrigin, size: size)
@@ -426,11 +560,154 @@ final class DesktopPetWindowController {
 
         for point in candidates {
             if let screen = screens.first(where: { $0.frame.contains(point) }) {
-                return screen.visibleFrame
+                return screen
             }
         }
 
-        return currentVisibleFrame ?? screens.first?.visibleFrame
+        return currentScreen ?? screens.first
+    }
+
+    nonisolated static func movementBounds(
+        for screen: DesktopPetScreen,
+        size: CGSize = DesktopPetSize.defaultValue.nsSize
+    ) -> DesktopPetMovementBounds {
+        let leftMargin = size.width * ClampRatios.left
+        let rightMargin = size.width * ClampRatios.right
+        let topMargin = size.height * ClampRatios.top
+        let bottomMargin = size.height * ClampRatios.bottom
+
+        return DesktopPetMovementBounds(
+            minX: screen.visibleFrame.minX - leftMargin,
+            maxX: screen.visibleFrame.maxX + rightMargin,
+            minY: screen.visibleFrame.minY - bottomMargin,
+            maxY: screen.visibleFrame.maxY + topMargin
+        )
+    }
+
+    nonisolated static func targetVisibleFrame(
+        proposedOrigin: CGPoint,
+        size: CGSize,
+        cursorLocation: CGPoint,
+        preferredVisibleFrame: CGRect? = nil,
+        currentVisibleFrame: CGRect? = nil,
+        screens: [DesktopPetScreen]
+    ) -> CGRect? {
+        targetScreen(
+            proposedOrigin: proposedOrigin,
+            size: size,
+            cursorLocation: cursorLocation,
+            preferredScreen: preferredVisibleFrame.map {
+                DesktopPetScreen(frame: $0, visibleFrame: $0)
+            },
+            currentScreen: currentVisibleFrame.map {
+                DesktopPetScreen(frame: $0, visibleFrame: $0)
+            },
+            screens: screens
+        )?.visibleFrame
+    }
+
+    nonisolated static func clampedOrigin(
+        proposedOrigin: CGPoint,
+        size: CGSize,
+        movementBounds: DesktopPetMovementBounds,
+        currentOrigin: CGPoint? = nil,
+        cursorLocation: CGPoint? = nil
+    ) -> CGPoint {
+        let clampedX = min(
+            max(proposedOrigin.x, movementBounds.minX),
+            movementBounds.maxX - size.width
+        )
+        var clampedY = min(
+            max(proposedOrigin.y, movementBounds.minY),
+            movementBounds.maxY - size.height
+        )
+
+        if let currentOrigin,
+           let cursorLocation,
+           proposedOrigin.y > currentOrigin.y,
+           cursorLocation.y >= movementBounds.maxY - 24 {
+            clampedY = movementBounds.maxY - size.height
+        }
+
+        return CGPoint(x: clampedX, y: clampedY)
+    }
+
+    nonisolated static func clampedOrigin(
+        proposedOrigin: CGPoint,
+        size: CGSize,
+        visibleFrame: CGRect,
+        currentOrigin: CGPoint? = nil,
+        cursorLocation: CGPoint? = nil
+    ) -> CGPoint {
+        clampedOrigin(
+            proposedOrigin: proposedOrigin,
+            size: size,
+            movementBounds: DesktopPetMovementBounds(
+                minX: visibleFrame.minX,
+                maxX: visibleFrame.maxX,
+                minY: visibleFrame.minY,
+                maxY: visibleFrame.maxY
+            ),
+            currentOrigin: currentOrigin,
+            cursorLocation: cursorLocation
+        )
+    }
+
+    nonisolated static func draggedOrigin(
+        startOrigin: CGPoint,
+        startCursorLocation: CGPoint,
+        currentCursorLocation: CGPoint,
+        currentOrigin: CGPoint? = nil,
+        size: CGSize,
+        movementBounds: DesktopPetMovementBounds
+    ) -> CGPoint {
+        let proposedOrigin = CGPoint(
+            x: startOrigin.x + (currentCursorLocation.x - startCursorLocation.x),
+            y: startOrigin.y + (currentCursorLocation.y - startCursorLocation.y)
+        )
+
+        return clampedOrigin(
+            proposedOrigin: proposedOrigin,
+            size: size,
+            movementBounds: movementBounds,
+            currentOrigin: currentOrigin ?? startOrigin,
+            cursorLocation: currentCursorLocation
+        )
+    }
+
+    nonisolated static func draggedOrigin(
+        startOrigin: CGPoint,
+        startCursorLocation: CGPoint,
+        currentCursorLocation: CGPoint,
+        currentOrigin: CGPoint? = nil,
+        size: CGSize,
+        visibleFrame: CGRect
+    ) -> CGPoint {
+        draggedOrigin(
+            startOrigin: startOrigin,
+            startCursorLocation: startCursorLocation,
+            currentCursorLocation: currentCursorLocation,
+            currentOrigin: currentOrigin,
+            size: size,
+            movementBounds: DesktopPetMovementBounds(
+                minX: visibleFrame.minX,
+                maxX: visibleFrame.maxX,
+                minY: visibleFrame.minY,
+                maxY: visibleFrame.maxY
+            )
+        )
+    }
+
+    nonisolated static func shouldFinishNativeDrag(
+        requestedByRenderer: Bool,
+        pressedMouseButtons: Int
+    ) -> Bool {
+        let leftMouseButtonMask = 1
+        if requestedByRenderer, pressedMouseButtons & leftMouseButtonMask != 0 {
+            return false
+        }
+
+        return true
     }
 }
 

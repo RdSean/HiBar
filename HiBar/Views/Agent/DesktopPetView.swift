@@ -4,13 +4,20 @@ import WebKit
 @MainActor
 final class DesktopPetView: NSView {
     static let defaultPreferredSize = DesktopPetSize.defaultValue.nsSize
+    private static let requiredReactionSVGNames = [
+        "clawd-react-left.svg",
+        "clawd-react-right.svg",
+        "clawd-react-double.svg",
+        "clawd-react-drag.svg"
+    ]
 
-    var onMoveWindowBy: ((CGFloat, CGFloat) -> Void)?
     var onFocusSession: (() -> Void)?
     var onPauseCursorPolling: (() -> Void)?
     var onResumeCursorPolling: (() -> Void)?
     var onShowContextMenu: (() -> Void)?
     var onDragEnd: (() -> Void)?
+    var onBeginNativeDrag: (() -> Void)?
+    var onEndNativeDrag: (() -> Void)?
     var onDebugLog: ((String) -> Void)?
 
     private lazy var webView: WKWebView = {
@@ -28,11 +35,12 @@ final class DesktopPetView: NSView {
     }()
 
     private lazy var scriptBridge = DesktopPetScriptBridge(owner: self)
+    private let resourceRoot: URL?
     private var hasLoadedRenderer = false
-    private var hasInjectedSVGRegistry = false
     private var pendingState: DesktopPetState?
     private var pendingEyeOffset: CGPoint?
     private var preferredSize: NSSize
+    private var injectedSVGNames = Set<String>()
 
     override init(frame frameRect: NSRect) {
         let resolvedSize: NSSize
@@ -43,6 +51,10 @@ final class DesktopPetView: NSView {
         }
 
         self.preferredSize = resolvedSize
+        self.resourceRoot = Bundle.main.resourceURL?.appendingPathComponent(
+            "DesktopPet",
+            isDirectory: true
+        )
         super.init(frame: NSRect(origin: frameRect.origin, size: resolvedSize))
         setupView()
         loadRenderer()
@@ -71,18 +83,26 @@ final class DesktopPetView: NSView {
 
     func render(_ state: DesktopPetState) {
         pendingState = state
-        guard hasLoadedRenderer, hasInjectedSVGRegistry else {
+        guard hasLoadedRenderer else {
             return
         }
 
-        evaluateJavaScript(
-            "window.desktopPetSetState(\(javaScriptLiteral(state.state.rawValue)), \(javaScriptLiteral(state.svgName)));"
-        )
+        ensureSVGsInjected(
+            names: Self.requiredReactionSVGNames + [state.svgName]
+        ) { [weak self] in
+            guard let self else {
+                return
+            }
+
+            self.evaluateJavaScript(
+                "window.desktopPetSetState(\(self.javaScriptLiteral(state.state.rawValue)), \(self.javaScriptLiteral(state.svgName)));"
+            )
+        }
     }
 
     func setEyeOffset(dx: CGFloat, dy: CGFloat) {
         pendingEyeOffset = CGPoint(x: dx, y: dy)
-        guard hasLoadedRenderer, hasInjectedSVGRegistry else {
+        guard hasLoadedRenderer else {
             return
         }
 
@@ -106,9 +126,7 @@ final class DesktopPetView: NSView {
     }
 
     private func loadRenderer() {
-        guard
-            let resourceRoot = Bundle.main.resourceURL?.appendingPathComponent("DesktopPet", isDirectory: true)
-        else {
+        guard let resourceRoot else {
             print("[DesktopPet] Missing resource root")
             return
         }
@@ -122,32 +140,50 @@ final class DesktopPetView: NSView {
         hasLoadedRenderer = true
         print("[DesktopPet] Renderer finished loading")
 
-        guard
-            let resourceRoot = Bundle.main.resourceURL?.appendingPathComponent("DesktopPet", isDirectory: true),
-            let registry = Self.loadSVGRegistry(resourceRoot: resourceRoot)
-        else {
-            print("[DesktopPet] Failed to load SVG registry from bundle resources")
+        if let pendingState {
+            render(pendingState)
+        }
+
+        if let pendingEyeOffset {
+            setEyeOffset(dx: pendingEyeOffset.x, dy: pendingEyeOffset.y)
+        }
+    }
+
+    private func ensureSVGsInjected(
+        names: [String],
+        completion: @escaping () -> Void
+    ) {
+        let missingNames = Array(Set(names))
+            .sorted()
+            .filter { !injectedSVGNames.contains($0) }
+
+        guard !missingNames.isEmpty else {
+            completion()
             return
         }
 
-        print("[DesktopPet] Preparing to inject \(registry.count) SVG assets")
-        let scripts = Self.makeSVGRegistryInjectionScripts(registry: registry)
-        evaluateJavaScriptScripts(scripts) { [weak self] success in
-            guard let self else { return }
-            guard success else {
-                print("[DesktopPet] SVG registry injection failed")
-                return
-            }
+        guard let resourceRoot else {
+            completion()
+            return
+        }
 
-            self.hasInjectedSVGRegistry = true
+        let registry = Self.loadSVGRegistryEntries(
+            names: missingNames,
+            resourceRoot: resourceRoot
+        )
+        guard !registry.isEmpty else {
+            print("[DesktopPet] No SVG assets found for injection: \(missingNames.joined(separator: ", "))")
+            completion()
+            return
+        }
 
-            if let pendingState {
-                self.render(pendingState)
+        print("[DesktopPet] Injecting SVG assets: \(registry.keys.sorted().joined(separator: ", "))")
+        let script = Self.makeSVGRegistryInjectionScripts(registry: registry).joined()
+        evaluateJavaScript(script) { [weak self] _, error in
+            if error == nil {
+                self?.injectedSVGNames.formUnion(registry.keys)
             }
-
-            if let pendingEyeOffset {
-                self.setEyeOffset(dx: pendingEyeOffset.x, dy: pendingEyeOffset.y)
-            }
+            completion()
         }
     }
 
@@ -160,10 +196,6 @@ final class DesktopPetView: NSView {
         }
 
         switch type {
-        case "moveWindowBy":
-            let dx = (payload["dx"] as? NSNumber)?.doubleValue ?? 0
-            let dy = (payload["dy"] as? NSNumber)?.doubleValue ?? 0
-            onMoveWindowBy?(CGFloat(dx), CGFloat(dy))
         case "focusSession":
             onFocusSession?()
         case "pauseCursorPolling":
@@ -174,6 +206,10 @@ final class DesktopPetView: NSView {
             onShowContextMenu?()
         case "dragEnd":
             onDragEnd?()
+        case "beginNativeDrag":
+            onBeginNativeDrag?()
+        case "endNativeDrag":
+            onEndNativeDrag?()
         case "debugLog":
             if let message = payload["message"] as? String {
                 onDebugLog?(message)
@@ -192,27 +228,6 @@ final class DesktopPetView: NSView {
                 print("[DesktopPet] JavaScript error: \(Self.describeJavaScriptError(error))")
             }
             completion?(result, error)
-        }
-    }
-
-    private func evaluateJavaScriptScripts(
-        _ scripts: [String],
-        completion: @escaping (Bool) -> Void
-    ) {
-        guard let script = scripts.first else {
-            completion(true)
-            return
-        }
-
-        let remainingScripts = Array(scripts.dropFirst())
-        evaluateJavaScript(script) { [weak self] _, error in
-            guard let self else { return }
-            guard error == nil else {
-                completion(false)
-                return
-            }
-
-            self.evaluateJavaScriptScripts(remainingScripts, completion: completion)
         }
     }
 
@@ -251,6 +266,20 @@ final class DesktopPetView: NSView {
         }
 
         return registry
+    }
+
+    nonisolated static func loadSVGRegistryEntries(
+        names: [String],
+        resourceRoot: URL
+    ) -> [String: String] {
+        let svgDirectory = resourceRoot.appendingPathComponent("svg", isDirectory: true)
+        return names.reduce(into: [String: String]()) { partialResult, name in
+            let fileURL = svgDirectory.appendingPathComponent(name)
+            guard let content = try? String(contentsOf: fileURL, encoding: .utf8) else {
+                return
+            }
+            partialResult[name] = content
+        }
     }
 
     nonisolated static func makeSVGRegistryInjectionScripts(registry: [String: String]) -> [String] {

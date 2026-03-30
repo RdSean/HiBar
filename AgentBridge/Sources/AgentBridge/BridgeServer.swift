@@ -7,6 +7,7 @@ final class AgentBridgeServer: BridgeCommandHandling, BridgeStateStreaming, @unc
     private let completionNotifier: any CompletionNotifying
     private let onFocusRequest: @Sendable (BridgeFocusRequest) -> Void
     private var sessionsByID: [String: BridgeSessionSnapshot] = [:]
+    private var suppressCompletionNotificationsUntilConnectedSnapshot = false
 
     private(set) var isRunning = false
     private(set) var latestSnapshot: BridgeStateSnapshot?
@@ -28,6 +29,7 @@ final class AgentBridgeServer: BridgeCommandHandling, BridgeStateStreaming, @unc
 
     func start() async throws {
         isRunning = true
+        suppressCompletionNotificationsUntilConnectedSnapshot = true
         publishSnapshot(
             helperStatus: .starting,
             generatedAt: Date()
@@ -56,19 +58,30 @@ final class AgentBridgeServer: BridgeCommandHandling, BridgeStateStreaming, @unc
                 + claudeHookReceiver.poll(now: now)
                 + codexMonitor.cleanupStaleSessions(now: now)
                 + claudeHookReceiver.cleanupStaleSessions(now: now)
+            var lastCompletionEvent: CodexMonitorEvent?
             for event in events {
                 let existingSession = sessionsByID[sessionKey(for: event.session)]
-                if shouldNotifyCompletion(for: event, previousSession: existingSession) {
-                    completionNotifier.notifyCompletion(for: event)
+                if !suppressCompletionNotificationsUntilConnectedSnapshot,
+                   shouldNotifyCompletion(for: event, previousSession: existingSession) {
+                    lastCompletionEvent = event
                 }
                 autoDismissPermissionIfNeeded(for: event)
                 sessionsByID[sessionKey(for: event.session)] = event.session
+            }
+
+            if let lastCompletionEvent {
+                fputs(
+                    "[AgentBridge] Playing completion sound for \(lastCompletionEvent.session.source.rawValue) session=\(lastCompletionEvent.session.sessionID) event=\(lastCompletionEvent.eventKey)\n",
+                    stderr
+                )
+                completionNotifier.notifyCompletion(for: lastCompletionEvent)
             }
 
             publishSnapshot(
                 helperStatus: .connected,
                 generatedAt: now
             )
+            suppressCompletionNotificationsUntilConnectedSnapshot = false
         } catch {
             publishSnapshot(
                 helperStatus: .degraded,

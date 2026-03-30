@@ -208,14 +208,14 @@ private struct PermissionBubbleCardView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
             HStack {
-                Text("Permission Request")
+                Text("Vibe Agent 权限请求")
                     .font(.system(size: 13, weight: .semibold))
                 Spacer()
                 Text(request.toolName)
                     .font(.system(size: 11, weight: .bold))
                     .padding(.horizontal, 8)
                     .padding(.vertical, 4)
-                    .background(Capsule().fill(Self.themeColor.opacity(0.92)))
+                    .background(Capsule().fill(Self.captionBackColor.opacity(0.92)))
                     .foregroundStyle(.white)
             }
 
@@ -231,10 +231,10 @@ private struct PermissionBubbleCardView: View {
             .padding(10)
             .background(
                 RoundedRectangle(cornerRadius: 12, style: .continuous)
-                    .fill(Color.white.opacity(0.26))
+                    .fill(Color.white.opacity(0.10))
                     .overlay(
                         RoundedRectangle(cornerRadius: 12, style: .continuous)
-                            .stroke(Color.white.opacity(0.18), lineWidth: 0.8)
+                            .stroke(Color.white.opacity(0.12), lineWidth: 0.8)
                     )
             )
 
@@ -251,6 +251,11 @@ private struct PermissionBubbleCardView: View {
         .padding(16)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
+    private static let captionBackColor = Color(
+        red: 127.0 / 255.0,
+        green: 127.0 / 255.0,
+        blue: 127.0 / 255.0
+    )
 
     private static let themeColor = Color(
         red: 221.0 / 255.0,
@@ -274,7 +279,7 @@ private final class PermissionBubblePanelContentView: NSView {
         layer?.backgroundColor = NSColor.clear.cgColor
 
         materialView.translatesAutoresizingMaskIntoConstraints = false
-        materialView.material = .hudWindow
+        materialView.material = .popover
         materialView.blendingMode = .withinWindow
         materialView.state = .active
         materialView.wantsLayer = true
@@ -285,7 +290,7 @@ private final class PermissionBubblePanelContentView: NSView {
             red: 221.0 / 255.0,
             green: 139.0 / 255.0,
             blue: 113.0 / 255.0,
-            alpha: 0.22
+            alpha: 0.9
         ).cgColor
 
         hostingView.translatesAutoresizingMaskIntoConstraints = false

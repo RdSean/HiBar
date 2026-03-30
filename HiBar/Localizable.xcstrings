@@ -1320,9 +1320,6 @@
         }
       }
     },
-    "Permission Request" : {
-
-    },
     "Pet Size" : {
       "comment" : "Pet Size"
     },
@@ -1897,6 +1894,9 @@
       }
     },
     "Version:" : {
+
+    },
+    "Vibe Agent 权限请求" : {
 
     },
     "Web Rules" : {
