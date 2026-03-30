@@ -1,11 +1,11 @@
 import Foundation
 
-final class AgentBridgeServer: BridgeCommandHandling, BridgeStateStreaming {
+final class AgentBridgeServer: BridgeCommandHandling, BridgeStateStreaming, @unchecked Sendable {
     private let codexMonitor: any CodexSessionMonitoring
     private let claudeHookReceiver: any ClaudeHookReceiving
+    private let claudePermissionBroker: any ClaudePermissionBrokering
     private let completionNotifier: any CompletionNotifying
     private let onFocusRequest: @Sendable (BridgeFocusRequest) -> Void
-    private let onPermissionDecision: @Sendable (BridgePermissionDecision) -> Void
     private var sessionsByID: [String: BridgeSessionSnapshot] = [:]
 
     private(set) var isRunning = false
@@ -15,15 +15,15 @@ final class AgentBridgeServer: BridgeCommandHandling, BridgeStateStreaming {
     init(
         codexMonitor: any CodexSessionMonitoring = CodexSessionMonitor(),
         claudeHookReceiver: any ClaudeHookReceiving = ClaudeHookReceiver(),
+        claudePermissionBroker: any ClaudePermissionBrokering = ClaudePermissionBroker(),
         completionNotifier: any CompletionNotifying = SystemSonarCompletionNotifier(),
-        onFocusRequest: @escaping @Sendable (BridgeFocusRequest) -> Void = { _ in },
-        onPermissionDecision: @escaping @Sendable (BridgePermissionDecision) -> Void = { _ in }
+        onFocusRequest: @escaping @Sendable (BridgeFocusRequest) -> Void = { _ in }
     ) {
         self.codexMonitor = codexMonitor
         self.claudeHookReceiver = claudeHookReceiver
+        self.claudePermissionBroker = claudePermissionBroker
         self.completionNotifier = completionNotifier
         self.onFocusRequest = onFocusRequest
-        self.onPermissionDecision = onPermissionDecision
     }
 
     func start() async throws {
@@ -35,6 +35,7 @@ final class AgentBridgeServer: BridgeCommandHandling, BridgeStateStreaming {
     }
 
     func stop() async {
+        claudePermissionBroker.denyAllPendingRequests()
         isRunning = false
     }
 
@@ -45,7 +46,7 @@ final class AgentBridgeServer: BridgeCommandHandling, BridgeStateStreaming {
         case .focusSession(let request):
             onFocusRequest(request)
         case .permissionDecision(let decision):
-            onPermissionDecision(decision)
+            claudePermissionBroker.resolve(decision: decision)
         }
     }
 
@@ -60,6 +61,7 @@ final class AgentBridgeServer: BridgeCommandHandling, BridgeStateStreaming {
                 if shouldNotifyCompletion(for: event, previousSession: existingSession) {
                     completionNotifier.notifyCompletion(for: event)
                 }
+                autoDismissPermissionIfNeeded(for: event)
                 sessionsByID[sessionKey(for: event.session)] = event.session
             }
 
@@ -88,7 +90,7 @@ final class AgentBridgeServer: BridgeCommandHandling, BridgeStateStreaming {
                 return lhs.updatedAt > rhs.updatedAt
             },
             helperStatus: helperStatus,
-            pendingPermissionRequest: nil,
+            pendingPermissionRequests: claudePermissionBroker.pendingRequests,
             generatedAt: generatedAt
         )
         latestSnapshot = snapshot
@@ -118,6 +120,19 @@ final class AgentBridgeServer: BridgeCommandHandling, BridgeStateStreaming {
             return true
         default:
             return false
+        }
+    }
+
+    private func autoDismissPermissionIfNeeded(for event: CodexMonitorEvent) {
+        guard event.session.source == .claude else {
+            return
+        }
+
+        switch event.eventKey {
+        case "PostToolUse", "PostToolUseFailure", "Stop":
+            claudePermissionBroker.resolveAnsweredInTerminal(for: event.session.sessionID)
+        default:
+            break
         }
     }
 }

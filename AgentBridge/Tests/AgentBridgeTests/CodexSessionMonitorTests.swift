@@ -43,6 +43,74 @@ final class CodexSessionMonitorTests: XCTestCase {
         XCTAssertEqual(secondPollEvents.last?.session.state, .working)
     }
 
+    func testPollFindsRecentlyUpdatedRolloutInOlderDateDirectory() throws {
+        let rootURL = FileManager.default.temporaryDirectory
+            .appendingPathComponent(UUID().uuidString, isDirectory: true)
+        try FileManager.default.createDirectory(at: rootURL, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: rootURL) }
+
+        let oldDayDirectory = rootURL
+            .appendingPathComponent("2026", isDirectory: true)
+            .appendingPathComponent("03", isDirectory: true)
+            .appendingPathComponent("26", isDirectory: true)
+        try FileManager.default.createDirectory(at: oldDayDirectory, withIntermediateDirectories: true)
+
+        let fileURL = oldDayDirectory.appendingPathComponent(
+            "rollout-2026-03-26T12-26-29-019d2864-d274-7c32-9463-0c32871048d4.jsonl"
+        )
+        try (
+            #"{"type":"session_meta","payload":{"cwd":"/tmp/project"}}"# + "\n" +
+            #"{"type":"response_item","payload":{"type":"function_call"}}"# + "\n"
+        )
+        .write(to: fileURL, atomically: true, encoding: .utf8)
+
+        let now = Date(timeIntervalSince1970: 1_774_847_482) // 2026-03-30 13:11:22 +0800
+        let monitor = CodexSessionMonitor(
+            baseDirectory: rootURL,
+            recentFileThreshold: 60 * 60 * 24 * 7
+        )
+
+        let events = try monitor.poll(now: now)
+
+        XCTAssertEqual(events.map(\.eventKey), ["session_meta", "response_item:function_call"])
+        XCTAssertEqual(events.last?.session.state, .working)
+        XCTAssertEqual(events.last?.session.sessionID, "019d2864-d274-7c32-9463-0c32871048d4")
+    }
+
+    func testPollFindsRecentlyUpdatedRolloutInFifteenDayOldDirectory() throws {
+        let rootURL = FileManager.default.temporaryDirectory
+            .appendingPathComponent(UUID().uuidString, isDirectory: true)
+        try FileManager.default.createDirectory(at: rootURL, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: rootURL) }
+
+        let oldDayDirectory = rootURL
+            .appendingPathComponent("2026", isDirectory: true)
+            .appendingPathComponent("03", isDirectory: true)
+            .appendingPathComponent("15", isDirectory: true)
+        try FileManager.default.createDirectory(at: oldDayDirectory, withIntermediateDirectories: true)
+
+        let fileURL = oldDayDirectory.appendingPathComponent(
+            "rollout-2026-03-15T12-26-29-019d2864-d274-7c32-9463-0c32871048d4.jsonl"
+        )
+        try (
+            #"{"type":"session_meta","payload":{"cwd":"/tmp/project"}}"# + "\n" +
+            #"{"type":"response_item","payload":{"type":"function_call"}}"# + "\n"
+        )
+        .write(to: fileURL, atomically: true, encoding: .utf8)
+
+        let now = Date(timeIntervalSince1970: 1_774_847_482) // 2026-03-30 13:11:22 +0800
+        let monitor = CodexSessionMonitor(
+            baseDirectory: rootURL,
+            recentFileThreshold: 60 * 60 * 24 * 30
+        )
+
+        let events = try monitor.poll(now: now)
+
+        XCTAssertEqual(events.map(\.eventKey), ["session_meta", "response_item:function_call"])
+        XCTAssertEqual(events.last?.session.state, .working)
+        XCTAssertEqual(events.last?.session.sessionID, "019d2864-d274-7c32-9463-0c32871048d4")
+    }
+
     func testIngestMapsJsonlEventsIntoSessionSnapshots() throws {
         let monitor = CodexSessionMonitor()
         let fileName = "rollout-2026-03-26T14-50-00-019d23d4-f1a9-7633-b9c7-758327137228.jsonl"

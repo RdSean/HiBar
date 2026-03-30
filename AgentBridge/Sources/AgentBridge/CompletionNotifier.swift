@@ -6,7 +6,7 @@ protocol CompletionNotifying {
 
 struct SystemSonarCompletionNotifier: CompletionNotifying {
     private let executableURL = URL(fileURLWithPath: "/usr/bin/afplay")
-    private let soundURL = URL(fileURLWithPath: "/System/Library/Sounds/Sonar.aiff")
+    private let soundURL = URL(fileURLWithPath: "/System/Library/Sounds/Glass.aiff")
 
     func notifyCompletion(for event: CodexMonitorEvent) {
         let process = Process()

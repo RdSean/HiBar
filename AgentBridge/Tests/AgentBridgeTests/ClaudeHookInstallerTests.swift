@@ -199,6 +199,72 @@ final class ClaudeHookInstallerTests: XCTestCase {
         XCTAssertNil(hooks["StopFailure"])
     }
 
+    func testInstallAddsPermissionRequestHTTPHook() throws {
+        let rootURL = FileManager.default.temporaryDirectory
+            .appendingPathComponent(UUID().uuidString, isDirectory: true)
+        try FileManager.default.createDirectory(at: rootURL, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: rootURL) }
+
+        let settingsURL = rootURL.appendingPathComponent("settings.json")
+        let installer = ClaudeHookInstaller(
+            settingsURL: settingsURL,
+            helperExecutablePath: "/Applications/HiBar.app/Contents/Helpers/AgentBridge",
+            permissionServerURL: URL(string: "http://127.0.0.1:44556/permission")!
+        )
+
+        _ = try installer.install()
+        let object = try XCTUnwrap(
+            JSONSerialization.jsonObject(with: try Data(contentsOf: settingsURL)) as? [String: Any]
+        )
+        let hooks = try XCTUnwrap(object["hooks"] as? [String: Any])
+        let permissionEntries = try XCTUnwrap(hooks["PermissionRequest"] as? [[String: Any]])
+
+        XCTAssertEqual(httpHookURLs(in: permissionEntries), ["http://127.0.0.1:44556/permission"])
+    }
+
+    func testInstallUpdatesStalePermissionRequestHTTPHookURL() throws {
+        let rootURL = FileManager.default.temporaryDirectory
+            .appendingPathComponent(UUID().uuidString, isDirectory: true)
+        try FileManager.default.createDirectory(at: rootURL, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: rootURL) }
+
+        let settingsURL = rootURL.appendingPathComponent("settings.json")
+        let existingConfig = """
+        {
+          "hooks": {
+            "PermissionRequest": [
+              {
+                "matcher": "",
+                "hooks": [
+                  {
+                    "type": "http",
+                    "url": "http://127.0.0.1:23333/permission"
+                  }
+                ]
+              }
+            ]
+          }
+        }
+        """
+        try existingConfig.write(to: settingsURL, atomically: true, encoding: .utf8)
+
+        let installer = ClaudeHookInstaller(
+            settingsURL: settingsURL,
+            helperExecutablePath: "/Applications/HiBar.app/Contents/Helpers/AgentBridge",
+            permissionServerURL: URL(string: "http://127.0.0.1:44556/permission")!
+        )
+
+        let result = try installer.install()
+        let object = try XCTUnwrap(
+            JSONSerialization.jsonObject(with: try Data(contentsOf: settingsURL)) as? [String: Any]
+        )
+        let hooks = try XCTUnwrap(object["hooks"] as? [String: Any])
+        let permissionEntries = try XCTUnwrap(hooks["PermissionRequest"] as? [[String: Any]])
+
+        XCTAssertEqual(result.updated, 1)
+        XCTAssertEqual(httpHookURLs(in: permissionEntries), ["http://127.0.0.1:44556/permission"])
+    }
+
     func testInstallRemovesUnsupportedVersionedHooksWhilePreservingThirdPartyEntries() throws {
         let rootURL = FileManager.default.temporaryDirectory
             .appendingPathComponent(UUID().uuidString, isDirectory: true)
@@ -301,5 +367,25 @@ final class ClaudeHookInstallerTests: XCTestCase {
         }
 
         return commands
+    }
+
+    private func httpHookURLs(in entries: [[String: Any]]) -> [String] {
+        var urls: [String] = []
+
+        for entry in entries {
+            if let url = entry["url"] as? String {
+                urls.append(url)
+            }
+
+            if let nestedHooks = entry["hooks"] as? [[String: Any]] {
+                for nested in nestedHooks {
+                    if let url = nested["url"] as? String {
+                        urls.append(url)
+                    }
+                }
+            }
+        }
+
+        return urls
     }
 }

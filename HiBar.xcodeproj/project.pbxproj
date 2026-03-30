@@ -15,6 +15,7 @@
 		AE10000A2F3C000100000001 /* DesktopPetState.swift in Sources */ = {isa = PBXBuildFile; fileRef = AE10000B2F3C000100000001 /* DesktopPetState.swift */; };
 		AE10000C2F3C000100000001 /* DesktopPetView.swift in Sources */ = {isa = PBXBuildFile; fileRef = AE10000D2F3C000100000001 /* DesktopPetView.swift */; };
 		AE10000E2F3C000100000001 /* DesktopPetWindowController.swift in Sources */ = {isa = PBXBuildFile; fileRef = AE10000F2F3C000100000001 /* DesktopPetWindowController.swift */; };
+		AE1000152F3D000100000001 /* PermissionBubbleManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = AE1000142F3D000100000001 /* PermissionBubbleManager.swift */; };
 		AE1000122F3C000100000001 /* DesktopPet in Resources */ = {isa = PBXBuildFile; fileRef = AE1000132F3C000100000001 /* DesktopPet */; };
 		AD33837F2EF90E2400B5A7F0 /* HiBarUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = AD33837E2EF90E2400B5A7F0 /* HiBarUITests.swift */; };
 		AD3383812EF90E2400B5A7F0 /* HiBarUITestsLaunchTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = AD3383802EF90E2400B5A7F0 /* HiBarUITestsLaunchTests.swift */; };
@@ -103,6 +104,7 @@
 		AE10000B2F3C000100000001 /* DesktopPetState.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DesktopPetState.swift; sourceTree = "<group>"; };
 		AE10000D2F3C000100000001 /* DesktopPetView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DesktopPetView.swift; sourceTree = "<group>"; };
 		AE10000F2F3C000100000001 /* DesktopPetWindowController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DesktopPetWindowController.swift; sourceTree = "<group>"; };
+		AE1000142F3D000100000001 /* PermissionBubbleManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PermissionBubbleManager.swift; sourceTree = "<group>"; };
 		AE1000132F3C000100000001 /* DesktopPet */ = {isa = PBXFileReference; lastKnownFileType = folder; path = DesktopPet; sourceTree = "<group>"; };
 		AD33837A2EF90E2400B5A7F0 /* HiBarUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = HiBarUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		AD33837E2EF90E2400B5A7F0 /* HiBarUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HiBarUITests.swift; sourceTree = "<group>"; };
@@ -284,6 +286,7 @@
 			isa = PBXGroup;
 			children = (
 				AE10000F2F3C000100000001 /* DesktopPetWindowController.swift */,
+				AE1000142F3D000100000001 /* PermissionBubbleManager.swift */,
 			);
 			path = Controllers;
 			sourceTree = "<group>";
@@ -525,6 +528,7 @@
 /* Begin PBXShellScriptBuildPhase section */
 		AE1000142F3C000100000001 /* Embed AgentBridge */ = {
 			isa = PBXShellScriptBuildPhase;
+			alwaysOutOfDate = 1;
 			buildActionMask = 2147483647;
 			files = (
 			);
@@ -574,6 +578,7 @@
 					AD3383C22EFA5CAA00B5A7F0 /* URLProcessor.swift in Sources */,
 					AD3383CF2EFAAB2300B5A7F0 /* AppIconUtils.swift in Sources */,
 					AE10000E2F3C000100000001 /* DesktopPetWindowController.swift in Sources */,
+					AE1000152F3D000100000001 /* PermissionBubbleManager.swift in Sources */,
 					AE1000012F3C000100000001 /* AgentSession.swift in Sources */,
 					AE1000032F3C000100000001 /* AgentStatusStore.swift in Sources */,
 					AE1000092F3C000100000001 /* BridgeClient.swift in Sources */,

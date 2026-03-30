@@ -1,6 +1,12 @@
 import Cocoa
+import Combine
 import SwiftUI
 import Darwin
+
+struct BubbleScreen {
+    let frame: CGRect
+    let visibleFrame: CGRect
+}
 
 @MainActor
 class AppDelegate: NSObject, NSApplicationDelegate {
@@ -13,6 +19,7 @@ class AppDelegate: NSObject, NSApplicationDelegate {
     var settingsWindow: NSWindow?
     var desktopPetWindowController: DesktopPetWindowController?
     var petSizeMenu: NSMenu?
+    var permissionBubbleManager: PermissionBubbleManager?
     
     // Dot Device Integration
     var dotManager = DotDeviceManager()
@@ -24,13 +31,20 @@ class AppDelegate: NSObject, NSApplicationDelegate {
     private var localClickMonitor: Any?
     private var globalClickMonitor: Any?
     private var bridgeProcess: Process?
+    private var bridgeStdinPipe: Pipe?
     private var bridgeStdoutPipe: Pipe?
+    private var bridgeStderrPipe: Pipe?
     private var bridgeOutputBuffer = Data()
+    private var subscriptions = Set<AnyCancellable>()
     
     func applicationDidFinishLaunching(_ notification: Notification) {
         _ = bridgeClient
-        logCodexAccessProbe()
-        startAgentBridgeIfAvailable()
+        if isRunningUnderXCTest {
+            logAgentBridge("Skipping helper launch while running under XCTest.")
+        } else {
+            logCodexAccessProbe()
+            startAgentBridgeIfAvailable()
+        }
 
         // 0. Initialize Dot Manager
         dotManager.configure(with: appState)
@@ -60,8 +74,23 @@ class AppDelegate: NSObject, NSApplicationDelegate {
         desktopPetWindowController?.onSizeChange = { [weak self] _ in
             self?.refreshPetSizeMenuState()
         }
+        desktopPetWindowController?.onFrameChange = { [weak self] in
+            self?.syncPermissionBubbles(
+                self?.appState.agentStatusStore.pendingPermissionRequests ?? []
+            )
+        }
         refreshPetSizeMenuState()
         desktopPetWindowController?.show()
+
+        permissionBubbleManager = PermissionBubbleManager(
+            onDecision: { [weak self] requestID, isAllowed in
+                self?.sendPermissionDecision(
+                    requestID: requestID,
+                    isAllowed: isAllowed
+                )
+            }
+        )
+        observePermissionRequests()
         
         // 5. Setup Menu Bar View
         if let button = statusItem.button {
@@ -198,6 +227,7 @@ class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     func applicationWillTerminate(_ notification: Notification) {
+        permissionBubbleManager?.closeAll()
         desktopPetWindowController?.hide()
         stopAgentBridge()
     }
@@ -347,11 +377,13 @@ class AppDelegate: NSObject, NSApplicationDelegate {
             // Delay closing to allow moving mouse from icon to panel
             if closeTimer == nil {
                 closeTimer = Timer.scheduledTimer(withTimeInterval: 0.2, repeats: false) { [weak self] _ in
-                    guard let self = self else { return }
-                    if !self.isDetailPersistent && !self.isHoveringIcon && !self.isHoveringPanel {
-                        self.detailPanel.orderOut(nil)
+                    Task { @MainActor [weak self] in
+                        guard let self = self else { return }
+                        if !self.isDetailPersistent && !self.isHoveringIcon && !self.isHoveringPanel {
+                            self.detailPanel.orderOut(nil)
+                        }
+                        self.closeTimer = nil
                     }
-                    self.closeTimer = nil
                 }
             }
         }
@@ -376,11 +408,14 @@ class AppDelegate: NSObject, NSApplicationDelegate {
         logAgentBridge("Launching helper from \(executableURL.path)")
 
         let process = Process()
+        let stdinPipe = Pipe()
         let stdoutPipe = Pipe()
+        let stderrPipe = Pipe()
 
         process.executableURL = executableURL
+        process.standardInput = stdinPipe
         process.standardOutput = stdoutPipe
-        process.standardError = FileHandle.nullDevice
+        process.standardError = stderrPipe
         process.terminationHandler = { [weak self] _ in
             DispatchQueue.main.async {
                 self?.logAgentBridge("Helper terminated.")
@@ -400,22 +435,45 @@ class AppDelegate: NSObject, NSApplicationDelegate {
             }
         }
 
+        stderrPipe.fileHandleForReading.readabilityHandler = { [weak self] handle in
+            let data = handle.availableData
+            guard !data.isEmpty else {
+                return
+            }
+
+            let text = String(decoding: data, as: UTF8.self)
+            for line in text.split(separator: "\n", omittingEmptySubsequences: true) {
+                DispatchQueue.main.async {
+                    self?.logAgentBridge(String(line))
+                }
+            }
+        }
+
         do {
             try process.run()
+            bridgeStdinPipe = stdinPipe
             bridgeStdoutPipe = stdoutPipe
+            bridgeStderrPipe = stderrPipe
             bridgeProcess = process
             logAgentBridge("Helper started with pid \(process.processIdentifier)")
         } catch {
+            bridgeStdinPipe = nil
             stdoutPipe.fileHandleForReading.readabilityHandler = nil
             bridgeStdoutPipe = nil
+            stderrPipe.fileHandleForReading.readabilityHandler = nil
+            bridgeStderrPipe = nil
             bridgeProcess = nil
             logAgentBridge("Failed to launch helper: \(error.localizedDescription)")
         }
     }
 
     private func stopAgentBridge(clearProcess: Bool = true) {
+        try? bridgeStdinPipe?.fileHandleForWriting.close()
+        bridgeStdinPipe = nil
         bridgeStdoutPipe?.fileHandleForReading.readabilityHandler = nil
         bridgeStdoutPipe = nil
+        bridgeStderrPipe?.fileHandleForReading.readabilityHandler = nil
+        bridgeStderrPipe = nil
         bridgeOutputBuffer.removeAll(keepingCapacity: false)
 
         guard clearProcess, let bridgeProcess else {
@@ -444,6 +502,10 @@ class AppDelegate: NSObject, NSApplicationDelegate {
 
     private func logAgentBridge(_ message: String) {
         print("[AgentBridge] \(message)")
+    }
+
+    private var isRunningUnderXCTest: Bool {
+        ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] != nil
     }
 
     private func logCodexAccessProbe() {
@@ -479,6 +541,72 @@ class AppDelegate: NSObject, NSApplicationDelegate {
             } catch {
                 continue
             }
+        }
+    }
+
+    private func observePermissionRequests() {
+        appState.agentStatusStore.$pendingPermissionRequests
+            .receive(on: DispatchQueue.main)
+            .sink { [weak self] requests in
+                self?.syncPermissionBubbles(requests)
+            }
+            .store(in: &subscriptions)
+    }
+
+    private func syncPermissionBubbles(_ requests: [PendingPermissionRequest]) {
+        guard let permissionBubbleManager else {
+            return
+        }
+
+        permissionBubbleManager.sync(
+            requests: requests,
+            visibleFrame: currentBubbleVisibleFrame(),
+            petFrame: desktopPetWindowController?.panelFrame
+        )
+    }
+
+    private func currentBubbleVisibleFrame() -> CGRect {
+        Self.bubbleVisibleFrame(
+            petVisibleFrame: desktopPetWindowController?.visibleScreenFrame,
+            mouseLocation: NSEvent.mouseLocation,
+            screens: NSScreen.screens.map {
+                BubbleScreen(frame: $0.frame, visibleFrame: $0.visibleFrame)
+            }
+        )
+    }
+
+    nonisolated static func bubbleVisibleFrame(
+        petVisibleFrame: CGRect?,
+        mouseLocation: CGPoint,
+        screens: [BubbleScreen]
+    ) -> CGRect {
+        if let petVisibleFrame {
+            return petVisibleFrame
+        }
+
+        if let visibleFrame = screens.first(where: { $0.frame.contains(mouseLocation) })?.visibleFrame {
+            return visibleFrame
+        }
+
+        return screens.first?.visibleFrame
+            ?? CGRect(x: 0, y: 0, width: 1440, height: 900)
+    }
+
+    private func sendPermissionDecision(
+        requestID: String,
+        isAllowed: Bool
+    ) {
+        do {
+            let command = try bridgeClient.makePermissionDecisionCommand(
+                requestID: requestID,
+                isAllowed: isAllowed
+            )
+            try bridgeStdinPipe?.fileHandleForWriting.write(contentsOf: command)
+            logAgentBridge(
+                "Sent permission decision requestID=\(requestID) allowed=\(isAllowed)"
+            )
+        } catch {
+            logAgentBridge("Failed to send permission decision: \(error.localizedDescription)")
         }
     }
 }

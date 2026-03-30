@@ -32,6 +32,7 @@ final class CodexSessionMonitor {
     private let staleThreshold: TimeInterval
     private let oneShotReturnThreshold: TimeInterval
     private let recentFileThreshold: TimeInterval
+    private let directoryLookbackDays: Int
     private var trackedFiles: [URL: TrackedFile] = [:]
     private var trackedSessions: [String: TrackedSession] = [:]
 
@@ -42,13 +43,15 @@ final class CodexSessionMonitor {
         mapper: CodexEventMapper = CodexEventMapper(),
         staleThreshold: TimeInterval = 300,
         oneShotReturnThreshold: TimeInterval = 4,
-        recentFileThreshold: TimeInterval = 120
+        recentFileThreshold: TimeInterval = 120,
+        directoryLookbackDays: Int = 15
     ) {
         self.baseDirectory = baseDirectory
         self.mapper = mapper
         self.staleThreshold = staleThreshold
         self.oneShotReturnThreshold = oneShotReturnThreshold
         self.recentFileThreshold = recentFileThreshold
+        self.directoryLookbackDays = directoryLookbackDays
     }
 
     func ingest(
@@ -224,7 +227,7 @@ final class CodexSessionMonitor {
         var directories: [URL] = []
         let calendar = Calendar(identifier: .gregorian)
 
-        for dayOffset in 0 ... 1 {
+        for dayOffset in 0 ... directoryLookbackDays {
             guard let date = calendar.date(byAdding: .day, value: -dayOffset, to: now) else {
                 continue
             }

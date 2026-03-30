@@ -1,6 +1,11 @@
 import AppKit
 import Combine
 
+struct DesktopPetScreen {
+    let frame: CGRect
+    let visibleFrame: CGRect
+}
+
 @MainActor
 final class DesktopPetWindowController {
     private enum PersistenceKeys {
@@ -23,6 +28,7 @@ final class DesktopPetWindowController {
     private var lastEyeOffset = CGPoint.zero
     private var hasSentZeroEyeOffset = false
     var onSizeChange: ((DesktopPetSize) -> Void)?
+    var onFrameChange: (() -> Void)?
 
     init(appState: AppState, menu: NSMenu? = nil, userDefaults: UserDefaults = .standard) {
         self.appState = appState
@@ -74,6 +80,18 @@ final class DesktopPetWindowController {
         positionPanel()
     }
 
+    var visibleScreenFrame: CGRect {
+        let screen = panel.screen
+            ?? screenContaining(point: panel.frame.center)
+            ?? NSScreen.main
+            ?? NSScreen.screens.first
+        return screen?.visibleFrame ?? panel.frame
+    }
+
+    var panelFrame: CGRect {
+        panel.frame
+    }
+
     func setSize(_ size: DesktopPetSize) {
         guard selectedSize != size else {
             return
@@ -94,6 +112,7 @@ final class DesktopPetWindowController {
             display: panel.isVisible
         )
         persistPanelOrigin()
+        onFrameChange?()
         onSizeChange?(size)
 
         if currentPetState.tracksEyes {
@@ -132,7 +151,7 @@ final class DesktopPetWindowController {
         Publishers.CombineLatest3(
             store.$sessions,
             store.$helperStatus,
-            store.$pendingPermissionRequest
+            store.$pendingPermissionRequests
         )
         .receive(on: DispatchQueue.main)
         .sink { [weak self] _, _, _ in
@@ -160,6 +179,7 @@ final class DesktopPetWindowController {
         if let persistedOrigin = restoredPanelOrigin(for: fittingSize) {
             panel.setFrameOrigin(persistedOrigin)
             print("[DesktopPet] Restored frame \(panel.frame)")
+            onFrameChange?()
             return
         }
 
@@ -172,6 +192,7 @@ final class DesktopPetWindowController {
         let y = visibleFrame.minY + 28
         panel.setFrameOrigin(NSPoint(x: x, y: y))
         print("[DesktopPet] Panel frame \(panel.frame)")
+        onFrameChange?()
     }
 
     private func startEyeTracking() {
@@ -277,6 +298,7 @@ final class DesktopPetWindowController {
         panel.setFrameOrigin(
             clampedPanelOrigin(for: newOrigin, size: panel.frame.size)
         )
+        onFrameChange?()
     }
 
     private func persistPanelOrigin() {
@@ -315,13 +337,19 @@ final class DesktopPetWindowController {
         size: NSSize,
         preferredScreen: NSScreen? = nil
     ) -> NSPoint {
-        let screen = preferredScreen
-            ?? panel.screen
-            ?? screenContaining(point: panel.frame.center)
-            ?? screenContaining(point: proposedOrigin)
-            ?? NSScreen.main
+        let availableScreens = NSScreen.screens.map {
+            DesktopPetScreen(frame: $0.frame, visibleFrame: $0.visibleFrame)
+        }
+        let visibleFrame = Self.targetVisibleFrame(
+            proposedOrigin: proposedOrigin,
+            size: size,
+            cursorLocation: NSEvent.mouseLocation,
+            preferredVisibleFrame: preferredScreen?.visibleFrame,
+            currentVisibleFrame: panel.screen?.visibleFrame,
+            screens: availableScreens
+        )
 
-        guard let visibleFrame = screen?.visibleFrame else {
+        guard let visibleFrame else {
             return proposedOrigin
         }
 
@@ -374,6 +402,35 @@ final class DesktopPetWindowController {
 
     private func screenContaining(point: CGPoint) -> NSScreen? {
         NSScreen.screens.first { $0.frame.contains(point) }
+    }
+
+    nonisolated static func targetVisibleFrame(
+        proposedOrigin: CGPoint,
+        size: CGSize,
+        cursorLocation: CGPoint,
+        preferredVisibleFrame: CGRect? = nil,
+        currentVisibleFrame: CGRect? = nil,
+        screens: [DesktopPetScreen]
+    ) -> CGRect? {
+        if let preferredVisibleFrame {
+            return preferredVisibleFrame
+        }
+
+        let proposedFrame = CGRect(origin: proposedOrigin, size: size)
+
+        let candidates: [CGPoint] = [
+            cursorLocation,
+            proposedOrigin,
+            proposedFrame.center
+        ]
+
+        for point in candidates {
+            if let screen = screens.first(where: { $0.frame.contains(point) }) {
+                return screen.visibleFrame
+            }
+        }
+
+        return currentVisibleFrame ?? screens.first?.visibleFrame
     }
 }
 

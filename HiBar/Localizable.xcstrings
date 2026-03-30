@@ -208,6 +208,9 @@
         }
       }
     },
+    "Allow" : {
+
+    },
     "Allow display sleep while screen is locked" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -696,6 +699,9 @@
           }
         }
       }
+    },
+    "Deny" : {
+
     },
     "Detail Description:" : {
       "extractionState" : "manual",
@@ -1313,6 +1319,9 @@
           }
         }
       }
+    },
+    "Permission Request" : {
+
     },
     "Pet Size" : {
       "comment" : "Pet Size"

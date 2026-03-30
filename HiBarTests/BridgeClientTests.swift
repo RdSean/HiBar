@@ -2,6 +2,16 @@ import XCTest
 @testable import HiBar
 
 final class BridgeClientTests: XCTestCase {
+    private struct MessageFramer {
+        func decode(_ data: Data) throws -> BridgeMessage {
+            var frame = data
+            if frame.last == 0x0A {
+                frame.removeLast()
+            }
+            return try JSONDecoder().decode(BridgeMessage.self, from: frame)
+        }
+    }
+
     func testBridgeClientAppliesStateSnapshotToStatusStore() throws {
         let store = AgentStatusStore()
         let client = BridgeClient(statusStore: store)
@@ -35,15 +45,18 @@ final class BridgeClientTests: XCTestCase {
 
         XCTAssertEqual(store.helperStatus, .connected)
         XCTAssertEqual(store.pendingPermissionRequest?.id, "perm-1")
+        XCTAssertEqual(store.pendingPermissionRequests.map(\.id), ["perm-1"])
         XCTAssertEqual(store.sessions.map(\.sessionID), ["session-1"])
         XCTAssertEqual(store.dominantDisplayState, .working)
     }
 
     func testBridgeClientEncodesFocusCommand() throws {
         let client = BridgeClient(statusStore: AgentStatusStore())
+        let framer = MessageFramer()
 
         let data = try client.makeFocusCommand(for: "session-99")
-        let decoded = try JSONDecoder().decode(BridgeMessage.self, from: data)
+        XCTAssertEqual(data.last, 0x0A)
+        let decoded = try framer.decode(data)
 
         XCTAssertEqual(
             decoded,
@@ -53,12 +66,14 @@ final class BridgeClientTests: XCTestCase {
 
     func testBridgeClientEncodesPermissionDecision() throws {
         let client = BridgeClient(statusStore: AgentStatusStore())
+        let framer = MessageFramer()
 
         let data = try client.makePermissionDecisionCommand(
             requestID: "perm-2",
             isAllowed: true
         )
-        let decoded = try JSONDecoder().decode(BridgeMessage.self, from: data)
+        XCTAssertEqual(data.last, 0x0A)
+        let decoded = try framer.decode(data)
 
         XCTAssertEqual(
             decoded,

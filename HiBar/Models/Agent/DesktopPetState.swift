@@ -14,7 +14,7 @@ enum DesktopPetSize: String, CaseIterable, Equatable {
     var nsSize: NSSize {
         switch self {
         case .s:
-            return NSSize(width: 160, height: 160)
+            return NSSize(width: 200, height: 200)
         case .m:
             return NSSize(width: 280, height: 280)
         case .l:

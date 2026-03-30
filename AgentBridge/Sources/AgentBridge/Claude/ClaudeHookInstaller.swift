@@ -130,6 +130,9 @@ struct ClaudeHookInstaller {
         let minimumVersion: String
     }
 
+    private let permissionEventName = "PermissionRequest"
+    private let permissionPath = "/permission"
+
     private let coreHookEvents = [
         "SessionStart",
         "SessionEnd",
@@ -152,6 +155,7 @@ struct ClaudeHookInstaller {
 
     let settingsURL: URL
     let helperExecutablePath: String
+    let permissionServerURL: URL
     let versionInfoProvider: () -> ClaudeVersionInfo
 
     init(
@@ -159,12 +163,14 @@ struct ClaudeHookInstaller {
             .appendingPathComponent(".claude", isDirectory: true)
             .appendingPathComponent("settings.json", isDirectory: false),
         helperExecutablePath: String,
+        permissionServerURL: URL = URL(string: "http://127.0.0.1:44556/permission")!,
         versionInfoProvider: @escaping () -> ClaudeVersionInfo = {
             ClaudeVersionDetector().detect()
         }
     ) {
         self.settingsURL = settingsURL
         self.helperExecutablePath = helperExecutablePath
+        self.permissionServerURL = permissionServerURL
         self.versionInfoProvider = versionInfoProvider
     }
 
@@ -214,6 +220,32 @@ struct ClaudeHookInstaller {
             }
             hooks[eventName] = entries
         }
+
+        var permissionEntries = normalizedEntries(from: hooks[permissionEventName])
+        let httpHookSyncResult = syncHTTPHook(
+            in: permissionEntries,
+            desiredURL: permissionServerURL.absoluteString
+        )
+
+        if httpHookSyncResult.found {
+            permissionEntries = httpHookSyncResult.entries
+            if httpHookSyncResult.changed {
+                updated += 1
+            } else {
+                skipped += 1
+            }
+        } else {
+            permissionEntries.append([
+                "matcher": "",
+                "hooks": [[
+                    "type": "http",
+                    "url": permissionServerURL.absoluteString,
+                    "timeout": 600
+                ]]
+            ])
+            added += 1
+        }
+        hooks[permissionEventName] = permissionEntries
 
         rootObject["hooks"] = hooks
         try persist(rootObject)
@@ -343,6 +375,47 @@ struct ClaudeHookInstaller {
         return (updatedEntries, found, changed)
     }
 
+    private func syncHTTPHook(
+        in entries: [[String: Any]],
+        desiredURL: String
+    ) -> (entries: [[String: Any]], found: Bool, changed: Bool) {
+        var found = false
+        var changed = false
+
+        let updatedEntries = entries.map { entry -> [String: Any] in
+            var entry = entry
+
+            if let url = entry["url"] as? String,
+               isManagedPermissionHookURL(url) {
+                found = true
+                if url != desiredURL {
+                    entry["url"] = desiredURL
+                    changed = true
+                }
+            }
+
+            if var nestedHooks = entry["hooks"] as? [[String: Any]] {
+                for index in nestedHooks.indices {
+                    guard let url = nestedHooks[index]["url"] as? String,
+                          isManagedPermissionHookURL(url) else {
+                        continue
+                    }
+
+                    found = true
+                    if url != desiredURL {
+                        nestedHooks[index]["url"] = desiredURL
+                        changed = true
+                    }
+                }
+                entry["hooks"] = nestedHooks
+            }
+
+            return entry
+        }
+
+        return (updatedEntries, found, changed)
+    }
+
     private func reconcileUnsupportedVersionedHooks(
         in hooks: [String: Any],
         supportedVersionedEvents: [String]
@@ -414,5 +487,9 @@ struct ClaudeHookInstaller {
 
     private func isManagedHookCommand(_ command: String, eventName: String) -> Bool {
         command.contains("AgentBridge") && command.contains("--claude-hook \(eventName)")
+    }
+
+    private func isManagedPermissionHookURL(_ url: String) -> Bool {
+        url.contains("127.0.0.1") && url.contains(permissionPath)
     }
 }

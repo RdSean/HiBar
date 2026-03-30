@@ -50,7 +50,7 @@ struct AgentTransientDisplay: Equatable {
 final class AgentStatusStore: ObservableObject {
     @Published private(set) var sessions: [AgentSession] = []
     @Published private(set) var helperStatus: BridgeHelperStatus = .disconnected
-    @Published private(set) var pendingPermissionRequest: PendingPermissionRequest?
+    @Published private(set) var pendingPermissionRequests: [PendingPermissionRequest] = []
     @Published private(set) var transientDisplay: AgentTransientDisplay?
 
     private let nowProvider: () -> Date
@@ -58,6 +58,10 @@ final class AgentStatusStore: ObservableObject {
 
     init(nowProvider: @escaping () -> Date = Date.init) {
         self.nowProvider = nowProvider
+    }
+
+    var pendingPermissionRequest: PendingPermissionRequest? {
+        pendingPermissionRequests.first
     }
 
     var menuBarStatusText: String? {
@@ -172,7 +176,7 @@ final class AgentStatusStore: ObservableObject {
 
     func apply(snapshot: BridgeStateSnapshot) {
         helperStatus = snapshot.helperStatus
-        pendingPermissionRequest = snapshot.pendingPermissionRequest
+        pendingPermissionRequests = snapshot.pendingPermissionRequests
         let previousSessionsByID = Dictionary(uniqueKeysWithValues: sessions.map { ($0.id, $0) })
         var newestTransientDisplay: AgentTransientDisplay?
 
@@ -235,7 +239,7 @@ final class AgentStatusStore: ObservableObject {
 
     func clearAll() {
         sessions.removeAll()
-        pendingPermissionRequest = nil
+        pendingPermissionRequests.removeAll()
         helperStatus = .disconnected
         transientDisplayTimer?.invalidate()
         transientDisplayTimer = nil

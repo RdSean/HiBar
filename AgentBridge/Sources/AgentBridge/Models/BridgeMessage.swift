@@ -47,8 +47,59 @@ struct PendingPermissionRequest: Codable, Equatable {
 struct BridgeStateSnapshot: Codable, Equatable {
     let sessions: [BridgeSessionSnapshot]
     let helperStatus: BridgeHelperStatus
-    let pendingPermissionRequest: PendingPermissionRequest?
+    let pendingPermissionRequests: [PendingPermissionRequest]
     let generatedAt: Date
+
+    var pendingPermissionRequest: PendingPermissionRequest? {
+        pendingPermissionRequests.first
+    }
+
+    init(
+        sessions: [BridgeSessionSnapshot],
+        helperStatus: BridgeHelperStatus,
+        pendingPermissionRequest: PendingPermissionRequest? = nil,
+        pendingPermissionRequests: [PendingPermissionRequest] = [],
+        generatedAt: Date
+    ) {
+        self.sessions = sessions
+        self.helperStatus = helperStatus
+        if pendingPermissionRequests.isEmpty, let pendingPermissionRequest {
+            self.pendingPermissionRequests = [pendingPermissionRequest]
+        } else {
+            self.pendingPermissionRequests = pendingPermissionRequests
+        }
+        self.generatedAt = generatedAt
+    }
+
+    private enum CodingKeys: String, CodingKey {
+        case sessions
+        case helperStatus
+        case pendingPermissionRequest
+        case pendingPermissionRequests
+        case generatedAt
+    }
+
+    init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        sessions = try container.decode([BridgeSessionSnapshot].self, forKey: .sessions)
+        helperStatus = try container.decode(BridgeHelperStatus.self, forKey: .helperStatus)
+        if let requests = try container.decodeIfPresent([PendingPermissionRequest].self, forKey: .pendingPermissionRequests) {
+            pendingPermissionRequests = requests
+        } else if let request = try container.decodeIfPresent(PendingPermissionRequest.self, forKey: .pendingPermissionRequest) {
+            pendingPermissionRequests = [request]
+        } else {
+            pendingPermissionRequests = []
+        }
+        generatedAt = try container.decode(Date.self, forKey: .generatedAt)
+    }
+
+    func encode(to encoder: Encoder) throws {
+        var container = encoder.container(keyedBy: CodingKeys.self)
+        try container.encode(sessions, forKey: .sessions)
+        try container.encode(helperStatus, forKey: .helperStatus)
+        try container.encode(pendingPermissionRequests, forKey: .pendingPermissionRequests)
+        try container.encode(generatedAt, forKey: .generatedAt)
+    }
 }
 
 struct BridgeFocusRequest: Codable, Equatable {

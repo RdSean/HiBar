@@ -90,6 +90,34 @@ final class HiBarTests: XCTestCase {
         )
     }
 
+    func testAgentStatusStoreTracksMultiplePendingPermissionRequests() throws {
+        let store = AgentStatusStore()
+        let requests = [
+            PendingPermissionRequest(
+                id: "perm-1",
+                toolName: "Bash",
+                commandPreview: "git status"
+            ),
+            PendingPermissionRequest(
+                id: "perm-2",
+                toolName: "Read",
+                commandPreview: "/tmp/file.txt"
+            )
+        ]
+
+        store.apply(
+            snapshot: BridgeStateSnapshot(
+                sessions: [],
+                helperStatus: .connected,
+                pendingPermissionRequests: requests,
+                generatedAt: Date(timeIntervalSince1970: 950)
+            )
+        )
+
+        XCTAssertEqual(store.pendingPermissionRequests, requests)
+        XCTAssertEqual(store.pendingPermissionRequest, requests.first)
+    }
+
     func testAgentStatusStoreSortsSessionsByMostRecentUpdate() throws {
         let store = AgentStatusStore()
         let older = Date(timeIntervalSince1970: 100)
@@ -616,6 +644,190 @@ final class HiBarTests: XCTestCase {
         XCTAssertEqual(panel.frame.size.height, 280, accuracy: 0.5)
 
         controller.hide()
+    }
+
+    @MainActor
+    func testPermissionBubbleManagerSyncsVisibleRequestIDs() {
+        let manager = PermissionBubbleManager(onDecision: { _, _ in })
+        let requests = [
+            PendingPermissionRequest(
+                id: "perm-1",
+                toolName: "Bash",
+                commandPreview: "git status"
+            ),
+            PendingPermissionRequest(
+                id: "perm-2",
+                toolName: "Read",
+                commandPreview: "/tmp/file.txt"
+            )
+        ]
+        let visibleFrame = CGRect(x: 0, y: 0, width: 1440, height: 900)
+
+        manager.sync(requests: requests, visibleFrame: visibleFrame)
+        XCTAssertEqual(manager.activeRequestIDs, ["perm-1", "perm-2"])
+
+        manager.sync(requests: [requests[1]], visibleFrame: visibleFrame)
+        XCTAssertEqual(manager.activeRequestIDs, ["perm-2"])
+    }
+
+    func testBubbleVisibleFramePrefersPetScreenOverMouseScreen() {
+        let petVisibleFrame = CGRect(x: 1440, y: 0, width: 1440, height: 900)
+        let mouseLocation = CGPoint(x: 400, y: 400)
+        let screens: [BubbleScreen] = [
+            BubbleScreen(
+                frame: CGRect(x: 0, y: 0, width: 1440, height: 900),
+                visibleFrame: CGRect(x: 0, y: 0, width: 1440, height: 860)
+            ),
+            BubbleScreen(
+                frame: CGRect(x: 1440, y: 0, width: 1440, height: 900),
+                visibleFrame: petVisibleFrame
+            )
+        ]
+
+        let resolved = AppDelegate.bubbleVisibleFrame(
+            petVisibleFrame: petVisibleFrame,
+            mouseLocation: mouseLocation,
+            screens: screens
+        )
+
+        XCTAssertEqual(resolved, petVisibleFrame)
+    }
+
+    func testDesktopPetTargetVisibleFramePrefersCursorScreenDuringCrossDisplayDrag() {
+        let leftScreen = DesktopPetScreen(
+            frame: CGRect(x: 0, y: 0, width: 1440, height: 900),
+            visibleFrame: CGRect(x: 0, y: 0, width: 1440, height: 860)
+        )
+        let rightScreen = DesktopPetScreen(
+            frame: CGRect(x: 1440, y: 0, width: 1440, height: 900),
+            visibleFrame: CGRect(x: 1440, y: 0, width: 1440, height: 860)
+        )
+
+        let resolved = DesktopPetWindowController.targetVisibleFrame(
+            proposedOrigin: CGPoint(x: 1245, y: 80),
+            size: CGSize(width: 200, height: 200),
+            cursorLocation: CGPoint(x: 1600, y: 200),
+            currentVisibleFrame: leftScreen.visibleFrame,
+            screens: [leftScreen, rightScreen]
+        )
+
+        XCTAssertEqual(resolved, rightScreen.visibleFrame)
+    }
+
+    func testPermissionBubbleManagerStacksRequestsUpwardFromBottomRight() {
+        let requests = [
+            PendingPermissionRequest(
+                id: "perm-1",
+                toolName: "Bash",
+                commandPreview: "git status"
+            ),
+            PendingPermissionRequest(
+                id: "perm-2",
+                toolName: "Read",
+                commandPreview: "/tmp/file.txt"
+            )
+        ]
+        let visibleFrame = CGRect(x: 100, y: 50, width: 1200, height: 800)
+
+        let frames = PermissionBubbleManager.stackedFrames(
+            for: requests,
+            visibleFrame: visibleFrame
+        )
+
+        let topFrame = frames["perm-1"]
+        let bottomFrame = frames["perm-2"]
+
+        XCTAssertNotNil(topFrame)
+        XCTAssertNotNil(bottomFrame)
+        XCTAssertEqual(
+            bottomFrame?.maxX,
+            visibleFrame.maxX - PermissionBubbleManager.LayoutMetrics.default.margin
+        )
+        XCTAssertLessThan(topFrame?.minY ?? .zero, bottomFrame?.minY ?? .zero)
+    }
+
+    func testPermissionBubbleManagerAnchorsBubbleBelowPetWhenSpaceAllows() {
+        let requests = [
+            PendingPermissionRequest(
+                id: "perm-1",
+                toolName: "Edit",
+                commandPreview: "/tmp/file.txt"
+            )
+        ]
+        let visibleFrame = CGRect(x: 0, y: 0, width: 1440, height: 900)
+        let petFrame = CGRect(x: 900, y: 500, width: 200, height: 200)
+
+        let frames = PermissionBubbleManager.stackedFrames(
+            for: requests,
+            visibleFrame: visibleFrame,
+            petFrame: petFrame
+        )
+
+        let bubbleFrame = frames["perm-1"]
+        XCTAssertNotNil(bubbleFrame)
+        XCTAssertEqual(
+            bubbleFrame?.maxY,
+            petFrame.minY - PermissionBubbleManager.LayoutMetrics.default.petGap
+        )
+        XCTAssertEqual(
+            bubbleFrame?.midX ?? .zero,
+            petFrame.midX,
+            accuracy: 0.5
+        )
+    }
+
+    func testPermissionBubbleManagerFallsBackAbovePetWhenBelowWouldLeaveScreen() {
+        let requests = [
+            PendingPermissionRequest(
+                id: "perm-1",
+                toolName: "Edit",
+                commandPreview: "/tmp/file.txt"
+            )
+        ]
+        let visibleFrame = CGRect(x: 0, y: 0, width: 1440, height: 900)
+        let petFrame = CGRect(x: 1080, y: 20, width: 200, height: 200)
+
+        let frames = PermissionBubbleManager.stackedFrames(
+            for: requests,
+            visibleFrame: visibleFrame,
+            petFrame: petFrame
+        )
+
+        let bubbleFrame = frames["perm-1"]
+        XCTAssertNotNil(bubbleFrame)
+        XCTAssertEqual(
+            bubbleFrame?.minY,
+            petFrame.maxY + PermissionBubbleManager.LayoutMetrics.default.petGap
+        )
+    }
+
+    @MainActor
+    func testPermissionBubbleManagerUsesVisualEffectPanelContentView() {
+        let manager = PermissionBubbleManager(onDecision: { _, _ in })
+        let request = PendingPermissionRequest(
+            id: "perm-1",
+            toolName: "Bash",
+            commandPreview: "git status"
+        )
+
+        manager.sync(
+            requests: [request],
+            visibleFrame: CGRect(x: 0, y: 0, width: 1440, height: 900)
+        )
+
+        let panels = try? XCTUnwrap(
+            privateValue(named: "panelsByRequestID", in: manager) as? [String: NSPanel]
+        )
+        let panel = try? XCTUnwrap(panels?["perm-1"])
+        XCTAssertTrue(panel?.contentView is NSView)
+        XCTAssertEqual(panel?.backgroundColor, .clear)
+        XCTAssertEqual(panel?.hasShadow, false)
+        let contentView = try? XCTUnwrap(panel?.contentView)
+        let materialView = contentView?.subviews.first as? NSVisualEffectView
+        XCTAssertNotNil(materialView)
+        XCTAssertNotNil(materialView?.layer?.mask)
+
+        manager.closeAll()
     }
 
     private func privateValue(named name: String, in target: Any) -> Any? {

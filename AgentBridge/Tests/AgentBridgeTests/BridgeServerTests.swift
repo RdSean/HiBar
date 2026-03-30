@@ -24,7 +24,8 @@ final class BridgeServerTests: XCTestCase {
         )
         let server = AgentBridgeServer(
             codexMonitor: monitor,
-            claudeHookReceiver: MockClaudeHookReceiver()
+            claudeHookReceiver: MockClaudeHookReceiver(),
+            claudePermissionBroker: MockClaudePermissionBroker()
         )
         let recorder = SnapshotRecorder()
         server.onStateSnapshot = { snapshot in
@@ -60,7 +61,8 @@ final class BridgeServerTests: XCTestCase {
                         eventKey: "UserPromptSubmit"
                     )
                 ]
-            )
+            ),
+            claudePermissionBroker: MockClaudePermissionBroker()
         )
 
         try server.refreshState(now: Date(timeIntervalSince1970: 1_710_000_151))
@@ -92,6 +94,7 @@ final class BridgeServerTests: XCTestCase {
                 ]
             ),
             claudeHookReceiver: MockClaudeHookReceiver(),
+            claudePermissionBroker: MockClaudePermissionBroker(),
             completionNotifier: notifier
         )
 
@@ -123,6 +126,7 @@ final class BridgeServerTests: XCTestCase {
                     )
                 ]
             ),
+            claudePermissionBroker: MockClaudePermissionBroker(),
             completionNotifier: notifier
         )
 
@@ -154,6 +158,7 @@ final class BridgeServerTests: XCTestCase {
                 ]
             ),
             claudeHookReceiver: MockClaudeHookReceiver(),
+            claudePermissionBroker: MockClaudePermissionBroker(),
             completionNotifier: notifier
         )
 
@@ -166,7 +171,8 @@ final class BridgeServerTests: XCTestCase {
         let server = AgentBridgeServer(
             codexMonitor: MockCodexSessionMonitor(
                 pollError: MockCodexSessionMonitorError.pollFailed
-            )
+            ),
+            claudePermissionBroker: MockClaudePermissionBroker()
         )
 
         XCTAssertThrowsError(
@@ -177,7 +183,7 @@ final class BridgeServerTests: XCTestCase {
     }
 
     func testServerStartsAndStops() async throws {
-        let server = AgentBridgeServer()
+        let server = AgentBridgeServer(claudePermissionBroker: MockClaudePermissionBroker())
 
         XCTAssertFalse(server.isRunning)
 
@@ -191,6 +197,7 @@ final class BridgeServerTests: XCTestCase {
     func testHandleFocusSessionForwardsRequestToFocusHandler() async throws {
         let recorder = CommandRecorder()
         let server = AgentBridgeServer(
+            claudePermissionBroker: MockClaudePermissionBroker(),
             onFocusRequest: { request in
                 recorder.recordFocus(request)
             }
@@ -207,11 +214,9 @@ final class BridgeServerTests: XCTestCase {
     }
 
     func testHandlePermissionDecisionForwardsDecisionToPermissionHandler() async throws {
-        let recorder = CommandRecorder()
+        let broker = MockClaudePermissionBroker()
         let server = AgentBridgeServer(
-            onPermissionDecision: { decision in
-                recorder.recordDecision(decision)
-            }
+            claudePermissionBroker: broker
         )
 
         try await server.handle(
@@ -221,9 +226,75 @@ final class BridgeServerTests: XCTestCase {
         )
 
         XCTAssertEqual(
-            recorder.permissionDecisions,
+            broker.resolvedDecisions,
             [BridgePermissionDecision(requestID: "perm-5", isAllowed: true)]
         )
+    }
+
+    func testRefreshStatePublishesPendingPermissionRequestFromBroker() throws {
+        let broker = MockClaudePermissionBroker(
+            pendingRequests: [
+                PendingPermissionRequest(
+                    id: "perm-1",
+                    toolName: "Bash",
+                    commandPreview: "git status"
+                )
+            ]
+        )
+        let server = AgentBridgeServer(
+            codexMonitor: MockCodexSessionMonitor(),
+            claudeHookReceiver: MockClaudeHookReceiver(),
+            claudePermissionBroker: broker
+        )
+
+        try server.refreshState(now: Date(timeIntervalSince1970: 1_710_000_211))
+
+        XCTAssertEqual(
+            server.latestSnapshot?.pendingPermissionRequest,
+            PendingPermissionRequest(
+                id: "perm-1",
+                toolName: "Bash",
+                commandPreview: "git status"
+            )
+        )
+    }
+
+    func testRefreshStateAutoDismissesPendingClaudePermissionWhenTerminalAlreadyAnswered() throws {
+        let broker = MockClaudePermissionBroker(
+            pendingRequests: [
+                PendingPermissionRequest(
+                    id: "perm-1",
+                    toolName: "Bash",
+                    commandPreview: "git status"
+                )
+            ]
+        )
+        let server = AgentBridgeServer(
+            codexMonitor: MockCodexSessionMonitor(),
+            claudeHookReceiver: MockClaudeHookReceiver(
+                pollEvents: [
+                    CodexMonitorEvent(
+                        session: BridgeSessionSnapshot(
+                            source: .claude,
+                            sessionID: "claude-session-1",
+                            state: .working,
+                            updatedAt: Date(timeIntervalSince1970: 1_710_000_220),
+                            cwd: "/tmp/project",
+                            sourcePID: nil,
+                            agentPID: nil,
+                            editor: nil,
+                            supportsFocus: false
+                        ),
+                        eventKey: "PostToolUse"
+                    )
+                ]
+            ),
+            claudePermissionBroker: broker
+        )
+
+        try server.refreshState(now: Date(timeIntervalSince1970: 1_710_000_221))
+
+        XCTAssertEqual(broker.autoDismissedSessionIDs, ["claude-session-1"])
     }
 
     func testStateSnapshotRoundTripsThroughJSON() throws {
@@ -277,17 +348,10 @@ private final class SnapshotRecorder: @unchecked Sendable {
 private final class CommandRecorder: @unchecked Sendable {
     private let lock = NSLock()
     private(set) var focusRequests: [BridgeFocusRequest] = []
-    private(set) var permissionDecisions: [BridgePermissionDecision] = []
 
     func recordFocus(_ request: BridgeFocusRequest) {
         lock.lock()
         focusRequests.append(request)
-        lock.unlock()
-    }
-
-    func recordDecision(_ decision: BridgePermissionDecision) {
-        lock.lock()
-        permissionDecisions.append(decision)
         lock.unlock()
     }
 }
@@ -350,5 +414,43 @@ private final class MockClaudeHookReceiver: ClaudeHookReceiving {
 
     func cleanupStaleSessions(now: Date) -> [CodexMonitorEvent] {
         cleanupEvents
+    }
+}
+
+private final class MockClaudePermissionBroker: ClaudePermissionBrokering {
+    private let lock = NSLock()
+    private(set) var pendingRequests: [PendingPermissionRequest]
+    private(set) var resolvedDecisions: [BridgePermissionDecision] = []
+    private(set) var autoDismissedSessionIDs: [String] = []
+
+    init(pendingRequests: [PendingPermissionRequest] = []) {
+        self.pendingRequests = pendingRequests
+    }
+
+    func enqueue(
+        request: ClaudePermissionRequest,
+        receivedAt: Date
+    ) async throws -> ClaudePermissionDecisionOutcome {
+        fatalError("Not needed in bridge server tests")
+    }
+
+    func resolve(decision: BridgePermissionDecision) {
+        lock.lock()
+        resolvedDecisions.append(decision)
+        pendingRequests.removeAll { $0.id == decision.requestID }
+        lock.unlock()
+    }
+
+    func resolveAnsweredInTerminal(for sessionID: String) {
+        lock.lock()
+        autoDismissedSessionIDs.append(sessionID)
+        pendingRequests.removeAll()
+        lock.unlock()
+    }
+
+    func denyAllPendingRequests() {
+        lock.lock()
+        pendingRequests.removeAll()
+        lock.unlock()
     }
 }
