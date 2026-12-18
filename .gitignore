@@ -1,44 +1,68 @@
-# Xcode
-#
-# gitignore contributors: checkout the wiki page for more info: https://github.com/github/gitignore/wiki/Xcode
-# MacOS
+# macOS
 .DS_Store
+.AppleDouble
+.LSOverride
+._*
 
-# Build results
+# Xcode - Build & Archives
 build/
 DerivedData/
+*.hmap
+*.ipa
+*.dSYM.zip
+*.dSYM
+*.xcarchive
+*.app
 
-# User settings
+# Xcode - User Settings & Workspace State
 xcuserdata/
 *.xcuserdatad
 *.xccheckout
 *.moved-aside
 *.xcuserstate
+*.xcscmblueprint
+*.pbxuser
+!default.pbxuser
+*.mode1v3
+!default.mode1v3
+*.mode2v3
+!default.mode2v3
+*.perspectivev3
+!default.perspectivev3
 
-# Swift Package Manager
-#
-# Add this line if you want to avoid checking in source code from Swift Package Manager dependencies.
-# .build/
+# Swift Package Manager (e.g. AgentBridge)
+.build/
 .swiftpm/xcode/package.xcworkspace/contents.xcworkspacedata
 .swiftpm/configuration/user-settings.plist
 
-# Apple scripts
+# Release Packages & Build Logs
+*.zip
+*.dmg
+*.pkg
+*.log
+build_output.txt
+
+# AppleScript
 *.scpt
 
-# Project files
-!default.mode1v3
-!default.mode2v3
-!default.perspectivev3
+# Python (local helper scripts)
+__pycache__/
+*.py[cod]
+.venv/
 
-# Custom (Original)
-fontawesome-free-7.1.0-desktop/
-HiBar.zip
-
-
-./nature/
+# Editors & Local Tooling
 .trae/
-build/
-HiBar.zip
-./*.zip   
-./build/*
-HiBar.zip
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# Local Secrets & Environment
+.env
+.env.*
+!.env.example
+
+# Project Custom
+fontawesome-free-7.1.0-desktop/
+nature/
