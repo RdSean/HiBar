@@ -44,7 +44,10 @@ struct DesktopPetState: Equatable {
     let dominantSessionID: String?
     let tracksEyes: Bool
 
-    init(statusStore: AgentStatusStore) {
+    init(
+        statusStore: AgentStatusStore,
+        idleSVGOverride: String? = nil
+    ) {
         if let pendingPermissionRequest = statusStore.pendingPermissionRequest {
             state = .notification
             svgName = "clawd-notification.svg"
@@ -70,10 +73,14 @@ struct DesktopPetState: Equatable {
 
         if let session = statusStore.dominantSession {
             state = DesktopPetDisplayState(session.state)
-            svgName = DesktopPetState.resolveSVG(
-                for: state,
-                sessions: statusStore.sessions
-            )
+            if state == .idle, let idleSVGOverride {
+                svgName = idleSVGOverride
+            } else {
+                svgName = DesktopPetState.resolveSVG(
+                    for: state,
+                    sessions: statusStore.sessions
+                )
+            }
             title = "\(session.source.displayName) \(session.state.displayName)"
             subtitle = session.cwd ?? session.editor ?? "Agent session active"
             dominantSessionID = session.sessionID
@@ -98,11 +105,11 @@ struct DesktopPetState: Equatable {
             tracksEyes = false
         case .starting, .connected:
             state = .idle
-            svgName = "clawd-idle-follow.svg"
+            svgName = idleSVGOverride ?? "clawd-idle-follow.svg"
             title = "Bridge Ready"
             subtitle = "Waiting for agent activity"
             dominantSessionID = nil
-            tracksEyes = true
+            tracksEyes = svgName == "clawd-idle-follow.svg"
         }
     }
 

@@ -227,6 +227,60 @@ final class HiBarTests: XCTestCase {
         XCTAssertTrue(petState.tracksEyes)
     }
 
+    func testDesktopPetStateUsesIdleOverrideSvgAndDisablesEyeTracking() throws {
+        let store = AgentStatusStore()
+        store.apply(
+            snapshot: BridgeStateSnapshot(
+                sessions: [],
+                helperStatus: .connected,
+                pendingPermissionRequest: nil,
+                generatedAt: Date(timeIntervalSince1970: 1_010)
+            )
+        )
+
+        let petState = DesktopPetState(
+            statusStore: store,
+            idleSVGOverride: "clawd-idle-reading.svg"
+        )
+
+        XCTAssertEqual(petState.state, .idle)
+        XCTAssertEqual(petState.svgName, "clawd-idle-reading.svg")
+        XCTAssertFalse(petState.tracksEyes)
+    }
+
+    func testDesktopPetStateUsesIdleOverrideSvgWhenDominantSessionIsIdle() throws {
+        let store = AgentStatusStore()
+        store.apply(
+            snapshot: BridgeStateSnapshot(
+                sessions: [
+                    BridgeSessionSnapshot(
+                        source: .claude,
+                        sessionID: "idle-session",
+                        state: .idle,
+                        updatedAt: Date(timeIntervalSince1970: 1_020),
+                        cwd: "/tmp/idle-session",
+                        sourcePID: 91,
+                        agentPID: nil,
+                        editor: "Cursor",
+                        supportsFocus: true
+                    )
+                ],
+                helperStatus: .connected,
+                pendingPermissionRequest: nil,
+                generatedAt: Date(timeIntervalSince1970: 1_021)
+            )
+        )
+
+        let petState = DesktopPetState(
+            statusStore: store,
+            idleSVGOverride: "clawd-working-debugger.svg"
+        )
+
+        XCTAssertEqual(petState.state, .idle)
+        XCTAssertEqual(petState.svgName, "clawd-working-debugger.svg")
+        XCTAssertFalse(petState.tracksEyes)
+    }
+
     func testDesktopPetStateUsesWorkingTypingSvgForSingleActiveSession() throws {
         let store = AgentStatusStore()
         store.apply(
@@ -481,10 +535,159 @@ final class HiBarTests: XCTestCase {
         let script = try XCTUnwrap(scripts.joined(separator: "\n"))
 
         XCTAssertEqual(registry["clawd-idle-follow.svg"]?.contains("<svg"), true)
+        XCTAssertEqual(registry["clawd-idle-reading.svg"]?.contains("<svg"), true)
         XCTAssertTrue(script.contains("window.desktopPetBeginSVGRegistry();"))
         XCTAssertTrue(script.contains("window.desktopPetAppendSVG("))
         XCTAssertTrue(script.contains("clawd-idle-follow.svg"))
         XCTAssertTrue(script.contains("window.desktopPetCommitSVGRegistry();"))
+    }
+
+    func testRandomIdleAnimationControllerStartsRandomAnimationAfterTwentySeconds() {
+        let controller = DesktopPetIdleAnimationController(
+            randomIndexProvider: { _ in 2 }
+        )
+        let start = Date(timeIntervalSince1970: 10_000)
+        let cursor = CGPoint(x: 300, y: 400)
+
+        _ = controller.update(
+            now: start,
+            cursorLocation: cursor,
+            isEligibleForIdleAnimation: true
+        )
+
+        let animation = controller.update(
+            now: start.addingTimeInterval(20),
+            cursorLocation: cursor,
+            isEligibleForIdleAnimation: true
+        )
+
+        XCTAssertEqual(animation, "clawd-idle-reading.svg")
+    }
+
+    func testRandomIdleAnimationControllerReturnsToFollowAfterDurationEnds() {
+        let controller = DesktopPetIdleAnimationController(
+            randomIndexProvider: { _ in 0 }
+        )
+        let start = Date(timeIntervalSince1970: 20_000)
+        let cursor = CGPoint(x: 320, y: 420)
+
+        _ = controller.update(
+            now: start,
+            cursorLocation: cursor,
+            isEligibleForIdleAnimation: true
+        )
+        _ = controller.update(
+            now: start.addingTimeInterval(20),
+            cursorLocation: cursor,
+            isEligibleForIdleAnimation: true
+        )
+
+        let idleSvg = controller.update(
+            now: start.addingTimeInterval(27),
+            cursorLocation: cursor,
+            isEligibleForIdleAnimation: true
+        )
+
+        XCTAssertEqual(idleSvg, "clawd-idle-follow.svg")
+    }
+
+    func testRandomIdleAnimationControllerDoesNotReplayWithoutMouseMovement() {
+        let controller = DesktopPetIdleAnimationController(
+            randomIndexProvider: { _ in 1 }
+        )
+        let start = Date(timeIntervalSince1970: 30_000)
+        let cursor = CGPoint(x: 340, y: 440)
+
+        _ = controller.update(
+            now: start,
+            cursorLocation: cursor,
+            isEligibleForIdleAnimation: true
+        )
+        _ = controller.update(
+            now: start.addingTimeInterval(20),
+            cursorLocation: cursor,
+            isEligibleForIdleAnimation: true
+        )
+        _ = controller.update(
+            now: start.addingTimeInterval(35),
+            cursorLocation: cursor,
+            isEligibleForIdleAnimation: true
+        )
+
+        let idleSvg = controller.update(
+            now: start.addingTimeInterval(60),
+            cursorLocation: cursor,
+            isEligibleForIdleAnimation: true
+        )
+
+        XCTAssertEqual(idleSvg, "clawd-idle-follow.svg")
+    }
+
+    func testRandomIdleAnimationControllerResetsWhenMouseMoves() {
+        let controller = DesktopPetIdleAnimationController(
+            randomIndexProvider: { _ in 1 }
+        )
+        let start = Date(timeIntervalSince1970: 40_000)
+        let firstCursor = CGPoint(x: 360, y: 460)
+        let movedCursor = CGPoint(x: 390, y: 480)
+
+        _ = controller.update(
+            now: start,
+            cursorLocation: firstCursor,
+            isEligibleForIdleAnimation: true
+        )
+        _ = controller.update(
+            now: start.addingTimeInterval(20),
+            cursorLocation: firstCursor,
+            isEligibleForIdleAnimation: true
+        )
+
+        let restored = controller.update(
+            now: start.addingTimeInterval(21),
+            cursorLocation: movedCursor,
+            isEligibleForIdleAnimation: true
+        )
+        let replayed = controller.update(
+            now: start.addingTimeInterval(41),
+            cursorLocation: movedCursor,
+            isEligibleForIdleAnimation: true
+        )
+
+        XCTAssertEqual(restored, "clawd-idle-follow.svg")
+        XCTAssertEqual(replayed, "clawd-working-debugger.svg")
+    }
+
+    func testRandomIdleAnimationCanRunWhileDominantSessionIsIdle() {
+        let store = AgentStatusStore()
+        store.apply(
+            snapshot: BridgeStateSnapshot(
+                sessions: [
+                    BridgeSessionSnapshot(
+                        source: .claude,
+                        sessionID: "idle-session",
+                        state: .idle,
+                        updatedAt: Date(timeIntervalSince1970: 5_000),
+                        cwd: "/tmp/idle-session",
+                        sourcePID: 101,
+                        agentPID: nil,
+                        editor: "Cursor",
+                        supportsFocus: true
+                    )
+                ],
+                helperStatus: .connected,
+                pendingPermissionRequest: nil,
+                generatedAt: Date(timeIntervalSince1970: 5_001)
+            )
+        )
+
+        XCTAssertEqual(store.dominantDisplayState, .idle)
+        XCTAssertNotNil(store.dominantSession)
+        XCTAssertTrue(
+            DesktopPetWindowController.shouldEnableRandomIdleAnimation(
+                for: store,
+                panelIsVisible: true
+            )
+        )
     }
 
     func testDesktopPetEyeOffsetMovesUpWhenCursorIsAbovePet() {

@@ -13,6 +13,99 @@ struct DesktopPetMovementBounds {
     let maxY: CGFloat
 }
 
+final class DesktopPetIdleAnimationController {
+    struct AnimationOption: Equatable {
+        let svgName: String
+        let duration: TimeInterval
+    }
+
+    static let idleThreshold: TimeInterval = 5
+    static let defaultIdleSVG = "clawd-idle-follow.svg"
+    static let animationOptions: [AnimationOption] = [
+        AnimationOption(svgName: "clawd-idle-look.svg", duration: 6.5),
+        AnimationOption(svgName: "clawd-working-debugger.svg", duration: 14),
+        AnimationOption(svgName: "clawd-idle-reading.svg", duration: 14)
+    ]
+
+    private let randomIndexProvider: (Int) -> Int
+
+    private(set) var currentIdleSVG = defaultIdleSVG
+    private var lastCursorLocation: CGPoint?
+    private var mouseStillSince: Date?
+    private var activeAnimationEndTime: Date?
+    private var hasPlayedAnimationSinceMovement = false
+    private var wasEligibleForIdleAnimation = false
+
+    init(randomIndexProvider: @escaping (Int) -> Int = { Int.random(in: 0..<$0) }) {
+        self.randomIndexProvider = randomIndexProvider
+    }
+
+    func update(
+        now: Date = Date(),
+        cursorLocation: CGPoint,
+        isEligibleForIdleAnimation: Bool
+    ) -> String {
+        guard isEligibleForIdleAnimation else {
+            reset()
+            return Self.defaultIdleSVG
+        }
+
+        if !wasEligibleForIdleAnimation {
+            wasEligibleForIdleAnimation = true
+            currentIdleSVG = Self.defaultIdleSVG
+            lastCursorLocation = cursorLocation
+            mouseStillSince = now
+            activeAnimationEndTime = nil
+            hasPlayedAnimationSinceMovement = false
+            return currentIdleSVG
+        }
+
+        let didMove = lastCursorLocation.map { $0 != cursorLocation } ?? false
+        lastCursorLocation = cursorLocation
+
+        if didMove {
+            mouseStillSince = now
+            activeAnimationEndTime = nil
+            hasPlayedAnimationSinceMovement = false
+            currentIdleSVG = Self.defaultIdleSVG
+            return currentIdleSVG
+        }
+
+        if let activeAnimationEndTime, now >= activeAnimationEndTime {
+            self.activeAnimationEndTime = nil
+            currentIdleSVG = Self.defaultIdleSVG
+            return currentIdleSVG
+        }
+
+        if
+            !hasPlayedAnimationSinceMovement,
+            activeAnimationEndTime == nil,
+            let mouseStillSince,
+            now.timeIntervalSince(mouseStillSince) >= Self.idleThreshold
+        {
+        
+            let options = Self.animationOptions
+            let pickedIndex = min(max(randomIndexProvider(options.count), 0), options.count - 1)
+            let picked = options[pickedIndex]
+            currentIdleSVG = picked.svgName
+            print("[Pet准备切换动画了 ] \(picked.svgName)")
+            activeAnimationEndTime = now.addingTimeInterval(picked.duration)
+            hasPlayedAnimationSinceMovement = true
+        }
+
+        return currentIdleSVG
+    }
+
+    private func reset() {
+        currentIdleSVG = Self.defaultIdleSVG
+        lastCursorLocation = nil
+        mouseStillSince = nil
+        activeAnimationEndTime = nil
+        hasPlayedAnimationSinceMovement = false
+        wasEligibleForIdleAnimation = false
+    }
+}
+
 final class DesktopPetPanel: NSPanel {
     override func constrainFrameRect(_ frameRect: NSRect, to screen: NSScreen?) -> NSRect {
         frameRect
@@ -46,6 +139,7 @@ final class DesktopPetWindowController {
     private var isCursorPollingPaused = false
     private var lastEyeOffset = CGPoint.zero
     private var hasSentZeroEyeOffset = false
+    private let idleAnimationController = DesktopPetIdleAnimationController()
     private var nativeDragStartMouseLocation: CGPoint?
     private var nativeDragStartPanelOrigin: CGPoint?
     private var nativeDragLocalMonitor: Any?
@@ -57,7 +151,9 @@ final class DesktopPetWindowController {
         self.appState = appState
         self.menu = menu
         self.userDefaults = userDefaults
-        self.currentPetState = DesktopPetState(statusStore: appState.agentStatusStore)
+        self.currentPetState = DesktopPetState(
+            statusStore: appState.agentStatusStore
+        )
         self.selectedSize = DesktopPetSize(
             storedValue: userDefaults.string(forKey: PersistenceKeys.size)
         )
@@ -188,7 +284,10 @@ final class DesktopPetWindowController {
     }
 
     private func renderCurrentState() {
-        currentPetState = DesktopPetState(statusStore: appState.agentStatusStore)
+        currentPetState = DesktopPetState(
+            statusStore: appState.agentStatusStore,
+            idleSVGOverride: currentIdleSVGOverride
+        )
         petView.render(currentPetState)
 
         if currentPetState.tracksEyes {
@@ -243,13 +342,16 @@ final class DesktopPetWindowController {
     }
 
     private func updateEyeTracking() {
+        let cursorLocation = NSEvent.mouseLocation
+        syncIdleAnimation(cursorLocation: cursorLocation)
+
         guard panel.isVisible, currentPetState.tracksEyes, !isCursorPollingPaused else {
             resetEyesIfNeeded()
             return
         }
 
         let nextOffset = Self.computeEyeOffset(
-            cursor: NSEvent.mouseLocation,
+            cursor: cursorLocation,
             panelFrame: panel.frame
         )
         guard nextOffset != lastEyeOffset || hasSentZeroEyeOffset else {
@@ -259,6 +361,61 @@ final class DesktopPetWindowController {
         lastEyeOffset = nextOffset
         hasSentZeroEyeOffset = nextOffset == .zero
         petView.setEyeOffset(dx: nextOffset.x, dy: nextOffset.y)
+    }
+
+    private var currentIdleSVGOverride: String? {
+        let currentSVG = idleAnimationController.currentIdleSVG
+        return currentSVG == DesktopPetIdleAnimationController.defaultIdleSVG ? nil : currentSVG
+    }
+
+    private func syncIdleAnimation(cursorLocation: CGPoint) {
+        let previousOverride = currentIdleSVGOverride
+        _ = idleAnimationController.update(
+            now: Date(),
+            cursorLocation: cursorLocation,
+            isEligibleForIdleAnimation: isEligibleForIdleAnimation
+        )
+
+        guard previousOverride != currentIdleSVGOverride else {
+            return
+        }
+
+        renderCurrentState()
+    }
+
+    private var isEligibleForIdleAnimation: Bool {
+        Self.shouldEnableRandomIdleAnimation(
+            for: appState.agentStatusStore,
+            panelIsVisible: panel.isVisible
+        )
+    }
+
+    nonisolated static func shouldEnableRandomIdleAnimation(
+        for store: AgentStatusStore,
+        panelIsVisible: Bool
+    ) -> Bool {
+        guard panelIsVisible else {
+            return false
+        }
+
+        guard store.pendingPermissionRequest == nil else {
+            return false
+        }
+
+        guard store.transientDisplay == nil else {
+            return false
+        }
+
+        guard store.dominantDisplayState == .idle else {
+            return false
+        }
+
+        switch store.helperStatus {
+        case .starting, .connected:
+            return true
+        case .disconnected, .degraded:
+            return false
+        }
     }
 
     nonisolated static func computeEyeOffset(cursor: CGPoint, panelFrame: CGRect) -> CGPoint {
@@ -390,10 +547,6 @@ final class DesktopPetWindowController {
             movementBounds: movementBounds
         )
         panel.setFrameOrigin(NSPoint(x: nextOrigin.x, y: nextOrigin.y))
-        let actualOrigin = panel.frame.origin
-        if abs(actualOrigin.x - nextOrigin.x) > 0.5 || abs(actualOrigin.y - nextOrigin.y) > 0.5 {
-            print("[DesktopPet] Native drag constrained requested=\(nextOrigin) actual=\(actualOrigin)")
-        }
         onFrameChange?()
     }
 
