@@ -2,6 +2,7 @@ import Cocoa
 import Combine
 import SwiftUI
 import Darwin
+import Carbon
 
 struct BubbleScreen {
     let frame: CGRect
@@ -23,7 +24,11 @@ class AppDelegate: NSObject, NSApplicationDelegate {
     
     // Dot Device Integration
     var dotManager = DotDeviceManager()
-    
+
+    // 全局快捷键监听（Option+W）
+    private var yunxiaoHotKeyRef: EventHotKeyRef?
+    private var yunxiaoHotKeyHandler: EventHandlerRef?
+
     private var isHoveringIcon = false
     private var isHoveringPanel = false
     private var isDetailPersistent = false
@@ -48,6 +53,12 @@ class AppDelegate: NSObject, NSApplicationDelegate {
 
         // 0. Initialize Dot Manager
         dotManager.configure(with: appState)
+
+        // 0.1 启动云效自动刷新（仅在已配置令牌时）
+        YunxiaoService.shared.startAutoRefresh()
+
+        // 0.2 注册全局快捷键（Option+W，可在设置里修改）
+        registerYunxiaoHotkey()
         
         // 1. Create Status Item
         statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
@@ -226,7 +237,85 @@ class AppDelegate: NSObject, NSApplicationDelegate {
         NSApplication.shared.terminate(nil)
     }
 
+    // MARK: - 云效快捷键
+
+    /// 默认 Option+W (keyCode=13, modifiers=.option)
+    /// 使用 Carbon RegisterEventHotKey，适合菜单栏 app 的全局热键。
+    func registerYunxiaoHotkey() {
+        unregisterYunxiaoHotkey()
+
+        let keyCode: UInt32 = {
+            let v = UserDefaults.standard.integer(forKey: "yunxiaoHotkeyKeyCode")
+            return v > 0 ? UInt32(v) : UInt32(kVK_ANSI_W)
+        }()
+        let nsRawMods: UInt = {
+            let v = UserDefaults.standard.integer(forKey: "yunxiaoHotkeyModifiers")
+            return v > 0 ? UInt(v) : NSEvent.ModifierFlags.option.rawValue
+        }()
+        let carbonMods = carbonModifierFlags(from: NSEvent.ModifierFlags(rawValue: nsRawMods))
+
+        let hotKeyID = EventHotKeyID(signature: OSType(0x48425958), id: 1) // "HBYX"
+        var eventType = EventTypeSpec(eventClass: OSType(kEventClassKeyboard), eventKind: OSType(kEventHotKeyPressed))
+
+        let handlerStatus = InstallEventHandler(
+            GetApplicationEventTarget(),
+            { _, event, _ in
+                var hotKeyID = EventHotKeyID()
+                let status = GetEventParameter(
+                    event,
+                    EventParamName(kEventParamDirectObject),
+                    EventParamType(typeEventHotKeyID),
+                    nil,
+                    MemoryLayout<EventHotKeyID>.size,
+                    nil,
+                    &hotKeyID
+                )
+                if status == noErr && hotKeyID.signature == OSType(0x48425958) && hotKeyID.id == 1 {
+                    NSLog("[HiBar][YunxiaoHotkey] triggered")
+                    DispatchQueue.main.async { YunxiaoPanel.shared.toggle() }
+                }
+                return noErr
+            },
+            1,
+            &eventType,
+            nil,
+            &yunxiaoHotKeyHandler
+        )
+
+        let registerStatus = RegisterEventHotKey(
+            keyCode,
+            carbonMods,
+            hotKeyID,
+            GetApplicationEventTarget(),
+            0,
+            &yunxiaoHotKeyRef
+        )
+
+        NSLog("[HiBar][YunxiaoHotkey] register keyCode=\(keyCode) nsMods=\(nsRawMods) carbonMods=\(carbonMods) handlerStatus=\(handlerStatus) registerStatus=\(registerStatus)")
+    }
+
+    func unregisterYunxiaoHotkey() {
+        if let ref = yunxiaoHotKeyRef {
+            UnregisterEventHotKey(ref)
+            yunxiaoHotKeyRef = nil
+        }
+        if let handler = yunxiaoHotKeyHandler {
+            RemoveEventHandler(handler)
+            yunxiaoHotKeyHandler = nil
+        }
+    }
+
+    private func carbonModifierFlags(from flags: NSEvent.ModifierFlags) -> UInt32 {
+        var result: UInt32 = 0
+        if flags.contains(.command) { result |= UInt32(cmdKey) }
+        if flags.contains(.option)  { result |= UInt32(optionKey) }
+        if flags.contains(.control) { result |= UInt32(controlKey) }
+        if flags.contains(.shift)   { result |= UInt32(shiftKey) }
+        return result
+    }
+
     func applicationWillTerminate(_ notification: Notification) {
+        unregisterYunxiaoHotkey()
         permissionBubbleManager?.closeAll()
         desktopPetWindowController?.hide()
         stopAgentBridge()

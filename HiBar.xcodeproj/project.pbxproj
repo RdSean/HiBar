@@ -12,6 +12,7 @@
 		AD33836A2EF90E2400B5A7F0 /* Preview Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = AD3383692EF90E2400B5A7F0 /* Preview Assets.xcassets */; };
 		AD3383752EF90E2400B5A7F0 /* HiBarTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = AD3383742EF90E2400B5A7F0 /* HiBarTests.swift */; };
 		AE1000072F3C000100000001 /* BridgeClientTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = AE1000062F3C000100000001 /* BridgeClientTests.swift */; };
+		FEC001012F990001DEADBEEF /* YunxiaoServiceTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = FEC001002F990001DEADBEEF /* YunxiaoServiceTests.swift */; };
 		AE10000A2F3C000100000001 /* DesktopPetState.swift in Sources */ = {isa = PBXBuildFile; fileRef = AE10000B2F3C000100000001 /* DesktopPetState.swift */; };
 		AE10000C2F3C000100000001 /* DesktopPetView.swift in Sources */ = {isa = PBXBuildFile; fileRef = AE10000D2F3C000100000001 /* DesktopPetView.swift */; };
 		AE10000E2F3C000100000001 /* DesktopPetWindowController.swift in Sources */ = {isa = PBXBuildFile; fileRef = AE10000F2F3C000100000001 /* DesktopPetWindowController.swift */; };
@@ -56,6 +57,13 @@
 		ADDD58AA2F0242F00061DB98 /* ExclusionManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = ADDD58A62F0242F00061DB98 /* ExclusionManager.swift */; };
 			ADE943A22F2A1EAA00328CC0 /* GoldPriceView.swift in Sources */ = {isa = PBXBuildFile; fileRef = ADE943A12F2A1EAA00328CC0 /* GoldPriceView.swift */; };
 			ADE943A42F2A1EBC00328CC0 /* GoldPriceService.swift in Sources */ = {isa = PBXBuildFile; fileRef = ADE943A32F2A1EBC00328CC0 /* GoldPriceService.swift */; };
+		FE0000B12F990000DEADBEEF /* YunxiaoPanel.swift in Sources */ = {isa = PBXBuildFile; fileRef = FE0000A12F990000DEADBEEF /* YunxiaoPanel.swift */; };
+		FE0000B22F990000DEADBEEF /* YunxiaoPanelView.swift in Sources */ = {isa = PBXBuildFile; fileRef = FE0000A22F990000DEADBEEF /* YunxiaoPanelView.swift */; };
+		FE0000512F990000DEADBEEF /* KeychainHelper.swift in Sources */ = {isa = PBXBuildFile; fileRef = FE0000012F990000DEADBEEF /* KeychainHelper.swift */; };
+		FE0000522F990000DEADBEEF /* YunxiaoModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = FE0000022F990000DEADBEEF /* YunxiaoModels.swift */; };
+		FE0000532F990000DEADBEEF /* YunxiaoService.swift in Sources */ = {isa = PBXBuildFile; fileRef = FE0000032F990000DEADBEEF /* YunxiaoService.swift */; };
+		FE0000542F990000DEADBEEF /* YunxiaoWorkItemsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = FE0000042F990000DEADBEEF /* YunxiaoWorkItemsView.swift */; };
+		FE0000552F990000DEADBEEF /* YunxiaoSettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = FE0000052F990000DEADBEEF /* YunxiaoSettingsView.swift */; };
 			AE1000012F3C000100000001 /* AgentSession.swift in Sources */ = {isa = PBXBuildFile; fileRef = AE1000022F3C000100000001 /* AgentSession.swift */; };
 			AE1000032F3C000100000001 /* AgentStatusStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = AE1000042F3C000100000001 /* AgentStatusStore.swift */; };
 			AE1000092F3C000100000001 /* BridgeClient.swift in Sources */ = {isa = PBXBuildFile; fileRef = AE1000082F3C000100000001 /* BridgeClient.swift */; };
@@ -101,6 +109,7 @@
 		AD3383702EF90E2400B5A7F0 /* HiBarTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = HiBarTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		AD3383742EF90E2400B5A7F0 /* HiBarTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HiBarTests.swift; sourceTree = "<group>"; };
 		AE1000062F3C000100000001 /* BridgeClientTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BridgeClientTests.swift; sourceTree = "<group>"; };
+		FEC001002F990001DEADBEEF /* YunxiaoServiceTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = YunxiaoServiceTests.swift; sourceTree = "<group>"; };
 		AE10000B2F3C000100000001 /* DesktopPetState.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DesktopPetState.swift; sourceTree = "<group>"; };
 		AE10000D2F3C000100000001 /* DesktopPetView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DesktopPetView.swift; sourceTree = "<group>"; };
 		AE10000F2F3C000100000001 /* DesktopPetWindowController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DesktopPetWindowController.swift; sourceTree = "<group>"; };
@@ -148,6 +157,13 @@
 		ADDD58A62F0242F00061DB98 /* ExclusionManager.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = ExclusionManager.swift; sourceTree = "<group>"; };
 		ADE943A12F2A1EAA00328CC0 /* GoldPriceView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GoldPriceView.swift; sourceTree = "<group>"; };
 		ADE943A32F2A1EBC00328CC0 /* GoldPriceService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GoldPriceService.swift; sourceTree = "<group>"; };
+		FE0000A12F990000DEADBEEF /* YunxiaoPanel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = YunxiaoPanel.swift; sourceTree = "<group>"; };
+		FE0000A22F990000DEADBEEF /* YunxiaoPanelView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = YunxiaoPanelView.swift; sourceTree = "<group>"; };
+		FE0000012F990000DEADBEEF /* KeychainHelper.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KeychainHelper.swift; sourceTree = "<group>"; };
+		FE0000022F990000DEADBEEF /* YunxiaoModels.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = YunxiaoModels.swift; sourceTree = "<group>"; };
+		FE0000032F990000DEADBEEF /* YunxiaoService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = YunxiaoService.swift; sourceTree = "<group>"; };
+		FE0000042F990000DEADBEEF /* YunxiaoWorkItemsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = YunxiaoWorkItemsView.swift; sourceTree = "<group>"; };
+		FE0000052F990000DEADBEEF /* YunxiaoSettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = YunxiaoSettingsView.swift; sourceTree = "<group>"; };
 		ADFA54062EFE73C0004E8DFA /* campfire.mp3 */ = {isa = PBXFileReference; lastKnownFileType = audio.mp3; path = campfire.mp3; sourceTree = "<group>"; };
 		ADFA54072EFE73C0004E8DFA /* droplets.mp3 */ = {isa = PBXFileReference; lastKnownFileType = audio.mp3; path = droplets.mp3; sourceTree = "<group>"; };
 		ADFA54082EFE73C0004E8DFA /* howling-wind.mp3 */ = {isa = PBXFileReference; lastKnownFileType = audio.mp3; path = "howling-wind.mp3"; sourceTree = "<group>"; };
@@ -246,6 +262,7 @@
 			children = (
 				AD3383742EF90E2400B5A7F0 /* HiBarTests.swift */,
 				AE1000062F3C000100000001 /* BridgeClientTests.swift */,
+				FEC001002F990001DEADBEEF /* YunxiaoServiceTests.swift */,
 			);
 			path = HiBarTests;
 			sourceTree = "<group>";
@@ -265,6 +282,7 @@
 				ADE943A12F2A1EAA00328CC0 /* GoldPriceView.swift */,
 				AE1000112F3C000100000001 /* Agent */,
 				AD910B122F0B912A005FC386 /* Dot */,
+				FE0000912F990000DEADBEEF /* Yunxiao */,
 				ADFA541F2EFE73DE004E8DFA /* WhiteNoiseView.swift */,
 				AD3383D62EFBFF3400B5A7F0 /* Theme.swift */,
 				AD3383D42EFBA1AF00B5A7F0 /* TargetSettingsView.swift */,
@@ -296,6 +314,7 @@
 				children = (
 					AE1000052F3C000100000001 /* Agent */,
 					ADE943A32F2A1EBC00328CC0 /* GoldPriceService.swift */,
+					FE0000902F990000DEADBEEF /* Yunxiao */,
 					AD910B152F0B914B005FC386 /* DotDeviceManager.swift */,
 					ADDD58A52F0242F00061DB98 /* ActivityMonitor.swift */,
 				ADDD58A62F0242F00061DB98 /* ExclusionManager.swift */,
@@ -351,6 +370,27 @@
 				AD3383CD2EFAAB2300B5A7F0 /* AppIconUtils.swift */,
 			);
 			path = Utilities;
+			sourceTree = "<group>";
+		};
+		FE0000902F990000DEADBEEF /* Yunxiao group (Models) */ = {
+			isa = PBXGroup;
+			children = (
+				FE0000012F990000DEADBEEF /* KeychainHelper.swift */,
+				FE0000022F990000DEADBEEF /* YunxiaoModels.swift */,
+				FE0000032F990000DEADBEEF /* YunxiaoService.swift */,
+			);
+			path = Yunxiao;
+			sourceTree = "<group>";
+		};
+		FE0000912F990000DEADBEEF /* Yunxiao group (Views) */ = {
+			isa = PBXGroup;
+			children = (
+				FE0000042F990000DEADBEEF /* YunxiaoWorkItemsView.swift */,
+				FE0000052F990000DEADBEEF /* YunxiaoSettingsView.swift */,
+				FE0000A12F990000DEADBEEF /* YunxiaoPanel.swift */,
+				FE0000A22F990000DEADBEEF /* YunxiaoPanelView.swift */,
+			);
+			path = Yunxiao;
 			sourceTree = "<group>";
 		};
 		AD910B122F0B912A005FC386 /* Dot */ = {
@@ -561,6 +601,13 @@
 				ADDD58A92F0242F00061DB98 /* ActivityMonitor.swift in Sources */,
 				ADE943A22F2A1EAA00328CC0 /* GoldPriceView.swift in Sources */,
 				ADE943A42F2A1EBC00328CC0 /* GoldPriceService.swift in Sources */,
+				FE0000B12F990000DEADBEEF /* YunxiaoPanel.swift in Sources */,
+				FE0000B22F990000DEADBEEF /* YunxiaoPanelView.swift in Sources */,
+				FE0000512F990000DEADBEEF /* KeychainHelper.swift in Sources */,
+				FE0000522F990000DEADBEEF /* YunxiaoModels.swift in Sources */,
+				FE0000532F990000DEADBEEF /* YunxiaoService.swift in Sources */,
+				FE0000542F990000DEADBEEF /* YunxiaoWorkItemsView.swift in Sources */,
+				FE0000552F990000DEADBEEF /* YunxiaoSettingsView.swift in Sources */,
 				AD3383C32EFA5CAA00B5A7F0 /* WebCategory.swift in Sources */,
 				AD910B142F0B912A005FC386 /* DotDailyStatsView.swift in Sources */,
 				AD3383B62EFA3FCB00B5A7F0 /* AppCategory.swift in Sources */,
@@ -606,6 +653,7 @@
 			files = (
 				AD3383752EF90E2400B5A7F0 /* HiBarTests.swift in Sources */,
 				AE1000072F3C000100000001 /* BridgeClientTests.swift in Sources */,
+				FEC001012F990001DEADBEEF /* YunxiaoServiceTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

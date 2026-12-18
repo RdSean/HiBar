@@ -9,7 +9,8 @@ enum SettingsPage: String, CaseIterable, Identifiable {
     case appRules = "App Rules"
     case webRules = "Web Rules"
     case dotDevice = "Dot Device"
-    
+    case yunxiao = "Yunxiao"
+
     var id: String { rawValue }
     
     var displayName: String {
@@ -27,6 +28,7 @@ enum SettingsPage: String, CaseIterable, Identifiable {
         case .appRules: return "square.grid.2x2"
         case .webRules: return "globe"
         case .dotDevice: return "dot.circle.and.hand.point.up.left.fill"
+        case .yunxiao: return "checklist"
         }
     }
 }
@@ -75,6 +77,9 @@ struct SettingsView: View {
                         NavigationLink(value: SettingsPage.dotDevice) {
                             Label(SettingsPage.dotDevice.displayName, systemImage: SettingsPage.dotDevice.icon)
                         }
+                        NavigationLink(value: SettingsPage.yunxiao) {
+                            Label(SettingsPage.yunxiao.displayName, systemImage: SettingsPage.yunxiao.icon)
+                        }
                     }
                 }
                 .listStyle(SidebarListStyle())
@@ -88,10 +93,12 @@ struct SettingsView: View {
                 case .statsStrategy: StatsStrategySettingsView(usageTracker: appState.usageTracker)
                 case .appRules: AppRulesSettingsView(appState: appState)
                 case .webRules: WebRulesSettingsView(webCategorizer: appState.webCategorizer)
-                case .dotDevice: 
+                case .dotDevice:
                     if let delegate = NSApplication.shared.delegate as? AppDelegate {
                         DotSettingsView(appState: appState, dotManager: delegate.dotManager)
                     }
+                case .yunxiao:
+                    YunxiaoSettingsView()
                 }
             } else {
                 Text(NSLocalizedString("Select a setting", comment: ""))

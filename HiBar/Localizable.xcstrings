@@ -4,6 +4,9 @@
     "" : {
 
     },
+    "(Untitled)" : {
+      "comment" : "无标题"
+    },
     "/oz" : {
 
     },
@@ -152,6 +155,9 @@
         }
       }
     },
+    "Add a project in Settings → Yunxiao" : {
+      "comment" : "去设置里添加项目"
+    },
     "Add Custom Rule" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -174,6 +180,12 @@
         }
       }
     },
+    "Add your token in Settings → Yunxiao" : {
+      "comment" : "去设置里填令牌"
+    },
+    "Added" : {
+      "comment" : "已添加"
+    },
     "Agent" : {
 
     },
@@ -187,6 +199,9 @@
           }
         }
       }
+    },
+    "All clear — nothing assigned" : {
+      "comment" : "暂无分配给你的工作项"
     },
     "All set. HiBar can read the current site when you're browsing." : {
       "localizations" : {
@@ -310,6 +325,9 @@
           }
         }
       }
+    },
+    "Assignee" : {
+      "comment" : "责任人"
     },
     "Auto (Recommended)" : {
       "localizations" : {
@@ -579,6 +597,12 @@
         }
       }
     },
+    "Configure Yunxiao in Settings first" : {
+      "comment" : "请先在设置里配置云效"
+    },
+    "Content" : {
+      "comment" : "内容"
+    },
     "Control the number of applications shown in the daily activity list to keep the interface clean." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -589,6 +613,9 @@
           }
         }
       }
+    },
+    "Currently tracking:" : {
+      "comment" : "当前追踪"
     },
     "Cursor move speed:" : {
       "extractionState" : "manual",
@@ -678,6 +705,9 @@
         }
       }
     },
+    "Defect" : {
+      "comment" : "缺陷"
+    },
     "Delete" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -755,6 +785,9 @@
           }
         }
       }
+    },
+    "Disconnect" : {
+      "comment" : "断开"
     },
     "Domain (e.g. example.com)" : {
       "extractionState" : "manual",
@@ -835,6 +868,9 @@
         }
       }
     },
+    "Enter your Yunxiao personal access token (PAT). It is stored securely in the macOS Keychain." : {
+      "comment" : "令牌说明"
+    },
     "example.com" : {
       "localizations" : {
         "zh-Hans" : {
@@ -902,6 +938,9 @@
     "HiBar" : {
 
     },
+    "Hide completed/closed items" : {
+      "comment" : "隐藏已完成"
+    },
     "Hide Idle Stats" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -961,6 +1000,9 @@
     },
     "https://example.com/path" : {
 
+    },
+    "ID" : {
+      "comment" : "编号"
     },
     "Idle" : {
       "comment" : "App name for idle time",
@@ -1040,6 +1082,12 @@
     "Integration" : {
 
     },
+    "Interval:" : {
+      "comment" : "间隔"
+    },
+    "Invalid response" : {
+      "comment" : "无效响应"
+    },
     "Launch at Login" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -1062,8 +1110,11 @@
         }
       }
     },
+    "Loading content…" : {
+      "comment" : "加载内容中"
+    },
     "Loading..." : {
-      "comment" : "加载中..."
+      "comment" : "加载中\n加载中..."
     },
     "Lock screen immediately after display sleep" : {
       "extractionState" : "manual",
@@ -1176,6 +1227,9 @@
         }
       }
     },
+    "Network error" : {
+      "comment" : "网络错误"
+    },
     "New category rules available." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -1219,6 +1273,9 @@
         }
       }
     },
+    "No content" : {
+      "comment" : "暂无内容"
+    },
     "No worries—HiBar will switch to a frontmost-app-only style automatically." : {
       "extractionState" : "stale",
       "localizations" : {
@@ -1229,6 +1286,9 @@
           }
         }
       }
+    },
+    "None yet." : {
+      "comment" : "暂无"
     },
     "Not available right now." : {
       "localizations" : {
@@ -1250,6 +1310,9 @@
           }
         }
       }
+    },
+    "Nothing assigned to you" : {
+      "comment" : "暂无分配给你的工作项"
     },
     "Off" : {
       "extractionState" : "stale",
@@ -1275,6 +1338,9 @@
     },
     "Open" : {
       "comment" : "开盘"
+    },
+    "Open in Yunxiao" : {
+      "comment" : "在云效中打开"
     },
     "Open Safari/Chrome/Edge/Arc, then try again." : {
       "localizations" : {
@@ -1323,6 +1389,9 @@
     "Pet Size" : {
       "comment" : "Pet Size"
     },
+    "Pick projects to track in Settings → Yunxiao" : {
+      "comment" : "去设置里选项目"
+    },
     "Pick the style you like. If a capability isn't enabled, HiBar will quietly switch to a simpler way to keep things moving." : {
       "localizations" : {
         "zh-Hans" : {
@@ -1343,6 +1412,12 @@
         }
       }
     },
+    "Press keys…" : {
+      "comment" : "按键中"
+    },
+    "Priority" : {
+      "comment" : "优先级"
+    },
     "Productive: %dh %dm" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -1353,6 +1428,12 @@
           }
         }
       }
+    },
+    "Project name…" : {
+      "comment" : "项目名"
+    },
+    "pt-xxxxxxxx" : {
+
     },
     "Quit" : {
       "extractionState" : "manual",
@@ -1387,6 +1468,12 @@
         }
       }
     },
+    "Refresh" : {
+      "comment" : "刷新"
+    },
+    "Refresh from Yunxiao" : {
+      "comment" : "从云效刷新"
+    },
     "Regex:" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -1397,6 +1484,9 @@
           }
         }
       }
+    },
+    "Requirement" : {
+      "comment" : "需求"
     },
     "Reset to Default" : {
       "extractionState" : "manual",
@@ -1442,6 +1532,9 @@
         }
       }
     },
+    "Search a project by name and add it. HiBar fetches work items assigned to you in the selected projects." : {
+      "comment" : "项目说明"
+    },
     "Search Apps" : {
       "localizations" : {
         "zh-Hans" : {
@@ -1474,6 +1567,9 @@
         }
       }
     },
+    "Search my work items…" : {
+      "comment" : "搜索工作项"
+    },
     "Select a setting" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -1484,6 +1580,9 @@
           }
         }
       }
+    },
+    "Select an item" : {
+      "comment" : "选择一个工作项"
     },
     "Select App..." : {
       "extractionState" : "manual",
@@ -1514,6 +1613,20 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "设置"
+          }
+        }
+      }
+    },
+    "Shortcut:" : {
+      "comment" : "快捷键"
+    },
+    "Signed in as %@ · %@" : {
+      "comment" : "已登录身份",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Signed in as %1$@ · %2$@"
           }
         }
       }
@@ -1627,6 +1740,9 @@
         }
       }
     },
+    "Status" : {
+      "comment" : "状态"
+    },
     "Status Display" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -1691,6 +1807,9 @@
           }
         }
       }
+    },
+    "Task" : {
+      "comment" : "任务"
     },
     "Test URL:" : {
       "extractionState" : "manual",
@@ -1817,6 +1936,12 @@
         }
       }
     },
+    "Token verified." : {
+      "comment" : "验证成功"
+    },
+    "Token:" : {
+      "comment" : "令牌"
+    },
     "Top Apps: %@" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -1850,6 +1975,12 @@
         }
       }
     },
+    "Tracked Projects" : {
+      "comment" : "追踪的项目"
+    },
+    "Type" : {
+      "comment" : "类型"
+    },
     "Type:" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -1860,6 +1991,9 @@
           }
         }
       }
+    },
+    "Unassigned" : {
+      "comment" : "未分配"
     },
     "Update Target" : {
       "localizations" : {
@@ -1892,6 +2026,12 @@
           }
         }
       }
+    },
+    "Verification failed." : {
+      "comment" : "验证失败"
+    },
+    "Verify & Save" : {
+      "comment" : "验证并保存"
     },
     "Version:" : {
 
@@ -2061,6 +2201,15 @@
           }
         }
       }
+    },
+    "Yunxiao · My Work" : {
+      "comment" : "云效·我负责的"
+    },
+    "Yunxiao Access Token" : {
+      "comment" : "云效访问令牌"
+    },
+    "Yunxiao token not configured" : {
+      "comment" : "未配置令牌"
     },
     "今日专注" : {
 
