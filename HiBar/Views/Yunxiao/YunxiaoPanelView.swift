@@ -1,13 +1,27 @@
 import SwiftUI
 
 struct YunxiaoPanelView: View {
+    /// 顶层 Tab（云效 / 记事），由 HiPanelRootView 持有
+    @Binding var selectedTab: HiPanelTab
     @ObservedObject var service = YunxiaoService.shared
     @State private var query = ""
     @State private var selectedId: String?
     @State private var updatingId: String?
     @State private var assigningId: String?
-    @State private var selectedCategory: YunxiaoCategory = .req
+    /// 子 Tab（需求/任务/缺陷）持久化，切到「记事」再切回来时保持原分类
+    @AppStorage("yunxiao.selectedCategory") private var selectedCategoryRaw: String = YunxiaoCategory.req.rawValue
     @FocusState private var searchFocused: Bool
+
+    private var selectedCategory: YunxiaoCategory {
+        YunxiaoCategory(rawValue: selectedCategoryRaw) ?? .req
+    }
+
+    private var categoryBinding: Binding<YunxiaoCategory> {
+        Binding(
+            get: { selectedCategory },
+            set: { selectedCategoryRaw = $0.rawValue }
+        )
+    }
 
     // 左右列宽比例（可按需调整）
     private let listRatio: CGFloat = 0.45
@@ -40,13 +54,12 @@ struct YunxiaoPanelView: View {
                 }
             }
         }
-        .frame(width: 800, height: 600)
         .background(.clear)
         .onAppear {
             searchFocused = true
             Task { await service.refresh(category: selectedCategory) }
         }
-        .onChange(of: selectedCategory) { _ in
+        .onChange(of: selectedCategoryRaw) { _ in
             selectedId = nil
             Task { await service.refresh(category: selectedCategory) }
         }
@@ -73,18 +86,13 @@ struct YunxiaoPanelView: View {
 
     private var searchBar: some View {
         HStack(spacing: 12) {
-            Picker("", selection: $selectedCategory) {
-                Text(NSLocalizedString("需求", comment: "需求")).tag(YunxiaoCategory.req)
-                Text(NSLocalizedString("任务", comment: "任务")).tag(YunxiaoCategory.task)
-                Text(NSLocalizedString("缺陷", comment: "缺陷")).tag(YunxiaoCategory.bug)
-            }
-            .pickerStyle(.segmented)
-            .frame(width: 168)
+            HiPanelTabSwitcher(selection: $selectedTab)
 
             TextField(NSLocalizedString("Search my work items…", comment: "搜索工作项"), text: $query)
                 .textFieldStyle(.plain)
                 .font(.system(size: 16))
                 .focused($searchFocused)
+
             if service.isLoading {
                 ProgressView().scaleEffect(0.65).frame(width: 18, height: 18)
             } else if !query.isEmpty {
@@ -109,7 +117,9 @@ struct YunxiaoPanelView: View {
     // MARK: - Left: list column
 
     private func listColumn(width: CGFloat) -> some View {
-        Group {
+        VStack(spacing: 0) {
+            categoryBar
+            Divider()
             if filtered.isEmpty {
                 emptyState.frame(width: width)
             } else {
@@ -125,6 +135,27 @@ struct YunxiaoPanelView: View {
                 .frame(width: width)
             }
         }
+        .frame(width: width)
+    }
+
+    /// 子容器：云效原来的 需求 / 任务 / 缺陷 三个分类
+    private var categoryBar: some View {
+        HStack(spacing: 8) {
+            Picker("", selection: categoryBinding) {
+                Text(NSLocalizedString("需求", comment: "需求")).tag(YunxiaoCategory.req)
+                Text(NSLocalizedString("任务", comment: "任务")).tag(YunxiaoCategory.task)
+                Text(NSLocalizedString("缺陷", comment: "缺陷")).tag(YunxiaoCategory.bug)
+            }
+            .pickerStyle(.segmented)
+            .labelsHidden()
+            .frame(width: 180)
+            Spacer()
+            Text(String(format: NSLocalizedString("%d 项", comment: "工作项数量"), filtered.count))
+                .font(.system(size: 11))
+                .foregroundColor(.secondary)
+        }
+        .padding(.horizontal, 16)
+        .padding(.vertical, 10)
     }
 
     private func listRow(_ item: YunxiaoWorkItem, width: CGFloat) -> some View {

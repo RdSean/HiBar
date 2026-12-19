@@ -77,7 +77,7 @@ final class YunxiaoPanel: NSObject {
         p.hasShadow = true
         p.isReleasedWhenClosed = false
 
-        let content = YunxiaoPanelView()
+        let content = HiPanelRootView()
             .background(VisualEffectView(material: .hudWindow, blendingMode: .behindWindow))
             .cornerRadius(12)
         p.contentView = NSHostingView(rootView: content)

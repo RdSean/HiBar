@@ -59,6 +59,11 @@
 			ADE943A42F2A1EBC00328CC0 /* GoldPriceService.swift in Sources */ = {isa = PBXBuildFile; fileRef = ADE943A32F2A1EBC00328CC0 /* GoldPriceService.swift */; };
 		FE0000B12F990000DEADBEEF /* YunxiaoPanel.swift in Sources */ = {isa = PBXBuildFile; fileRef = FE0000A12F990000DEADBEEF /* YunxiaoPanel.swift */; };
 		FE0000B22F990000DEADBEEF /* YunxiaoPanelView.swift in Sources */ = {isa = PBXBuildFile; fileRef = FE0000A22F990000DEADBEEF /* YunxiaoPanelView.swift */; };
+		FE0000B32F990000DEADBEEF /* HiPanelRootView.swift in Sources */ = {isa = PBXBuildFile; fileRef = FE0000A32F990000DEADBEEF /* HiPanelRootView.swift */; };
+		FE0000B42F990000DEADBEEF /* QuickNotesView.swift in Sources */ = {isa = PBXBuildFile; fileRef = FE0000A42F990000DEADBEEF /* QuickNotesView.swift */; };
+		FE0000B52F990000DEADBEEF /* QuickNotesStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = FE0000A52F990000DEADBEEF /* QuickNotesStore.swift */; };
+		FE0000B62F990000DEADBEEF /* QuickNoteScheduleParser.swift in Sources */ = {isa = PBXBuildFile; fileRef = FE0000A62F990000DEADBEEF /* QuickNoteScheduleParser.swift */; };
+		FE0000B72F990000DEADBEEF /* QuickNoteCalendarService.swift in Sources */ = {isa = PBXBuildFile; fileRef = FE0000A72F990000DEADBEEF /* QuickNoteCalendarService.swift */; };
 		FE0000512F990000DEADBEEF /* KeychainHelper.swift in Sources */ = {isa = PBXBuildFile; fileRef = FE0000012F990000DEADBEEF /* KeychainHelper.swift */; };
 		FE0000522F990000DEADBEEF /* YunxiaoModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = FE0000022F990000DEADBEEF /* YunxiaoModels.swift */; };
 		FE0000532F990000DEADBEEF /* YunxiaoService.swift in Sources */ = {isa = PBXBuildFile; fileRef = FE0000032F990000DEADBEEF /* YunxiaoService.swift */; };
@@ -159,6 +164,11 @@
 		ADE943A32F2A1EBC00328CC0 /* GoldPriceService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GoldPriceService.swift; sourceTree = "<group>"; };
 		FE0000A12F990000DEADBEEF /* YunxiaoPanel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = YunxiaoPanel.swift; sourceTree = "<group>"; };
 		FE0000A22F990000DEADBEEF /* YunxiaoPanelView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = YunxiaoPanelView.swift; sourceTree = "<group>"; };
+		FE0000A32F990000DEADBEEF /* HiPanelRootView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HiPanelRootView.swift; sourceTree = "<group>"; };
+		FE0000A42F990000DEADBEEF /* QuickNotesView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = QuickNotesView.swift; sourceTree = "<group>"; };
+		FE0000A52F990000DEADBEEF /* QuickNotesStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = QuickNotesStore.swift; sourceTree = "<group>"; };
+		FE0000A62F990000DEADBEEF /* QuickNoteScheduleParser.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = QuickNoteScheduleParser.swift; sourceTree = "<group>"; };
+		FE0000A72F990000DEADBEEF /* QuickNoteCalendarService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = QuickNoteCalendarService.swift; sourceTree = "<group>"; };
 		FE0000012F990000DEADBEEF /* KeychainHelper.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KeychainHelper.swift; sourceTree = "<group>"; };
 		FE0000022F990000DEADBEEF /* YunxiaoModels.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = YunxiaoModels.swift; sourceTree = "<group>"; };
 		FE0000032F990000DEADBEEF /* YunxiaoService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = YunxiaoService.swift; sourceTree = "<group>"; };
@@ -378,6 +388,9 @@
 				FE0000012F990000DEADBEEF /* KeychainHelper.swift */,
 				FE0000022F990000DEADBEEF /* YunxiaoModels.swift */,
 				FE0000032F990000DEADBEEF /* YunxiaoService.swift */,
+				FE0000A52F990000DEADBEEF /* QuickNotesStore.swift */,
+				FE0000A62F990000DEADBEEF /* QuickNoteScheduleParser.swift */,
+				FE0000A72F990000DEADBEEF /* QuickNoteCalendarService.swift */,
 			);
 			path = Yunxiao;
 			sourceTree = "<group>";
@@ -389,6 +402,8 @@
 				FE0000052F990000DEADBEEF /* YunxiaoSettingsView.swift */,
 				FE0000A12F990000DEADBEEF /* YunxiaoPanel.swift */,
 				FE0000A22F990000DEADBEEF /* YunxiaoPanelView.swift */,
+				FE0000A32F990000DEADBEEF /* HiPanelRootView.swift */,
+				FE0000A42F990000DEADBEEF /* QuickNotesView.swift */,
 			);
 			path = Yunxiao;
 			sourceTree = "<group>";
@@ -603,6 +618,11 @@
 				ADE943A42F2A1EBC00328CC0 /* GoldPriceService.swift in Sources */,
 				FE0000B12F990000DEADBEEF /* YunxiaoPanel.swift in Sources */,
 				FE0000B22F990000DEADBEEF /* YunxiaoPanelView.swift in Sources */,
+				FE0000B32F990000DEADBEEF /* HiPanelRootView.swift in Sources */,
+				FE0000B42F990000DEADBEEF /* QuickNotesView.swift in Sources */,
+				FE0000B52F990000DEADBEEF /* QuickNotesStore.swift in Sources */,
+				FE0000B62F990000DEADBEEF /* QuickNoteScheduleParser.swift in Sources */,
+				FE0000B72F990000DEADBEEF /* QuickNoteCalendarService.swift in Sources */,
 				FE0000512F990000DEADBEEF /* KeychainHelper.swift in Sources */,
 				FE0000522F990000DEADBEEF /* YunxiaoModels.swift in Sources */,
 				FE0000532F990000DEADBEEF /* YunxiaoService.swift in Sources */,

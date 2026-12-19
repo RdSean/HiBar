@@ -4,6 +4,12 @@
 <dict>
 	<key>LSUIElement</key>
 	<true/>
+	<key>NSCalendarsFullAccessUsageDescription</key>
+	<string>HiBar 需要读取你的日历：在快捷记事里选择要写入的日历、检查时间冲突，并在日历中定位或删除已添加的日程。</string>
+	<key>NSCalendarsWriteOnlyAccessUsageDescription</key>
+	<string>HiBar 需要向「日历」添加你在快捷记事中确认的日程。</string>
+	<key>NSCalendarsUsageDescription</key>
+	<string>HiBar 需要向「日历」添加你在快捷记事中确认的日程。</string>
 	<key>CFBundleExecutable</key>
 	<string>$(EXECUTABLE_NAME)</string>
 	<key>CFBundleIdentifier</key>
