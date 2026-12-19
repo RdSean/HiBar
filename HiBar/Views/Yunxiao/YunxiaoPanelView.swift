@@ -123,6 +123,8 @@ struct YunxiaoPanelView: View {
                 Button(action: { query = "" }) {
                     Image(systemName: "xmark.circle.fill").foregroundColor(.secondary)
                 }.buttonStyle(.plain)
+            } else {
+                HiPanelTabShortcutHint(selection: $selectedTab)
             }
             // 手动从云效拉一次最新数据
             Button(action: { Task { await service.refresh() } }) {

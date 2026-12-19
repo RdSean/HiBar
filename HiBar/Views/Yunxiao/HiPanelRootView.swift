@@ -16,12 +16,39 @@ enum HiPanelTab: String, CaseIterable, Identifiable {
         }
     }
 
-    /// ⌘1 / ⌘2 / ⌘3 快速切换
+    /// ⌘1 / ⌘2 / ⌘3 快速切换，另支持 ⌘T / ⇧⌘T 轮换
     var shortcut: KeyEquivalent {
         switch self {
         case .yunxiao: return "1"
         case .notes: return "2"
         case .stats: return "3"
+        }
+    }
+
+    var next: HiPanelTab {
+        let all = Self.allCases
+        let idx = all.firstIndex(of: self) ?? 0
+        return all[(idx + 1) % all.count]
+    }
+
+    var previous: HiPanelTab {
+        let all = Self.allCases
+        let idx = all.firstIndex(of: self) ?? 0
+        return all[(idx - 1 + all.count) % all.count]
+    }
+
+    static func cycle(forward: Bool = true) {
+        let raw = UserDefaults.standard.string(forKey: "hiPanel.selectedTab") ?? HiPanelTab.yunxiao.rawValue
+        let current = HiPanelTab(rawValue: raw) ?? .yunxiao
+        let target = forward ? current.next : current.previous
+        withAnimation(.easeOut(duration: 0.15)) {
+            UserDefaults.standard.set(target.rawValue, forKey: "hiPanel.selectedTab")
+        }
+    }
+
+    static func select(_ tab: HiPanelTab) {
+        withAnimation(.easeOut(duration: 0.15)) {
+            UserDefaults.standard.set(tab.rawValue, forKey: "hiPanel.selectedTab")
         }
     }
 }
@@ -82,7 +109,7 @@ struct HiPanelTabSwitcher: View {
                 }
                 .buttonStyle(.plain)
                 .keyboardShortcut(tab.shortcut, modifiers: .command)
-                .help("\(tab.title)  ⌘\(String(tab.shortcut.character))")
+                .help("\(tab.title)  ⌘\(String(tab.shortcut.character))  ·  ⌘T 轮换")
             }
         }
         .padding(3)
@@ -91,5 +118,58 @@ struct HiPanelTabSwitcher: View {
                 .fill(Color.primary.opacity(0.07))
         )
         .fixedSize()
+    }
+}
+
+/// 仿截图的按键提示徽章（圆角细边框浅灰小键帽）
+struct KeyCapBadge: View {
+    let text: String
+
+    var body: some View {
+        Text(text)
+            .font(.system(size: 10, weight: .medium, design: .rounded))
+            .foregroundColor(.secondary)
+            .padding(.horizontal, 4.5)
+            .frame(minWidth: 18, minHeight: 18)
+            .background(
+                RoundedRectangle(cornerRadius: 4)
+                    .fill(Color.primary.opacity(0.05))
+            )
+            .overlay(
+                RoundedRectangle(cornerRadius: 4)
+                    .stroke(Color.primary.opacity(0.14), lineWidth: 0.6)
+            )
+    }
+}
+
+/// 顶栏切换提示：「⌘ T」或「⌘ 1/2/3」，点击也可直接轮换到下一个 Tab
+struct HiPanelTabShortcutHint: View {
+    @Binding var selection: HiPanelTab
+    var compact: Bool = false
+
+    var body: some View {
+        Button {
+            withAnimation(.easeOut(duration: 0.15)) {
+                selection = selection.next
+            }
+        } label: {
+            HStack(spacing: 3) {
+                if !compact {
+                    Text(NSLocalizedString("按", comment: ""))
+                        .font(.system(size: 11))
+                        .foregroundColor(.secondary.opacity(0.75))
+                }
+                KeyCapBadge(text: "⌘")
+                KeyCapBadge(text: "T")
+                if !compact {
+                    Text(String(format: NSLocalizedString("切至%@", comment: ""), selection.next.title))
+                        .font(.system(size: 11))
+                        .foregroundColor(.secondary.opacity(0.75))
+                }
+            }
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .help(NSLocalizedString("⌘T 轮换切换 · ⇧⌘T 反向 · ⌘1 云效 / ⌘2 记事 / ⌘3 统计", comment: ""))
     }
 }

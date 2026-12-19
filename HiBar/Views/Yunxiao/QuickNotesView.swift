@@ -92,6 +92,8 @@ struct QuickNotesView: View {
                     Image(systemName: "xmark.circle.fill").foregroundColor(.secondary)
                 }
                 .buttonStyle(.plain)
+            } else {
+                HiPanelTabShortcutHint(selection: $selectedTab)
             }
 
             Button(action: { addFromInput() }) {

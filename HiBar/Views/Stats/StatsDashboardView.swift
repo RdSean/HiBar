@@ -77,6 +77,7 @@ struct StatsDashboardView: View {
     private var topBar: some View {
         HStack(spacing: 12) {
             HiPanelTabSwitcher(selection: $selectedTab)
+            HiPanelTabShortcutHint(selection: $selectedTab, compact: true)
 
             Spacer()
 

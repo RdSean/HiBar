@@ -4,6 +4,7 @@ import AppKit
 // MARK: - Navigation Enum
 enum SettingsPage: String, CaseIterable, Identifiable {
     case general = "General"
+    case menuBar = "Menu Bar"
     case targetSettings = "Target Settings"
     case statsStrategy = "Stats Strategy"
     case appRules = "App Rules"
@@ -17,12 +18,16 @@ enum SettingsPage: String, CaseIterable, Identifiable {
         if self == .general {
             return NSLocalizedString("General", comment: "")
         }
+        if self == .menuBar {
+            return NSLocalizedString("菜单栏", comment: "Menu Bar settings page")
+        }
         return NSLocalizedString(self.rawValue, comment: "")
     }
     
     var icon: String {
         switch self {
         case .general: return "gear"
+        case .menuBar: return "menubar.rectangle"
         case .targetSettings: return "target"
         case .statsStrategy: return "chart.bar"
         case .appRules: return "square.grid.2x2"
@@ -53,6 +58,9 @@ struct SettingsView: View {
                                         .frame(width: 8, height: 8)
                                 }
                             }
+                        }
+                        NavigationLink(value: SettingsPage.menuBar) {
+                            Label(SettingsPage.menuBar.displayName, systemImage: SettingsPage.menuBar.icon)
                         }
                         NavigationLink(value: SettingsPage.targetSettings) {
                             Label(SettingsPage.targetSettings.displayName, systemImage: SettingsPage.targetSettings.icon)
@@ -89,6 +97,7 @@ struct SettingsView: View {
             if let page = selectedPage {
                 switch page {
                 case .general: GeneralSettingsView(appState: appState)
+                case .menuBar: MenuBarSettingsView(appState: appState)
                 case .targetSettings: TargetSettingsView(usageTracker: appState.usageTracker, appState: appState)
                 case .statsStrategy: StatsStrategySettingsView(usageTracker: appState.usageTracker)
                 case .appRules: AppRulesSettingsView(appState: appState)
