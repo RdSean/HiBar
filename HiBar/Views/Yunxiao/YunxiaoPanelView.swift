@@ -11,6 +11,20 @@ struct YunxiaoPanelView: View {
     /// 子 Tab（需求/任务/缺陷）持久化，切到「记事」再切回来时保持原分类
     @AppStorage("yunxiao.selectedCategory") private var selectedCategoryRaw: String = YunxiaoCategory.req.rawValue
     @FocusState private var searchFocused: Bool
+    /// 新建工作项状态
+    @State private var isCreating = false
+    @State private var createError: String?
+    /// 新建时使用的项目（记住上次选择）
+    @AppStorage("yunxiao.createProjectId") private var createProjectId: String = ""
+
+    private var trimmedQuery: String {
+        query.trimmingCharacters(in: .whitespacesAndNewlines)
+    }
+
+    /// 新建目标项目：上次选的（仍在追踪列表里），否则第一个追踪项目
+    private var createTargetProjectId: String? {
+        service.trackedProjectIds.contains(createProjectId) ? createProjectId : service.trackedProjectIds.first
+    }
 
     private var selectedCategory: YunxiaoCategory {
         YunxiaoCategory(rawValue: selectedCategoryRaw) ?? .req
@@ -71,7 +85,10 @@ struct YunxiaoPanelView: View {
                 await service.fetchProjectMembers(for: item)
             }
         }
-        .onChange(of: query) { _ in normalizeSelection() }
+        .onChange(of: query) { _ in
+            createError = nil
+            normalizeSelection()
+        }
         .onChange(of: service.workItems.count) { _ in normalizeSelection() }
     }
 
@@ -88,11 +105,18 @@ struct YunxiaoPanelView: View {
         HStack(spacing: 12) {
             HiPanelTabSwitcher(selection: $selectedTab)
 
-            TextField(NSLocalizedString("Search my work items…", comment: "搜索工作项"), text: $query)
+            TextField(NSLocalizedString("搜索工作项（↩ 搜索，⇧↩ 新建）", comment: "搜索工作项"), text: $query)
                 .textFieldStyle(.plain)
                 .font(.system(size: 16))
                 .focused($searchFocused)
-
+                .onSubmit {
+                    // ↩ 搜索；⇧↩ 新建。中文输入法组字时的回车只上屏，不会走到这里
+                    if NSApp.currentEvent?.modifierFlags.contains(.shift) == true {
+                        createFromQuery()
+                    } else {
+                        submitSearch()
+                    }
+                }
             if service.isLoading {
                 ProgressView().scaleEffect(0.65).frame(width: 18, height: 18)
             } else if !query.isEmpty {
@@ -120,6 +144,10 @@ struct YunxiaoPanelView: View {
         VStack(spacing: 0) {
             categoryBar
             Divider()
+            if !trimmedQuery.isEmpty {
+                createRow
+                Divider()
+            }
             if filtered.isEmpty {
                 emptyState.frame(width: width)
             } else {
@@ -136,6 +164,122 @@ struct YunxiaoPanelView: View {
             }
         }
         .frame(width: width)
+    }
+
+    // MARK: - 搜索 / 新建
+
+    /// ↩：从云效拉一次最新数据再按关键字过滤（本地过滤是边输边生效的），并选中第一条
+    private func submitSearch() {
+        Task { @MainActor in
+            await service.refresh(category: selectedCategory)
+            selectedId = filtered.first?.id
+        }
+    }
+
+    /// ⇧↩：用输入框内容在当前子 Tab（需求/任务/缺陷）下新建一条，负责人是自己
+    private func createFromQuery() {
+        let title = trimmedQuery
+        guard !isCreating, !title.isEmpty else { return }
+        guard service.isConfigured else {
+            createError = NSLocalizedString("Configure Yunxiao in Settings first", comment: "")
+            return
+        }
+        guard let projectId = createTargetProjectId else {
+            createError = NSLocalizedString("Add a project in Settings → Yunxiao", comment: "")
+            return
+        }
+        isCreating = true
+        createError = nil
+        let category = selectedCategory
+        Task { @MainActor in
+            do {
+                let newId = try await service.createWorkItem(subject: title, projectId: projectId, category: category)
+                query = ""
+                if !newId.isEmpty { selectedId = newId }
+            } catch {
+                createError = (error as? YunxiaoError)?.errorDescription ?? error.localizedDescription
+            }
+            isCreating = false
+        }
+    }
+
+    private var createRow: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            HStack(spacing: 8) {
+                Button(action: createFromQuery) {
+                    HStack(spacing: 8) {
+                        if isCreating {
+                            ProgressView().scaleEffect(0.5).frame(width: 16, height: 16)
+                        } else {
+                            Image(systemName: "plus.square.dashed")
+                                .font(.system(size: 14))
+                                .foregroundColor(.accentColor)
+                                .frame(width: 16)
+                        }
+                        Text(String(format: NSLocalizedString("新建%@：%@", comment: "新建工作项"),
+                                    selectedCategory.chineseName, trimmedQuery))
+                            .font(.system(size: 13))
+                            .lineLimit(1)
+                            .truncationMode(.tail)
+                    }
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .keyboardShortcut(.return, modifiers: .shift)
+                .disabled(isCreating)
+
+                Spacer(minLength: 4)
+
+                createProjectPicker
+
+                Text("⇧↩")
+                    .font(.system(size: 11, weight: .medium))
+                    .foregroundColor(.secondary)
+            }
+            if let err = createError {
+                Text(err)
+                    .font(.system(size: 11))
+                    .foregroundColor(.red)
+                    .lineLimit(3)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .textSelection(.enabled)
+            }
+        }
+        .padding(.horizontal, 16)
+        .padding(.vertical, 8)
+    }
+
+    /// 多个追踪项目时可选新建到哪个项目
+    @ViewBuilder
+    private var createProjectPicker: some View {
+        let ids = service.trackedProjectIds
+        if ids.count > 1, let current = createTargetProjectId {
+            Menu {
+                ForEach(ids, id: \.self) { id in
+                    let name = service.projectName(for: id)
+                    Button(action: { createProjectId = id }) {
+                        Text(id == current ? "\(name)    ✓" : name)
+                    }
+                }
+            } label: {
+                HStack(spacing: 3) {
+                    Image(systemName: "folder")
+                    Text(service.projectName(for: current)).lineLimit(1)
+                    Image(systemName: "chevron.down").font(.system(size: 7, weight: .bold))
+                }
+                .font(.system(size: 11))
+                .foregroundColor(.secondary)
+            }
+            .menuStyle(.borderlessButton)
+            .fixedSize()
+            .help(NSLocalizedString("新建到哪个项目", comment: ""))
+        } else if let only = ids.first {
+            Text(service.projectName(for: only))
+                .font(.system(size: 11))
+                .foregroundColor(.secondary)
+                .lineLimit(1)
+                .frame(maxWidth: 110)
+        }
     }
 
     /// 子容器：云效原来的 需求 / 任务 / 缺陷 三个分类

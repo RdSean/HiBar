@@ -46,6 +46,24 @@ enum YunxiaoCategory: String, CaseIterable, Identifiable {
         case .task: return NSLocalizedString("Task", comment: "任务")
         }
     }
+
+    /// 面板里用的中文名（与子 Tab 一致）
+    var chineseName: String {
+        switch self {
+        case .req: return NSLocalizedString("需求", comment: "需求")
+        case .bug: return NSLocalizedString("缺陷", comment: "缺陷")
+        case .task: return NSLocalizedString("任务", comment: "任务")
+        }
+    }
+}
+
+/// `GET .../projects/{id}/workitemTypes` 数组元素（新建工作项时需要类型 id）
+struct YunxiaoWorkitemType: Codable, Hashable {
+    let id: String
+    let name: String?
+    let categoryId: String?
+    let defaultType: Bool?
+    let enable: Bool?
 }
 
 /// 嵌套的用户/状态/空间/类型对象

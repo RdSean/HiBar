@@ -7,14 +7,23 @@ enum YunxiaoError: Error, LocalizedError {
     case invalidResponse
     case httpError(Int, String)
     case networkError(Error)
+    case message(String)
 
     var errorDescription: String? {
         switch self {
+        case .message(let msg):
+            return msg
         case .notConfigured:
             return NSLocalizedString("Yunxiao token not configured", comment: "未配置令牌")
         case .invalidResponse:
             return NSLocalizedString("Invalid response", comment: "无效响应")
         case .httpError(let code, let msg):
+            // 云效错误体一般是 {"errorCode": "...", "errorMessage": "..."}，优先展示 errorMessage
+            if let data = msg.data(using: .utf8),
+               let obj = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+               let text = (obj["errorMessage"] ?? obj["message"]) as? String, !text.isEmpty {
+                return "HTTP \(code): \(text)"
+            }
             return "HTTP \(code): \(msg)"
         case .networkError(let error):
             return "\(NSLocalizedString("Network error", comment: "网络错误")): \(error.localizedDescription)"
@@ -440,6 +449,69 @@ class YunxiaoService: ObservableObject {
                 description: old.description
             )
         }
+    }
+
+    // MARK: - 自动刷新
+
+    // MARK: - 新建工作项
+
+    /// 缓存：key = "projectId|category" → 该项目下该大类的工作项类型
+    private var workitemTypeCache: [String: [YunxiaoWorkitemType]] = [:]
+
+    /// 已追踪项目的展示名（设置页添加项目时记在 UserDefaults）
+    func projectName(for id: String) -> String {
+        UserDefaults.standard.string(forKey: "yunxiaoProjectName_\(id)") ?? id
+    }
+
+    /// GET .../projects/{id}/workitemTypes?category=Task
+    func workitemTypes(projectId: String, category: YunxiaoCategory) async throws -> [YunxiaoWorkitemType] {
+        let key = "\(projectId)|\(category.rawValue)"
+        if let cached = workitemTypeCache[key], !cached.isEmpty { return cached }
+        let req = try makeRequest(
+            path: "/oapi/v1/projex/organizations/\(orgId)/projects/\(projectId)/workitemTypes?category=\(category.rawValue)",
+            method: "GET"
+        )
+        let data = try await perform(req)
+        let all = try JSONDecoder().decode([YunxiaoWorkitemType].self, from: data)
+        // 服务端若忽略了 category 参数，这里再按大类过滤一次
+        let scoped = all.filter { ($0.categoryId ?? category.rawValue) == category.rawValue }
+        let result = scoped.isEmpty ? all : scoped
+        workitemTypeCache[key] = result
+        return result
+    }
+
+    /// POST /workitems 新建一条工作项，负责人默认是自己。返回新工作项 id。
+    func createWorkItem(subject: String, projectId: String, category: YunxiaoCategory) async throws -> String {
+        let title = subject.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard isConfigured else { throw YunxiaoError.notConfigured }
+        guard !title.isEmpty else { throw YunxiaoError.message(NSLocalizedString("标题不能为空", comment: "")) }
+
+        let types = try await workitemTypes(projectId: projectId, category: category)
+        guard let type = types.first(where: { $0.defaultType == true }) ?? types.first(where: { $0.enable != false }) ?? types.first else {
+            throw YunxiaoError.message(String(
+                format: NSLocalizedString("项目「%@」下没有可用的%@类型", comment: ""),
+                projectName(for: projectId), category.chineseName
+            ))
+        }
+
+        let bodyDict: [String: Any] = [
+            "subject": title,
+            "spaceId": projectId,
+            "workitemTypeId": type.id,
+            "assignedTo": userId
+        ]
+        let req = try makeRequest(
+            path: "/oapi/v1/projex/organizations/\(orgId)/workitems",
+            method: "POST",
+            body: try JSONSerialization.data(withJSONObject: bodyDict)
+        )
+        let data = try await perform(req)
+        let newId = (try? JSONSerialization.jsonObject(with: data) as? [String: Any])?["id"] as? String
+        NSLog("[HiBar][Yunxiao] created workitem id=\(newId ?? "?") type=\(type.name ?? type.id)")
+
+        // 拉一次最新数据，让新工作项出现在列表里
+        await refresh(category: category)
+        return newId ?? ""
     }
 
     // MARK: - 自动刷新
