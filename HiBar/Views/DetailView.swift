@@ -6,7 +6,7 @@ struct DetailView: View {
     
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
-            Text(appState.agentStatusStore.menuBarStatusText ?? appState.currentText)
+            Text(appState.agentStatusStore.menuBarStatusText ?? "HiBar")
                 .font(.headline)
                 .padding(.bottom, 2)
             
@@ -25,14 +25,6 @@ struct DetailView: View {
             }
 
             Divider()
-            
-            if !appState.detailText.isEmpty {
-                Text(appState.detailText)
-                    .font(.body)
-                    .fixedSize(horizontal: false, vertical: true)
-                
-                Divider()
-            }
             
             // 金价监控
             GoldPriceView()
