@@ -5,6 +5,7 @@ import AppKit
 enum SettingsPage: String, CaseIterable, Identifiable {
     case general = "General"
     case menuBar = "Menu Bar"
+    case hoverPanel = "Hover Panel"
     case statsStrategy = "Stats Strategy"
     case appRules = "App Rules"
     case webRules = "Web Rules"
@@ -20,6 +21,9 @@ enum SettingsPage: String, CaseIterable, Identifiable {
         if self == .menuBar {
             return NSLocalizedString("菜单栏", comment: "Menu Bar settings page")
         }
+        if self == .hoverPanel {
+            return NSLocalizedString("浮窗", comment: "Hover panel settings page")
+        }
         return NSLocalizedString(self.rawValue, comment: "")
     }
     
@@ -27,6 +31,7 @@ enum SettingsPage: String, CaseIterable, Identifiable {
         switch self {
         case .general: return "gear"
         case .menuBar: return "menubar.rectangle"
+        case .hoverPanel: return "macwindow.on.rectangle"
         case .statsStrategy: return "chart.bar"
         case .appRules: return "square.grid.2x2"
         case .webRules: return "globe"
@@ -60,6 +65,9 @@ struct SettingsView: View {
                         NavigationLink(value: SettingsPage.menuBar) {
                             Label(SettingsPage.menuBar.displayName, systemImage: SettingsPage.menuBar.icon)
                         }
+                        NavigationLink(value: SettingsPage.hoverPanel) {
+                            Label(SettingsPage.hoverPanel.displayName, systemImage: SettingsPage.hoverPanel.icon)
+                        }
                         NavigationLink(value: SettingsPage.statsStrategy) {
                             Label(SettingsPage.statsStrategy.displayName, systemImage: SettingsPage.statsStrategy.icon)
                         }
@@ -92,6 +100,7 @@ struct SettingsView: View {
                 switch page {
                 case .general: GeneralSettingsView(appState: appState)
                 case .menuBar: MenuBarSettingsView(appState: appState)
+                case .hoverPanel: HoverPanelSettingsView(appState: appState)
                 case .statsStrategy: StatsStrategySettingsView(usageTracker: appState.usageTracker)
                 case .appRules: AppRulesSettingsView(appState: appState)
                 case .webRules: WebRulesSettingsView(webCategorizer: appState.webCategorizer)

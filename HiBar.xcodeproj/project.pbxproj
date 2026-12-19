@@ -22,6 +22,8 @@
 		FE0000BB2F990000DEADBEEF /* StatsDashboardView.swift in Sources */ = {isa = PBXBuildFile; fileRef = FE0000AB2F990000DEADBEEF /* StatsDashboardView.swift */; };
 		FE0000BC2F990000DEADBEEF /* MenuBarConfig.swift in Sources */ = {isa = PBXBuildFile; fileRef = FE0000AC2F990000DEADBEEF /* MenuBarConfig.swift */; };
 		FE0000BD2F990000DEADBEEF /* MenuBarSettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = FE0000AD2F990000DEADBEEF /* MenuBarSettingsView.swift */; };
+		FE0000BE2F990000DEADBEEF /* HoverPanelConfig.swift in Sources */ = {isa = PBXBuildFile; fileRef = FE0000AE2F990000DEADBEEF /* HoverPanelConfig.swift */; };
+		FE0000BF2F990000DEADBEEF /* HoverPanelSettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = FE0000AF2F990000DEADBEEF /* HoverPanelSettingsView.swift */; };
 		AE1000152F3D000100000001 /* PermissionBubbleManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = AE1000142F3D000100000001 /* PermissionBubbleManager.swift */; };
 		AE1000122F3C000100000001 /* DesktopPet in Resources */ = {isa = PBXBuildFile; fileRef = AE1000132F3C000100000001 /* DesktopPet */; };
 		AD33837F2EF90E2400B5A7F0 /* HiBarUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = AD33837E2EF90E2400B5A7F0 /* HiBarUITests.swift */; };
@@ -129,6 +131,8 @@
 		FE0000AB2F990000DEADBEEF /* StatsDashboardView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StatsDashboardView.swift; sourceTree = "<group>"; };
 		FE0000AC2F990000DEADBEEF /* MenuBarConfig.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MenuBarConfig.swift; sourceTree = "<group>"; };
 		FE0000AD2F990000DEADBEEF /* MenuBarSettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MenuBarSettingsView.swift; sourceTree = "<group>"; };
+		FE0000AE2F990000DEADBEEF /* HoverPanelConfig.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HoverPanelConfig.swift; sourceTree = "<group>"; };
+		FE0000AF2F990000DEADBEEF /* HoverPanelSettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HoverPanelSettingsView.swift; sourceTree = "<group>"; };
 		AE1000142F3D000100000001 /* PermissionBubbleManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PermissionBubbleManager.swift; sourceTree = "<group>"; };
 		AE1000132F3C000100000001 /* DesktopPet */ = {isa = PBXFileReference; lastKnownFileType = folder; path = DesktopPet; sourceTree = "<group>"; };
 		AD33837A2EF90E2400B5A7F0 /* HiBarUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = HiBarUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
@@ -316,6 +320,7 @@
 				AD33838E2EF9147700B5A7F0 /* InputView.swift */,
 				AD33838F2EF9147700B5A7F0 /* MenuBarView.swift */,
 				FE0000AD2F990000DEADBEEF /* MenuBarSettingsView.swift */,
+				FE0000AF2F990000DEADBEEF /* HoverPanelSettingsView.swift */,
 				AD33839A2EF92E4700B5A7F0 /* UsageStatsView.swift */,
 			);
 			path = Views;
@@ -354,6 +359,7 @@
 				FE0000A92F990000DEADBEEF /* ActivityTimeline.swift */,
 				FE0000AA2F990000DEADBEEF /* ProductivityMetrics.swift */,
 				FE0000AC2F990000DEADBEEF /* MenuBarConfig.swift */,
+				FE0000AE2F990000DEADBEEF /* HoverPanelConfig.swift */,
 				AD3383AE2EF9345B00B5A7F0 /* AppUsageTracker.swift */,
 			);
 				path = Models;
@@ -692,6 +698,8 @@
 				FE0000BB2F990000DEADBEEF /* StatsDashboardView.swift in Sources */,
 				FE0000BC2F990000DEADBEEF /* MenuBarConfig.swift in Sources */,
 				FE0000BD2F990000DEADBEEF /* MenuBarSettingsView.swift in Sources */,
+				FE0000BE2F990000DEADBEEF /* HoverPanelConfig.swift in Sources */,
+				FE0000BF2F990000DEADBEEF /* HoverPanelSettingsView.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

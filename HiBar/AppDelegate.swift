@@ -84,6 +84,7 @@ class AppDelegate: NSObject, NSApplicationDelegate {
         
         // 4. Setup Detail Panel (Hover)
         createDetailPanel()
+        observeDetailPanelLayoutChanges()
 
         // 4.5 Setup Desktop Pet
         desktopPetWindowController = DesktopPetWindowController(
@@ -406,6 +407,36 @@ class AppDelegate: NSObject, NSApplicationDelegate {
             .cornerRadius(8)
             
         detailPanel.contentView = NSHostingView(rootView: contentView)
+    }
+
+    private func observeDetailPanelLayoutChanges() {
+        HoverPanelConfig.shared.$sections
+            .receive(on: DispatchQueue.main)
+            .sink { [weak self] _ in
+                DispatchQueue.main.async { self?.resizeDetailPanelIfVisible() }
+            }
+            .store(in: &subscriptions)
+
+        appState.objectWillChange
+            .receive(on: DispatchQueue.main)
+            .sink { [weak self] _ in
+                DispatchQueue.main.async { self?.resizeDetailPanelIfVisible() }
+            }
+            .store(in: &subscriptions)
+    }
+
+    private func resizeDetailPanelIfVisible() {
+        guard detailPanel?.isVisible == true,
+              let button = statusItem.button,
+              let window = button.window else { return }
+        detailPanel.contentView?.layoutSubtreeIfNeeded()
+        let panelSize = detailPanel.contentView?.fittingSize ?? CGSize(width: 300, height: 100)
+        guard abs(detailPanel.frame.height - panelSize.height) > 0.5
+                || abs(detailPanel.frame.width - panelSize.width) > 0.5 else { return }
+        let buttonRect = window.convertToScreen(button.frame)
+        let x = buttonRect.origin.x + (buttonRect.width - panelSize.width) / 2
+        let y = buttonRect.origin.y - panelSize.height - 5
+        detailPanel.setFrame(NSRect(x: x, y: y, width: panelSize.width, height: panelSize.height), display: true)
     }
     
     func toggleDetailPersistence() {
