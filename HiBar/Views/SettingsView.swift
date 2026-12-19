@@ -121,6 +121,8 @@ private struct StatsStrategySettingsView: View {
     @State private var automationStatus: AutomationCheckStatus = .unknown
     @State private var automationStatusDetail: String? = nil
     @State private var isScreenCaptureAuthorized: Bool = WindowMonitor.shared.isScreenCaptureAuthorized()
+    @State private var browserPermissions: [String: AutomationPermission] = [:]
+    @AppStorage(WindowTitleSampler.enabledKey) private var recordWindowTitles: Bool = false
 
     private let windowRatioOptions: [Double] = [
         0.001, 0.002, 0.005,
@@ -243,6 +245,69 @@ private struct StatsStrategySettingsView: View {
                                 .foregroundColor(.secondary)
                                 .padding(.leading, Theme.labelWidth + 8)
                         }
+
+                        Divider().padding(.vertical, 4)
+
+                        // 运行中的浏览器逐个检测自动化权限
+                        let running = BrowserMonitor.shared.runningBrowsers
+                        VStack(alignment: .leading, spacing: 8) {
+                            HStack {
+                                Text(NSLocalizedString("浏览器网站采集权限", comment: ""))
+                                    .font(.system(size: 13, weight: .medium))
+                                Spacer()
+                                Button(NSLocalizedString("重新检测", comment: "")) {
+                                    refreshBrowserPermissions()
+                                }
+                                .controlSize(.small)
+                            }
+                            if running.isEmpty {
+                                Text(NSLocalizedString("当前没有运行中的受支持浏览器（Safari / Chrome / Edge / Arc / Brave / Vivaldi / Dia…）。", comment: ""))
+                                    .font(.caption)
+                                    .foregroundColor(.secondary)
+                            } else {
+                                ForEach(running, id: \.rawValue) { browser in
+                                    let perm = browserPermissions[browser.rawValue]
+                                    HStack(spacing: 8) {
+                                        Circle()
+                                            .fill(permissionColor(perm))
+                                            .frame(width: 7, height: 7)
+                                        Text(browser.displayName)
+                                            .font(.system(size: 12))
+                                        Text(permissionLabel(perm))
+                                            .font(.system(size: 11))
+                                            .foregroundColor(.secondary)
+                                        Spacer()
+                                        if perm == .denied {
+                                            Button(NSLocalizedString("打开设置", comment: "")) {
+                                                openAutomationSettings()
+                                            }
+                                            .controlSize(.small)
+                                        } else if perm != .granted {
+                                            Button(NSLocalizedString("授权", comment: "")) {
+                                                requestBrowserPermission(browser.rawValue)
+                                            }
+                                            .controlSize(.small)
+                                        }
+                                    }
+                                }
+                            }
+                        }
+
+                        Divider().padding(.vertical, 4)
+
+                        VStack(alignment: .leading, spacing: 4) {
+                            Toggle(NSLocalizedString("记录前台窗口标题（用于区分项目 / 文档）", comment: ""), isOn: $recordWindowTitles)
+                                .font(.system(size: 13))
+                            Text(NSLocalizedString("默认关闭。开启后需授予「屏幕录制」权限；标题仅保存在本机 ~/Library/Application Support/HiBar/activity/ 中。", comment: ""))
+                                .font(.caption)
+                                .foregroundColor(.secondary)
+                        }
+
+                        if usageTracker.cleanedMockDaysCount > 0 {
+                            Text(String(format: NSLocalizedString("已自动清理 %d 天早期演示假数据（原数据已备份至 Application Support/HiBar/backups/）。", comment: ""), usageTracker.cleanedMockDaysCount))
+                                .font(.caption)
+                                .foregroundColor(.secondary)
+                        }
                     }
                     .settingsCardStyle()
                 }
@@ -250,6 +315,9 @@ private struct StatsStrategySettingsView: View {
             .padding(.horizontal, Theme.horizontalPadding)
             .padding(.vertical, Theme.verticalPadding)
             .frame(maxWidth: .infinity, alignment: .leading)
+        }
+        .onAppear {
+            refreshBrowserPermissions()
         }
         .background(Theme.backgroundColor)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -336,6 +404,51 @@ private struct StatsStrategySettingsView: View {
             return String(format: "%.0f%%", percent)
         }
         return String(format: "%.1f%%", percent)
+    }
+
+    private func permissionColor(_ perm: AutomationPermission?) -> Color {
+        switch perm {
+        case .granted: return .green
+        case .denied: return .red
+        case .notDetermined: return .orange
+        default: return .secondary
+        }
+    }
+
+    private func permissionLabel(_ perm: AutomationPermission?) -> String {
+        switch perm {
+        case .granted: return NSLocalizedString("已授权", comment: "")
+        case .denied: return NSLocalizedString("已拒绝", comment: "")
+        case .notDetermined: return NSLocalizedString("未授权", comment: "")
+        case .notRunning: return NSLocalizedString("未运行", comment: "")
+        default: return NSLocalizedString("待检测", comment: "")
+        }
+    }
+
+    private func refreshBrowserPermissions() {
+        let running = BrowserMonitor.shared.runningBrowsers
+        DispatchQueue.global(qos: .userInitiated).async {
+            var next: [String: AutomationPermission] = [:]
+            for b in running {
+                next[b.rawValue] = BrowserMonitor.shared.automationPermission(for: b.rawValue, ask: false)
+            }
+            DispatchQueue.main.async {
+                browserPermissions = next
+                if next.values.contains(.granted) { automationStatus = .enabled }
+                else if next.values.contains(.denied) { automationStatus = .disabled }
+            }
+        }
+    }
+
+    private func requestBrowserPermission(_ bundleId: String) {
+        DispatchQueue.global(qos: .userInitiated).async {
+            let perm = BrowserMonitor.shared.automationPermission(for: bundleId, ask: true)
+            DispatchQueue.main.async {
+                browserPermissions[bundleId] = perm
+                if perm == .granted { automationStatus = .enabled }
+                else if perm == .denied { automationStatus = .disabled }
+            }
+        }
     }
 
     private func checkAutomationOnce() {

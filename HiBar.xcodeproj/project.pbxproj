@@ -17,6 +17,9 @@
 		AE10000C2F3C000100000001 /* DesktopPetView.swift in Sources */ = {isa = PBXBuildFile; fileRef = AE10000D2F3C000100000001 /* DesktopPetView.swift */; };
 		AE10000E2F3C000100000001 /* DesktopPetWindowController.swift in Sources */ = {isa = PBXBuildFile; fileRef = AE10000F2F3C000100000001 /* DesktopPetWindowController.swift */; };
 		FE0000B82F990000DEADBEEF /* HoverSettingsShortcut.swift in Sources */ = {isa = PBXBuildFile; fileRef = FE0000A82F990000DEADBEEF /* HoverSettingsShortcut.swift */; };
+		FE0000B92F990000DEADBEEF /* ActivityTimeline.swift in Sources */ = {isa = PBXBuildFile; fileRef = FE0000A92F990000DEADBEEF /* ActivityTimeline.swift */; };
+		FE0000BA2F990000DEADBEEF /* ProductivityMetrics.swift in Sources */ = {isa = PBXBuildFile; fileRef = FE0000AA2F990000DEADBEEF /* ProductivityMetrics.swift */; };
+		FE0000BB2F990000DEADBEEF /* StatsDashboardView.swift in Sources */ = {isa = PBXBuildFile; fileRef = FE0000AB2F990000DEADBEEF /* StatsDashboardView.swift */; };
 		AE1000152F3D000100000001 /* PermissionBubbleManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = AE1000142F3D000100000001 /* PermissionBubbleManager.swift */; };
 		AE1000122F3C000100000001 /* DesktopPet in Resources */ = {isa = PBXBuildFile; fileRef = AE1000132F3C000100000001 /* DesktopPet */; };
 		AD33837F2EF90E2400B5A7F0 /* HiBarUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = AD33837E2EF90E2400B5A7F0 /* HiBarUITests.swift */; };
@@ -120,6 +123,9 @@
 		AE10000D2F3C000100000001 /* DesktopPetView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DesktopPetView.swift; sourceTree = "<group>"; };
 		AE10000F2F3C000100000001 /* DesktopPetWindowController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DesktopPetWindowController.swift; sourceTree = "<group>"; };
 		FE0000A82F990000DEADBEEF /* HoverSettingsShortcut.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HoverSettingsShortcut.swift; sourceTree = "<group>"; };
+		FE0000A92F990000DEADBEEF /* ActivityTimeline.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ActivityTimeline.swift; sourceTree = "<group>"; };
+		FE0000AA2F990000DEADBEEF /* ProductivityMetrics.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProductivityMetrics.swift; sourceTree = "<group>"; };
+		FE0000AB2F990000DEADBEEF /* StatsDashboardView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StatsDashboardView.swift; sourceTree = "<group>"; };
 		AE1000142F3D000100000001 /* PermissionBubbleManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PermissionBubbleManager.swift; sourceTree = "<group>"; };
 		AE1000132F3C000100000001 /* DesktopPet */ = {isa = PBXFileReference; lastKnownFileType = folder; path = DesktopPet; sourceTree = "<group>"; };
 		AD33837A2EF90E2400B5A7F0 /* HiBarUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = HiBarUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
@@ -295,6 +301,7 @@
 				AE1000112F3C000100000001 /* Agent */,
 				AD910B122F0B912A005FC386 /* Dot */,
 				FE0000912F990000DEADBEEF /* Yunxiao */,
+				FE0000922F990000DEADBEEF /* Stats */,
 				ADFA541F2EFE73DE004E8DFA /* WhiteNoiseView.swift */,
 				AD3383D62EFBFF3400B5A7F0 /* Theme.swift */,
 				AD3383D42EFBA1AF00B5A7F0 /* TargetSettingsView.swift */,
@@ -342,6 +349,8 @@
 				AD3383B32EFA3FCB00B5A7F0 /* AppCategory.swift */,
 				AD3383B52EFA3FCB00B5A7F0 /* UsageCategorizer.swift */,
 				AD3383B42EFA3FCB00B5A7F0 /* UsageStatsEngine.swift */,
+				FE0000A92F990000DEADBEEF /* ActivityTimeline.swift */,
+				FE0000AA2F990000DEADBEEF /* ProductivityMetrics.swift */,
 				AD3383AE2EF9345B00B5A7F0 /* AppUsageTracker.swift */,
 			);
 				path = Models;
@@ -409,6 +418,14 @@
 				FE0000A42F990000DEADBEEF /* QuickNotesView.swift */,
 			);
 			path = Yunxiao;
+			sourceTree = "<group>";
+		};
+		FE0000922F990000DEADBEEF /* Stats */ = {
+			isa = PBXGroup;
+			children = (
+				FE0000AB2F990000DEADBEEF /* StatsDashboardView.swift */,
+			);
+			path = Stats;
 			sourceTree = "<group>";
 		};
 		AD910B122F0B912A005FC386 /* Dot */ = {
@@ -668,6 +685,9 @@
 				ADFA54222EFE73E4004E8DFA /* AudioManager.swift in Sources */,
 				AD3383C82EFA765400B5A7F0 /* MenuBarHostingView.swift in Sources */,
 				AD3383B72EFA3FCB00B5A7F0 /* UsageStatsEngine.swift in Sources */,
+				FE0000B92F990000DEADBEEF /* ActivityTimeline.swift in Sources */,
+				FE0000BA2F990000DEADBEEF /* ProductivityMetrics.swift in Sources */,
+				FE0000BB2F990000DEADBEEF /* StatsDashboardView.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

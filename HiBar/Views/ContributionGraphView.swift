@@ -113,7 +113,7 @@ struct ContributionGraphView: View {
             
             // 计算高效工作时间
             let productiveDuration = summary.categoryBreakdown.reduce(0.0) { total, item in
-                let category = AppCategory(rawValue: item.key) ?? .uncategorized
+                let category = AppCategory(storedValue: item.key) ?? .uncategorized
                 return total + (category.isProductive ? item.value : 0)
             }
             let pHours = Int(productiveDuration / 3600)
@@ -144,7 +144,7 @@ struct ContributionGraphView: View {
                 
                 let sortedCategories = summary.categoryBreakdown.sorted { $0.value > $1.value }
                 ForEach(sortedCategories.prefix(5), id: \.key) { key, value in
-                    let category = AppCategory(rawValue: key) ?? .uncategorized
+                    let category = AppCategory(storedValue: key) ?? .uncategorized
                     let h = Int(value / 3600)
                     let m = Int((value.truncatingRemainder(dividingBy: 3600)) / 60)
                     

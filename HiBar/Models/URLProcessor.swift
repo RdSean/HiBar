@@ -36,4 +36,16 @@ struct URLProcessor {
         // 只保留 path，去除 query 和 fragment
         return url.path
     }
+
+    /// 落盘用的网址：只保留 scheme://host/path，去掉 query / fragment（可能含 token 等敏感信息），限制长度
+    static func sanitizedURL(_ urlString: String) -> String? {
+        guard var comps = URLComponents(string: urlString), let host = comps.host, !host.isEmpty else { return nil }
+        guard comps.scheme == "http" || comps.scheme == "https" else { return nil }
+        comps.query = nil
+        comps.fragment = nil
+        comps.user = nil
+        comps.password = nil
+        guard let s = comps.string else { return nil }
+        return s.count > 300 ? String(s.prefix(300)) : s
+    }
 }

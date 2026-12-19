@@ -4,6 +4,8 @@
 <dict>
 	<key>LSUIElement</key>
 	<true/>
+	<key>NSAppleEventsUsageDescription</key>
+	<string>HiBar 需要读取浏览器当前标签页的网址，用于统计各网站的使用时长与分类（只记录域名和路径，数据仅保存在本机）。</string>
 	<key>NSCalendarsFullAccessUsageDescription</key>
 	<string>HiBar 需要读取你的日历：在快捷记事里选择要写入的日历、检查时间冲突，并在日历中定位或删除已添加的日程。</string>
 	<key>NSCalendarsWriteOnlyAccessUsageDescription</key>

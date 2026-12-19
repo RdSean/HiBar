@@ -81,8 +81,11 @@ class AppUsageTracker: ObservableObject {
     private let idleAppName = NSLocalizedString("Idle", comment: "App name for idle time")
     
     private let statsEngine = UsageStatsEngine()
+    let activityStore = ActivityStore.shared
     var webCategorizer: WebCategorizer { statsEngine.webCategorizer } // Expose for UI
     var appCategorizer: AppCategorizer? { statsEngine.appCategorizer } // Expose for UI
+    @Published private(set) var lastBackupURL: URL? = nil
+    @Published private(set) var cleanedMockDaysCount: Int = UserDefaults.standard.integer(forKey: "cleanedMockDaysCount")
     
     private var categorizerCancellables = Set<AnyCancellable>()
     
@@ -190,14 +193,143 @@ class AppUsageTracker: ObservableObject {
         loadStats()
 
         WindowMonitor.shared.minWindowAreaRatio = CGFloat(minWindowAreaRatio)
-        
-        // 如果历史数据为空，加载 Mock 数据以便观察热力图效果
-        if historyUsageStats.isEmpty {
-            loadMockData()
-        }
-        
+
+        // 清理早期版本自动生成的 Mock 数据（2025-12-21 及以前且没有 appStats 的条目；先备份）
+        cleanupLegacyMockDataIfNeeded()
+
+        // 监听时间线刷新，驱动仪表盘更新
+        activityStore.$revision
+            .receive(on: DispatchQueue.main)
+            .sink { [weak self] _ in
+                self?.objectWillChange.send()
+            }
+            .store(in: &cancellables)
+
         // Setup new tracking logic
         setupTracking()
+    }
+
+    // MARK: - 效率指标查询
+
+    func metrics(for date: String) -> DayProductivityMetrics {
+        if let day = activityStore.day(for: date), !day.segments.isEmpty {
+            return ProductivityMetricsCalculator.compute(
+                day: day,
+                appCategorizer: appCategorizer,
+                webCategorizer: webCategorizer
+            )
+        }
+        if date == lastSaveDate {
+            let todaySummary = statsEngine.createSummary(
+                date: date,
+                dailyStats: dailyStats,
+                totalSwitches: totalSwitches,
+                hourlyActivity: currentHourlyActivity,
+                hourlyIdleDuration: currentIdleHourlyActivity
+            )
+            return ProductivityMetricsCalculator.compute(
+                summary: todaySummary,
+                appCategorizer: appCategorizer,
+                webCategorizer: webCategorizer
+            )
+        }
+        if let summary = historyUsageStats.first(where: { $0.date == date }) {
+            return ProductivityMetricsCalculator.compute(
+                summary: summary,
+                appCategorizer: appCategorizer,
+                webCategorizer: webCategorizer
+            )
+        }
+        return .empty(date: date)
+    }
+
+    /// 包含今天和所有历史日期的可用日期列表（倒序）
+    var availableDates: [String] {
+        var dates = Set(historyUsageStats.map(\.date))
+        dates.insert(lastSaveDate)
+        return dates.sorted(by: >)
+    }
+
+    /// 最近 7 天（含 endDate）趋势数据
+    func weeklyTrend(endingOn endDate: String) -> [DailyTrendPoint] {
+        guard let end = Self.dateFormatter.date(from: endDate) else { return [] }
+        let cal = Calendar.current
+        let labelFmt = DateFormatter()
+        labelFmt.dateFormat = "M/d"
+        var points: [DailyTrendPoint] = []
+        for offset in stride(from: -6, through: 0, by: 1) {
+            guard let d = cal.date(byAdding: .day, value: offset, to: end) else { continue }
+            let ds = Self.dateFormatter.string(from: d)
+            let m = metrics(for: ds)
+            points.append(DailyTrendPoint(
+                id: ds, date: ds, label: labelFmt.string(from: d),
+                activeDuration: m.activeDuration,
+                productiveDuration: m.productiveDuration,
+                distractingDuration: m.distractingDuration,
+                score: m.productivityScore
+            ))
+        }
+        return points
+    }
+
+    /// 上周同一天的得分对比（返回差值）
+    func lastWeekSameDayScoreDelta(for date: String) -> Int? {
+        guard let d = Self.dateFormatter.date(from: date),
+              let prev = Calendar.current.date(byAdding: .day, value: -7, to: d),
+              let curScore = metrics(for: date).productivityScore,
+              let prevScore = metrics(for: Self.dateFormatter.string(from: prev)).productivityScore else {
+            return nil
+        }
+        return curScore - prevScore
+    }
+
+    /// 历史和今天用过的所有 App（用于规则管理页展示）
+    func allUsedApps() -> [(appName: String, bundleId: String?, duration: TimeInterval)] {
+        var acc: [String: (name: String, bundleId: String?, duration: TimeInterval)] = [:]
+        func merge(name: String, bundleId: String?, duration: TimeInterval) {
+            guard name != idleAppName, name != "Idle" else { return }
+            let key = bundleId ?? "name:\(name)"
+            if let old = acc[key] {
+                acc[key] = (old.name.isEmpty ? name : old.name, old.bundleId ?? bundleId, old.duration + duration)
+            } else {
+                acc[key] = (name, bundleId, duration)
+            }
+        }
+        for (name, stats) in dailyStats {
+            merge(name: name, bundleId: stats.bundleId, duration: stats.durationInSeconds)
+        }
+        for summary in historyUsageStats {
+            for (name, stats) in summary.appStats {
+                merge(name: name, bundleId: stats.bundleId, duration: stats.durationInSeconds)
+            }
+        }
+        return acc.values.map { ($0.name, $0.bundleId, $0.duration) }.sorted { $0.duration > $1.duration }
+    }
+
+    private func cleanupLegacyMockDataIfNeeded() {
+        let key = "didCleanupLegacyMockData_v1"
+        guard !UserDefaults.standard.bool(forKey: key) else { return }
+        let mockCandidates = historyUsageStats.filter { $0.date <= "2025-12-21" && $0.appStats.isEmpty }
+        guard !mockCandidates.isEmpty else {
+            UserDefaults.standard.set(true, forKey: key)
+            return
+        }
+        // 先完整备份
+        let base = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first
+            ?? URL(fileURLWithPath: NSTemporaryDirectory())
+        let backupDir = base.appendingPathComponent("HiBar/backups", isDirectory: true)
+        try? FileManager.default.createDirectory(at: backupDir, withIntermediateDirectories: true)
+        let backupURL = backupDir.appendingPathComponent("history-before-mock-cleanup-\(lastSaveDate).json")
+        if let data = try? JSONEncoder().encode(historyUsageStats) {
+            try? data.write(to: backupURL, options: .atomic)
+            lastBackupURL = backupURL
+        }
+        historyUsageStats.removeAll { $0.date <= "2025-12-21" && $0.appStats.isEmpty }
+        cleanedMockDaysCount = mockCandidates.count
+        UserDefaults.standard.set(cleanedMockDaysCount, forKey: "cleanedMockDaysCount")
+        UserDefaults.standard.set(true, forKey: key)
+        saveStats()
+        NSLog("[HiBar][UsageTracker] Cleaned \(mockCandidates.count) legacy mock days; backup at \(backupURL.path)")
     }
     
     func recalculateHistoryStats() {
@@ -228,6 +360,11 @@ class AppUsageTracker: ObservableObject {
                         var updatedStats = stats
                         // Apply current categorization rules
                         updatedStats.category = self.statsEngine.appCategorizer?.categorize(appName: appName, bundleId: stats.bundleId) ?? .uncategorized
+                        for (domain, ws) in updatedStats.webStats {
+                            var updatedWS = ws
+                            updatedWS.category = self.statsEngine.webCategorizer.classify(url: "https://\(domain)/").category
+                            updatedStats.webStats[domain] = updatedWS
+                        }
                         summary.appStats[appName] = updatedStats
                     }
                     
@@ -241,6 +378,11 @@ class AppUsageTracker: ObservableObject {
             for (appName, stats) in updatedDaily {
                 var updatedStats = stats
                 updatedStats.category = self.statsEngine.appCategorizer?.categorize(appName: appName, bundleId: stats.bundleId) ?? .uncategorized
+                for (domain, ws) in updatedStats.webStats {
+                    var updatedWS = ws
+                    updatedWS.category = self.statsEngine.webCategorizer.classify(url: "https://\(domain)/").category
+                    updatedStats.webStats[domain] = updatedWS
+                }
                 updatedDaily[appName] = updatedStats
             }
             
@@ -300,9 +442,9 @@ class AppUsageTracker: ObservableObject {
     private let trackingInterval: TimeInterval = 1.0
     
     private func setupTracking() {
-        // Start Session Monitor (Already started in init)
-        // sessionMonitor.startMonitoring()
-        
+        // 后台采样浏览器当前网址（每 2 秒一次，避免在主线程执行 AppleScript）
+        BrowserMonitor.shared.start()
+
         // Start Tracking Loop
         trackingTimer = Timer.scheduledTimer(withTimeInterval: trackingInterval, repeats: true) { [weak self] _ in
             self?.trackUsage()
@@ -314,6 +456,7 @@ class AppUsageTracker: ObservableObject {
             .sink { [weak self] _ in
                 self?.checkDayTransition()
                 self?.saveStats()
+                self?.activityStore.saveIfNeeded()
             }
             .store(in: &cancellables)
     }
@@ -348,13 +491,48 @@ class AppUsageTracker: ObservableObject {
         // 2. Handle State
         switch effectiveState {
         case .active:
+            recordTimelineSample(isIdle: false)
             trackActiveUsage(visibleWindows: visibleWindows)
         case .idle:
+            recordTimelineSample(isIdle: true)
             trackIdleUsage()
         case .locked, .sleeping:
-            // Do not track usage
+            activityStore.record(nil, at: Date(), interval: trackingInterval)
             break
         }
+    }
+
+    private func recordTimelineSample(isIdle: Bool) {
+        let now = Date()
+        if isIdle {
+            activityStore.record(
+                ActivitySample(app: idleAppName, bundleId: nil, url: nil, title: nil, idle: true),
+                at: now, interval: trackingInterval
+            )
+            return
+        }
+        guard let app = NSWorkspace.shared.frontmostApplication,
+              app.activationPolicy == .regular,
+              let bundleId = app.bundleIdentifier else {
+            activityStore.record(nil, at: now, interval: trackingInterval)
+            return
+        }
+        let appName = app.localizedName ?? bundleId
+        let policy = exclusionManager.evaluate(bundleId: bundleId, appName: appName)
+        if policy == .hardExclude || policy == .idleTrigger || (policy == .softExclude && !includeSoftExcludedApps) {
+            activityStore.record(nil, at: now, interval: trackingInterval)
+            return
+        }
+        var sanitizedURL: String? = nil
+        if BrowserType.from(bundleId: bundleId) != .unknown,
+           let rawURL = BrowserMonitor.shared.currentURL(for: bundleId) {
+            sanitizedURL = URLProcessor.sanitizedURL(rawURL)
+        }
+        let windowTitle = WindowTitleSampler.shared.title(for: app.processIdentifier)
+        activityStore.record(
+            ActivitySample(app: appName, bundleId: bundleId, url: sanitizedURL, title: windowTitle, idle: false),
+            at: now, interval: trackingInterval
+        )
     }
     
     private func trackActiveUsage(visibleWindows: [WindowInfo]) {
@@ -602,83 +780,14 @@ class AppUsageTracker: ObservableObject {
            let decoded = try? JSONDecoder().decode([Int: Double].self, from: data) {
             self.currentIdleHourlyActivity = decoded
         }
-        
-        checkDayTransition()
-        
+        // 修复跨天丢数据：必须先加载昨天的明细，再执行 checkDayTransition() 结算
         if let data = UserDefaults.standard.data(forKey: "dailyAppUsageStats"),
            let decoded = try? JSONDecoder().decode([String: AppUsageStats].self, from: data) {
             self.dailyStats = decoded
         }
         self.totalSwitches = UserDefaults.standard.integer(forKey: "totalAppSwitches")
         self.isRecalculationNeeded = UserDefaults.standard.bool(forKey: "isRecalculationNeeded")
-    }
 
-    private func loadMockData() {
-        // 如果已经有历史数据，不再生成 mock
-        guard historyUsageStats.isEmpty else { return }
-        
-        DispatchQueue.global(qos: .utility).async { [weak self] in
-            guard let self = self else { return }
-            
-            let formatter = DateFormatter()
-            formatter.dateFormat = "yyyy-MM-dd"
-            
-            // 生成过去一年的 Mock 数据
-            guard let startDate = formatter.date(from: "2024-12-20"),
-                  let endDate = formatter.date(from: "2025-12-21") else { return }
-            
-            var mockHistory: [DailySummary] = []
-            let calendar = Calendar.current
-            let statsEngine = UsageStatsEngine()
-            
-            var currentDate = startDate
-            while currentDate <= endDate {
-                let dateString = formatter.string(from: currentDate)
-                
-                // 随机生成一些统计数据
-                let totalDuration = Double.random(in: 14400...28800) // 4-8 hours
-                let switches = Int.random(in: 50...200)
-                
-                var mockDailyStats: [String: AppUsageStats] = [:]
-                // 模拟几个主要分类的应用
-                let apps = [
-                    ("Xcode", "com.apple.dt.Xcode", AppCategory.development),
-                    ("Safari", "com.apple.Safari", AppCategory.productivity),
-                    ("Slack", "com.tinyspeck.slackmacgap", AppCategory.communication),
-                    ("Figma", "com.figma.Desktop", AppCategory.design)
-                ]
-                
-                for (name, bid, cat) in apps {
-                    var stats = AppUsageStats()
-                    stats.bundleId = bid
-                    stats.category = cat
-                    stats.durationInSeconds = totalDuration * Double.random(in: 0.1...0.4)
-                    mockDailyStats[name] = stats
-                }
-                
-                // 模拟每小时活跃度
-                var hourly: [Int: Double] = [:]
-                for h in 9...18 {
-                    hourly[h] = Double.random(in: 1800...3600)
-                }
-                
-                let summary = statsEngine.createSummary(
-                    date: dateString,
-                    dailyStats: mockDailyStats,
-                    totalSwitches: switches,
-                    hourlyActivity: hourly
-                )
-                mockHistory.append(summary)
-                
-                guard let nextDate = calendar.date(byAdding: .day, value: 1, to: currentDate) else { break }
-                currentDate = nextDate
-            }
-            
-            DispatchQueue.main.async {
-                self.historyUsageStats = mockHistory
-                // 同时持久化，这样下次启动就不用重新生成了
-                self.saveStats()
-            }
-        }
+        checkDayTransition()
     }
 }

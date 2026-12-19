@@ -58,6 +58,7 @@ class AppDelegate: NSObject, NSApplicationDelegate {
         YunxiaoService.shared.startAutoRefresh()
 
         // 0.2 注册全局快捷键（Option+W，可在设置里修改）
+        YunxiaoPanel.shared.configure(usageTracker: appState.usageTracker)
         registerYunxiaoHotkey()
 
         // 0.3 主菜单：accessory App 不显示菜单栏，但 ⌘, / ⌘Q / ⌘C ⌘V 等快捷键靠它分发

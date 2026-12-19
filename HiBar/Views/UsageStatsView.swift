@@ -4,7 +4,11 @@ struct UsageStatsView: View {
     @ObservedObject var usageTracker: AppUsageTracker
     @AppStorage("todayAppsLimit") var todayAppsLimit: Int = 15
     @AppStorage("hideIdleStats") var hideIdleStats: Bool = false
-    
+
+    private var todayMetrics: DayProductivityMetrics {
+        usageTracker.metrics(for: usageTracker.lastSaveDate)
+    }
+
     var sortedStats: [(key: String, value: AppUsageStats)] {
         let stats = usageTracker.dailyStats
         if hideIdleStats {
@@ -13,44 +17,37 @@ struct UsageStatsView: View {
         }
         return stats.sorted { $0.value.durationInSeconds > $1.value.durationInSeconds }
     }
-    
-    // 准备全量数据字典
+
+    // 准备全量数据字典（供热力图使用）
     private var fullHistoryData: [String: DailySummary] {
         var data: [String: DailySummary] = [:]
-        
-        // 1. 填入历史数据
+
         for summary in usageTracker.historyUsageStats {
             if hideIdleStats {
-                // 如果开启隐藏发呆，过滤掉历史记录中的发呆分类
                 var filteredBreakdown = summary.categoryBreakdown
                 filteredBreakdown.removeValue(forKey: AppCategory.idle.rawValue)
                 let filteredTotal = filteredBreakdown.values.reduce(0.0, +)
-                
-                let filteredSummary = DailySummary(
+                data[summary.date] = DailySummary(
                     date: summary.date,
                     totalDuration: filteredTotal,
                     totalSwitches: summary.totalSwitches,
-                    hourlyActivity: summary.hourlyActivity, 
+                    hourlyActivity: summary.hourlyActivity,
                     hourlyIdleDuration: summary.hourlyIdleDuration,
                     categoryBreakdown: filteredBreakdown
                 )
-                data[summary.date] = filteredSummary
             } else {
                 data[summary.date] = summary
             }
         }
-        
-        // 2. 填入（覆盖）今日数据
+
         let todayStats = hideIdleStats ? usageTracker.dailyStats.values.filter { $0.category != .idle } : Array(usageTracker.dailyStats.values)
         let todayTotal = todayStats.reduce(0.0) { $0 + $1.durationInSeconds }
         let todaySwitches = todayStats.reduce(0) { $0 + $1.switchCount }
-        
         var categoryBreakdown: [String: TimeInterval] = [:]
         for stats in todayStats {
             categoryBreakdown[stats.category.rawValue, default: 0] += stats.durationInSeconds
         }
-        
-        let todaySummary = DailySummary(
+        data[usageTracker.lastSaveDate] = DailySummary(
             date: usageTracker.lastSaveDate,
             totalDuration: todayTotal,
             totalSwitches: todaySwitches,
@@ -58,53 +55,40 @@ struct UsageStatsView: View {
             hourlyIdleDuration: usageTracker.currentIdleHourlyActivity,
             categoryBreakdown: categoryBreakdown
         )
-        data[usageTracker.lastSaveDate] = todaySummary
-        
+
         return data
     }
-    
+
     private var targetValue: Double {
         let maxVal = fullHistoryData.values.map { $0.totalDuration }.max() ?? usageTracker.dailyTargetDuration
         return max(maxVal, usageTracker.dailyTargetDuration)
     }
-    
-    // 分类统计汇总
-    private var categoryBreakdown: [(category: AppCategory, duration: TimeInterval)] {
-        var breakdown: [AppCategory: TimeInterval] = [:]
-        let statsToCount = hideIdleStats ? usageTracker.dailyStats.values.filter { $0.category != .idle } : Array(usageTracker.dailyStats.values)
-        for stats in statsToCount {
-            breakdown[stats.category, default: 0] += stats.durationInSeconds
-        }
-        return breakdown.map { (category: $0.key, duration: $0.value) }.sorted { $0.duration > $1.duration }
-    }
-    
-    private var categoryBreakdownView: some View {
-        let total = categoryBreakdown.reduce(0) { $0 + $1.duration }
+
+    private func categoryBreakdownView(_ m: DayProductivityMetrics) -> some View {
+        let items = m.categoryBreakdown.sorted { $0.value > $1.value }
+        let total = items.reduce(0) { $0 + $1.value }
         guard total > 0 else { return AnyView(EmptyView()) }
-        
+
         return AnyView(
             VStack(alignment: .leading, spacing: 6) {
                 GeometryReader { geo in
                     HStack(spacing: 1) {
-                        ForEach(categoryBreakdown, id: \.category.id) { item in
-                            let width = CGFloat(item.duration / total) * geo.size.width
+                        ForEach(items, id: \.key.id) { cat, dur in
+                            let width = CGFloat(dur / total) * geo.size.width
                             RoundedRectangle(cornerRadius: 1)
-                                .fill(item.category.color)
+                                .fill(cat.color)
                                 .frame(width: max(0, width), height: 4)
                         }
                     }
                 }
                 .frame(height: 4)
-                
-                // 分类图例
+
                 ScrollView(.horizontal, showsIndicators: false) {
-                    HStack(spacing: 12) {
-                        ForEach(categoryBreakdown, id: \.category.id) { item in
+                    HStack(spacing: 10) {
+                        ForEach(items.prefix(6), id: \.key.id) { cat, _ in
                             HStack(spacing: 4) {
-                                Circle()
-                                    .fill(item.category.color)
-                                    .frame(width: 6, height: 6)
-                                Text(item.category.displayName)
+                                Circle().fill(cat.color).frame(width: 6, height: 6)
+                                Text(cat.displayName)
                                     .font(.system(size: 9))
                                     .foregroundColor(.secondary)
                             }
@@ -114,93 +98,112 @@ struct UsageStatsView: View {
             }
         )
     }
-    
-    // 统计摘要
-    private var summaryText: some View {
-        let statsToCount = hideIdleStats ? usageTracker.dailyStats.values.filter { $0.category != .idle } : Array(usageTracker.dailyStats.values)
-        let todayTotal = statsToCount.reduce(0.0) { $0 + $1.durationInSeconds }
-        let hours = Int(todayTotal / 3600)
-        let minutes = Int((todayTotal.truncatingRemainder(dividingBy: 3600)) / 60)
-        
-        let productiveTotal = statsToCount.reduce(0.0) { total, stats in
-            total + (stats.category.isProductive ? stats.durationInSeconds : 0)
-        }
-        let pHours = Int(productiveTotal / 3600)
-        let pMinutes = Int((productiveTotal.truncatingRemainder(dividingBy: 3600)) / 60)
-        
-        let topApps = sortedStats.prefix(3).map { $0.key }.joined(separator: ", ")
-        
-        return VStack(alignment: .leading, spacing: 4) {
-            HStack(spacing: 8) {
-                Text(String(format: NSLocalizedString("Today: %dh %dm", comment: ""), hours, minutes))
-                    .font(.caption)
-                    .bold()
-                    .foregroundColor(.primary)
-                
-                Text(String(format: NSLocalizedString("Productive: %dh %dm", comment: ""), pHours, pMinutes))
-                    .font(.caption)
-                    .foregroundColor(.green)
+
+    /// 紧凑时间线条（悬停浮窗用）
+    @ViewBuilder
+    private func miniTimeline(_ m: DayProductivityMetrics) -> some View {
+        if m.hasTimeline, let first = m.firstActiveAt, let last = m.lastActiveAt, last > first {
+            let cal = Calendar.current
+            let dayStart = cal.date(bySettingHour: min(cal.component(.hour, from: first), 8), minute: 0, second: 0, of: first) ?? first
+            let dayEnd = max(last, dayStart.addingTimeInterval(3600))
+            let span = dayEnd.timeIntervalSince(dayStart)
+            GeometryReader { geo in
+                ZStack(alignment: .leading) {
+                    RoundedRectangle(cornerRadius: 3).fill(Color.primary.opacity(0.06))
+                    ForEach(m.timelineBlocks) { b in
+                        let x = max(0, b.start.timeIntervalSince(dayStart) / span) * geo.size.width
+                        let w = max(1, b.duration / span * geo.size.width)
+                        Rectangle()
+                            .fill(b.isIdle ? Color.secondary.opacity(0.22) : b.level.color)
+                            .frame(width: w)
+                            .offset(x: x)
+                    }
+                }
+                .clipShape(RoundedRectangle(cornerRadius: 3))
             }
-            
-            if !topApps.isEmpty {
-                Text(String(format: NSLocalizedString("Top Apps: %@", comment: ""), topApps))
-                    .font(.caption2)
-                    .foregroundColor(.secondary)
-                    .lineLimit(1)
-            }
+            .frame(height: 8)
         }
     }
 
-    private func getAppIcon(bundleId: String?, appName: String, category: AppCategory) -> NSImage {
-        // 1. 处理特殊情况：发呆 (Idle)
-        if category == .idle {
-            if let icon = NSImage(systemSymbolName: category.iconName, accessibilityDescription: nil) {
-                return icon
+    private func summaryHeader(_ m: DayProductivityMetrics) -> some View {
+        VStack(alignment: .leading, spacing: 6) {
+            HStack(spacing: 8) {
+                VStack(alignment: .leading, spacing: 1) {
+                    Text(NSLocalizedString("有效", comment: "")).font(.system(size: 9)).foregroundColor(.secondary)
+                    Text(ProductivityMetricsCalculator.formatDuration(m.activeDuration))
+                        .font(.system(size: 13, weight: .bold).monospacedDigit())
+                }
+                Divider().frame(height: 22)
+                VStack(alignment: .leading, spacing: 1) {
+                    Text(NSLocalizedString("得分", comment: "")).font(.system(size: 9)).foregroundColor(.secondary)
+                    Text(m.productivityScore.map { "\($0)" } ?? "—")
+                        .font(.system(size: 13, weight: .bold).monospacedDigit())
+                        .foregroundColor(scoreColor(m.productivityScore))
+                }
+                Divider().frame(height: 22)
+                VStack(alignment: .leading, spacing: 1) {
+                    Text(NSLocalizedString("专注", comment: "")).font(.system(size: 9)).foregroundColor(.secondary)
+                    Text(m.hasTimeline ? ProductivityMetricsCalculator.formatDuration(m.focusDuration) : "—")
+                        .font(.system(size: 13, weight: .bold).monospacedDigit())
+                        .foregroundColor(Color(red: 0.13, green: 0.66, blue: 0.53))
+                }
+                Spacer()
+                Button {
+                    (NSApp.delegate as? AppDelegate)?.hideDetail()
+                    YunxiaoPanel.shared.open(tab: .stats)
+                } label: {
+                    HStack(spacing: 2) {
+                        Text(NSLocalizedString("详情", comment: ""))
+                        Image(systemName: "arrow.up.right")
+                    }
+                    .font(.system(size: 10, weight: .medium))
+                    .foregroundColor(.accentColor)
+                }
+                .buttonStyle(.plain)
             }
+            miniTimeline(m)
         }
+    }
 
-        // 2. 优先通过 bundleId 获取 URL，再获取图标
-        if let bid = bundleId, let url = NSWorkspace.shared.urlForApplication(withBundleIdentifier: bid) {
-            return NSWorkspace.shared.icon(forFile: url.path)
-        }
-        
-        // 3. 备选方案：通过通用图标
-        return NSWorkspace.shared.icon(for: .application)
+    private func scoreColor(_ score: Int?) -> Color {
+        guard let s = score else { return .secondary }
+        if s >= 75 { return Color(red: 0.11, green: 0.55, blue: 0.95) }
+        if s >= 55 { return Color(red: 0.13, green: 0.66, blue: 0.53) }
+        if s >= 35 { return .orange }
+        return Color(red: 0.90, green: 0.26, blue: 0.24)
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
+        let m = todayMetrics
+        VStack(alignment: .leading, spacing: 10) {
             Text(NSLocalizedString("Usage History", comment: ""))
                 .font(.caption)
                 .bold()
                 .foregroundColor(.primary)
-                .padding(.top, 12)
-            
+                .padding(.top, 8)
+
             ContributionGraphView(
                 data: fullHistoryData,
                 targetValue: targetValue,
                 blockColor: .blue
             )
-            .padding(.bottom, 4)
-            
-            // 效率汇总
-            summaryText
-            
-            categoryBreakdownView
-            
+            .padding(.bottom, 2)
+
+            summaryHeader(m)
+            categoryBreakdownView(m)
+
             Divider()
-            
-            // 活跃时段图表
+
             ActivityPeriodView(hourlyActivity: usageTracker.getActivityFor24Hours(startingAt: 6, excludeIdle: hideIdleStats))
-                .frame(height: 160)
-            
+                .frame(height: 150)
+
             Divider()
-            
+
             Text(NSLocalizedString("Today's Apps", comment: ""))
                 .font(.caption)
                 .bold()
                 .foregroundColor(.primary)
-            
+
             ScrollView {
                 VStack(alignment: .leading, spacing: 6) {
                     if sortedStats.isEmpty {
@@ -211,10 +214,9 @@ struct UsageStatsView: View {
                     } else {
                         ForEach(sortedStats.prefix(todayAppsLimit), id: \.key) { app, stats in
                             HStack(spacing: 8) {
-                                Image(nsImage: getAppIcon(bundleId: stats.bundleId, appName: app, category: stats.category))
+                                Image(nsImage: AppIconUtils.getAppIcon(bundleId: stats.bundleId, appName: app, category: stats.category))
                                     .resizable()
                                     .frame(width: 16, height: 16)
-                                
                                 Text(app)
                                     .font(.caption)
                                     .lineLimit(1)

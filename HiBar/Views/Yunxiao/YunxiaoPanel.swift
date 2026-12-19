@@ -13,8 +13,18 @@ final class YunxiaoPanel: NSObject {
 
     private var panel: NSPanel?
     private var escMonitor: Any?
+    private var usageTracker: AppUsageTracker?
 
     private override init() {}
+
+    func configure(usageTracker: AppUsageTracker) {
+        self.usageTracker = usageTracker
+    }
+
+    func open(tab: HiPanelTab) {
+        UserDefaults.standard.set(tab.rawValue, forKey: "hiPanel.selectedTab")
+        open()
+    }
 
     func toggle() {
         let visible = panel?.isVisible ?? false
@@ -77,7 +87,8 @@ final class YunxiaoPanel: NSObject {
         p.hasShadow = true
         p.isReleasedWhenClosed = false
 
-        let content = HiPanelRootView()
+        let tracker = usageTracker ?? MainActor.assumeIsolated { (NSApp.delegate as? AppDelegate)?.appState.usageTracker } ?? AppUsageTracker()
+        let content = HiPanelRootView(usageTracker: tracker)
             .background(VisualEffectView(material: .hudWindow, blendingMode: .behindWindow))
             .cornerRadius(12)
         p.contentView = NSHostingView(rootView: content)

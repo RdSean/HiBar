@@ -1,50 +1,10 @@
 import Foundation
-import SwiftUI
 
-// 扩展 AppCategory，通过映射逻辑支持 WebCategory
-// 注意：WebCategory 本身不是顶层分类，它只是一种“来源分类”，最终需要映射到 AppCategory
+/// v1 的网站分类（coding / socialMedia / news …）已并入 `AppCategory`：App 和网站共用一套类别。
+/// 旧数据里的字符串在 `AppCategory(storedValue:)` 中自动映射。保留这个别名只为兼容旧代码引用。
+typealias WebCategory = AppCategory
 
-enum WebCategory: String, Codable, CaseIterable, Identifiable {
-    case coding         // 代码托管、文档
-    case learning       // 学习、课程
-    case socialMedia    // 社交媒体
-    case video          // 视频
-    case music          // 音乐
-    case news           // 新闻阅读
-    case shopping       // 购物
-    case design         // 设计
-    case communication  // 邮件、聊天
-    case utility        // 搜索、工具
-    case uncategorized  // 未分类
-    
-    var id: String { self.rawValue }
-    
-    var displayName: String {
-        // 直接复用 AppCategory 的 displayName
-        return self.appCategory.displayName
-    }
-    
-    var iconName: String {
-        return self.appCategory.iconName
-    }
-    
-    // 映射到顶层 AppCategory
-    var appCategory: AppCategory {
-        switch self {
-        case .coding: return .development
-        case .learning: return .education
-        case .socialMedia: return .social
-        case .video, .music: return .entertainment
-        case .news: return .productivity
-        case .shopping: return .shopping
-        case .design: return .design
-        case .communication: return .communication
-        case .utility: return .utility
-        case .uncategorized: return .uncategorized
-        }
-    }
-    
-    var color: Color {
-        return self.appCategory.color
-    }
+extension AppCategory {
+    /// 兼容 v1：WebCategory 曾需要映射到 AppCategory，现在两者是同一类型
+    var appCategory: AppCategory { self }
 }

@@ -99,48 +99,20 @@ class UsageStatsEngine {
         // 总是重新分类以确保规则变更能立即生效，且能利用最新的 bundleId 信息
         stats.category = categorizer.categorize(appName: appName, bundleId: stats.bundleId)
         
-        // 2. Browser / Web Categorization Logic
+        // 2. Browser / Web Categorization Logic (读后台缓存，不在主线程执行 AppleScript)
         if let bid = bundleId, let browserType = getBrowserType(from: bid) {
-            // If it is a browser, try to get current URL and categorize it
-            // Note: This is a synchronous call in update loop. 
-            // In production, we might want to cache the last active URL or fetch it asynchronously.
-            // For simplicity in this iteration, we fetch it here but be mindful of AppleScript perf.
-            
-            // Only fetch URL if duration > 0 (tracking time) or isSwitch (just switched to it)
-            // To avoid excessive AppleScript calls, we might want to rate limit this or only do it on switch/periodic checks.
-            // Here we do a simple check:
-            
-            if let url = BrowserMonitor.getActiveURL(for: browserType) {
-                let (webCat, domain) = webCategorizer.categorize(url: url)
-                
-                if let domain = domain {
-                    var webStat = stats.webStats[domain] ?? WebUsageStats(category: webCat)
-                    // If we are tracking duration, add it to this domain
-                    // NOTE: This assumes the user stayed on this domain for the whole 'duration'.
-                    // In reality, user might switch tabs. 
-                    // For V1, we assume active tab doesn't change frequently within the timer tick (1s or 60s).
+            if let url = BrowserMonitor.shared.currentURL(for: browserType.rawValue) {
+                let webClass = webCategorizer.classify(url: url)
+
+                if let domain = webClass.domain {
+                    var webStat = stats.webStats[domain] ?? WebUsageStats(category: webClass.category)
+                    webStat.category = webClass.category
                     if !isSwitch {
                         webStat.duration += duration
                     } else {
                         webStat.visitCount += 1
                     }
                     stats.webStats[domain] = webStat
-                    
-                    // Override App Category based on Web Category (Mapping)
-                    // E.g. Chrome is 'Productivity' by default, but if on YouTube, it becomes 'Entertainment'
-                    // This makes the top-level stats more accurate.
-                    // We only override if we have a valid mapping.
-                    // However, an App might visit multiple domains in one session. 
-                    // This simple override updates the *App's* category for the *entire* daily entry based on the *latest* domain, which is wrong.
-                    // We should probably NOT override the App's static category here, 
-                    // OR we need to split AppUsageStats into finer time slices (too complex for now).
-                    // BETTER APPROACH: 
-                    // Keep App Category static (e.g. Browser = Productivity/Utility).
-                    // BUT when calculating 'CategoryBreakdown' for the chart, we can look into webStats.
-                    
-                    // Alternative: Dynamic Category? 
-                    // For now, let's keep App Category as is (Productivity), 
-                    // but we can expose a 'Refined Category' in the UI if needed.
                 }
             }
         }

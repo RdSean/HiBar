@@ -1,9 +1,10 @@
 import SwiftUI
 
-/// 唤出面板的顶层 Tab：云效（需求/任务/缺陷）与快捷记事并列。
+/// 唤出面板的顶层 Tab：云效（需求/任务/缺陷）、快捷记事、效率统计并列。
 enum HiPanelTab: String, CaseIterable, Identifiable {
     case yunxiao
     case notes
+    case stats
 
     var id: String { rawValue }
 
@@ -11,20 +12,23 @@ enum HiPanelTab: String, CaseIterable, Identifiable {
         switch self {
         case .yunxiao: return NSLocalizedString("云效", comment: "云效 Tab")
         case .notes: return NSLocalizedString("记事", comment: "快捷记事 Tab")
+        case .stats: return NSLocalizedString("统计", comment: "效率统计 Tab")
         }
     }
 
-    /// ⌘1 / ⌘2 快速切换
+    /// ⌘1 / ⌘2 / ⌘3 快速切换
     var shortcut: KeyEquivalent {
         switch self {
         case .yunxiao: return "1"
         case .notes: return "2"
+        case .stats: return "3"
         }
     }
 }
 
 /// 面板根视图：根据顶层 Tab 切换内容，Tab 选择会被记住。
 struct HiPanelRootView: View {
+    @ObservedObject var usageTracker: AppUsageTracker
     @AppStorage("hiPanel.selectedTab") private var selectedTabRaw: String = HiPanelTab.yunxiao.rawValue
 
     private var selectedTab: Binding<HiPanelTab> {
@@ -41,6 +45,8 @@ struct HiPanelRootView: View {
                 YunxiaoPanelView(selectedTab: selectedTab)
             case .notes:
                 QuickNotesView(selectedTab: selectedTab)
+            case .stats:
+                StatsDashboardView(selectedTab: selectedTab, usageTracker: usageTracker)
             }
         }
         .frame(width: 800, height: 600)

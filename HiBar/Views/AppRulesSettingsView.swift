@@ -4,105 +4,99 @@ struct AppRulesSettingsView: View {
     @ObservedObject var appState: AppState
     @State private var searchText = ""
     @State private var selectedCategory: AppCategory?
+    @State private var showOnlyUncategorized = false
     @State private var showingAddRuleSheet = false
-    @State private var editingRule: (appName: String, bundleId: String?, category: AppCategory)? = nil
-    
-    // For adding/editing new rule
+
+    // For adding new rule
     @State private var newRuleAppName = ""
     @State private var newRuleBundleId: String? = nil
-    @State private var newRuleCategory: AppCategory = .productivity
-    
-    // For listing used apps
-    var usedApps: [String: String] { // appName -> bundleId
-        var apps: [String: String] = [:]
-        
-        // 1. From daily stats
-        for (name, stats) in appState.usageTracker.dailyStats {
-            if let bid = stats.bundleId {
-                apps[name] = bid
-            }
-        }
-        
-        // 2. From history
-        for _ in appState.usageTracker.historyUsageStats {
-            // 我们只需要统计有多少天有历史记录，不需要具体内容
-        }
-        
-        // 3. From user rules (if they have bundleId, though currently userRules key is just name)
-        // 获取所有配置了规则的应用
-        if let categorizer = categorizer {
-            for _ in categorizer.bundleIdRules {
-                // Try to find name for this bundleId? 
-                // We might not have reverse mapping easily unless we scan apps.
-                // But we can check if any known app has this bundleId.
-            }
-        }
-        
-        return apps
-    }
-    
+    @State private var newRuleCategory: AppCategory = .coding
+
     var categorizer: AppCategorizer? {
-        return appState.usageTracker.appCategorizer
+        appState.usageTracker.appCategorizer
     }
-    
-    var filteredRules: [(appName: String, bundleId: String?, category: AppCategory, isUserRule: Bool)] {
+
+    private struct RuleEntry: Identifiable {
+        let id: String
+        let appName: String
+        let bundleId: String?
+        let category: AppCategory
+        let level: ProductivityLevel
+        let isUserRule: Bool
+        let duration: TimeInterval
+    }
+
+    private var filteredRules: [RuleEntry] {
         guard let categorizer = categorizer else { return [] }
-        
-        var allRules: [(String, String?, AppCategory, Bool)] = []
-        var processedApps = Set<String>() // appName
-        var processedBundleIds = Set<String>()
-        
-        // 1. Add User Rules (Highest Priority)
+
+        var entries: [RuleEntry] = []
+        var seenBundleIds = Set<String>()
+        var seenNames = Set<String>()
+
+        // 1. 历史 + 今天用过的所有 App（按时长倒序，更贴近日常整理需求）
+        for used in appState.usageTracker.allUsedApps() {
+            let bid = used.bundleId
+            if let bid, !seenBundleIds.insert(bid).inserted { continue }
+            if bid == nil && !seenNames.insert(used.appName).inserted { continue }
+            seenNames.insert(used.appName)
+            let cat = categorizer.categorize(appName: used.appName, bundleId: bid)
+            let lv = categorizer.level(appName: used.appName, bundleId: bid, category: cat)
+            let isUser = categorizer.hasUserRule(appName: used.appName, bundleId: bid)
+            entries.append(RuleEntry(
+                id: bid ?? "name:\(used.appName)",
+                appName: used.appName,
+                bundleId: bid,
+                category: cat,
+                level: lv,
+                isUserRule: isUser,
+                duration: used.duration
+            ))
+        }
+
+        // 2. 用户规则里尚未出现在使用记录里的 App
         for (app, cat) in categorizer.userRules {
-            let bid = categorizer.nameToBundleId[app] ?? usedApps[app]
-            allRules.append((app, bid, cat, true))
-            processedApps.insert(app)
-            if let bid = bid {
-                processedBundleIds.insert(bid)
-            }
+            let bid = categorizer.nameToBundleId[app]
+            if let bid, seenBundleIds.contains(bid) { continue }
+            if seenNames.contains(app) { continue }
+            let lv = categorizer.level(appName: app, bundleId: bid, category: cat)
+            entries.append(RuleEntry(
+                id: bid ?? "name:\(app)",
+                appName: app,
+                bundleId: bid,
+                category: cat,
+                level: lv,
+                isUserRule: true,
+                duration: 0
+            ))
         }
-        
-        // 2. Add Used Apps (that are not covered by user rules)
-        for (app, bid) in usedApps {
-            // Check if this app name OR bundleId is already processed
-            let isProcessed = processedApps.contains(app) || processedBundleIds.contains(bid)
-            
-            if !isProcessed {
-                // Determine category using full logic
-                let cat = categorizer.categorize(appName: app, bundleId: bid)
-                allRules.append((app, bid, cat, false))
-                processedApps.insert(app)
-                processedBundleIds.insert(bid)
-            }
+
+        if showOnlyUncategorized {
+            entries = entries.filter { $0.category == .uncategorized }
+        } else if let category = selectedCategory {
+            entries = entries.filter { $0.category == category }
         }
-        
-        // 3. Optional: Add Default Rules (Only if we want to show ALL possible rules, 
-        // but user asked to hide uninstalled/unused ones. So we skip this or make it optional.)
-        // For now, let's stick to "Used Apps + User Rules".
-        
-        // Filter by search text
         if !searchText.isEmpty {
-            allRules = allRules.filter { $0.0.localizedCaseInsensitiveContains(searchText) }
+            entries = entries.filter {
+                $0.appName.localizedCaseInsensitiveContains(searchText)
+                    || ($0.bundleId?.localizedCaseInsensitiveContains(searchText) ?? false)
+            }
         }
-        
-        // Filter by category
-        if let category = selectedCategory {
-            allRules = allRules.filter { $0.2 == category }
+
+        return entries.sorted {
+            if $0.isUserRule != $1.isUserRule { return $0.isUserRule }
+            if $0.duration != $1.duration { return $0.duration > $1.duration }
+            return $0.appName < $1.appName
         }
-        
-        return allRules.sorted { $0.0 < $1.0 }
     }
-    
+
     var body: some View {
         VStack(spacing: 0) {
-            // Header / Filter Bar
-            HStack(spacing: 12) {
-                // Search Field
+            HStack(spacing: 10) {
                 HStack {
                     Image(systemName: "magnifyingglass")
                         .font(.system(size: 13))
                         .foregroundColor(.secondary)
-                    TextField(NSLocalizedString("Search Apps", comment: ""), text: $searchText)
+                    TextField(NSLocalizedString("搜索应用名或 Bundle ID…", comment: ""), text: $searchText)
                         .textFieldStyle(PlainTextFieldStyle())
                         .font(.system(size: 13))
                 }
@@ -111,20 +105,21 @@ struct AppRulesSettingsView: View {
                 .background(Color(NSColor.controlBackgroundColor))
                 .cornerRadius(8)
                 .overlay(RoundedRectangle(cornerRadius: 8).stroke(Color.secondary.opacity(0.15), lineWidth: 0.5))
-                
-                // Category Filter
+
+                Toggle(NSLocalizedString("仅未分类", comment: ""), isOn: $showOnlyUncategorized)
+                    .toggleStyle(.button)
+                    .controlSize(.regular)
+
                 Picker("", selection: $selectedCategory) {
-                    Text(NSLocalizedString("All Categories", comment: "")).tag(Optional<AppCategory>.none)
-                    ForEach(AppCategory.allCases) { category in
-                        HStack {
-                            Image(systemName: category.iconName)
-                            Text(category.displayName)
-                        }.tag(Optional(category))
+                    Text(NSLocalizedString("全部类别", comment: "")).tag(Optional<AppCategory>.none)
+                    ForEach(AppCategory.assignable) { category in
+                        Text(category.displayName).tag(Optional(category))
                     }
                 }
-                .frame(width: 140)
-                .controlSize(.regular)
-                
+                .labelsHidden()
+                .frame(width: 130)
+                .disabled(showOnlyUncategorized)
+
                 Button(action: { showingAddRuleSheet = true }) {
                     Image(systemName: "plus")
                         .font(.system(size: 12, weight: .semibold))
@@ -137,23 +132,45 @@ struct AppRulesSettingsView: View {
                 .buttonStyle(PlainButtonStyle())
             }
             .padding(.horizontal, Theme.horizontalPadding)
-            .padding(.vertical, 16)
+            .padding(.vertical, 14)
             .background(Theme.backgroundColor)
-            
+
             Divider()
-            
-            // Rules List
+
             List {
-                ForEach(filteredRules, id: \.appName) { rule in
-                    AppRuleRow(appName: rule.appName, bundleId: rule.bundleId, category: rule.category, isUserRule: rule.isUserRule, onCategoryChange: { newCategory in
-                        appState.usageTracker.appCategorizer?.addUserRule(appName: rule.appName, bundleId: rule.bundleId, category: newCategory)
-                    }) {
-                        deleteRule(appName: rule.appName, bundleId: rule.bundleId)
-                    }
+                ForEach(filteredRules) { rule in
+                    AppRuleRow(
+                        appName: rule.appName,
+                        bundleId: rule.bundleId,
+                        category: rule.category,
+                        level: rule.level,
+                        duration: rule.duration,
+                        isUserRule: rule.isUserRule,
+                        onCategoryChange: { newCategory in
+                            categorizer?.addUserRule(appName: rule.appName, bundleId: rule.bundleId, category: newCategory)
+                        },
+                        onLevelChange: { newLevel in
+                            categorizer?.setLevel(newLevel, appName: rule.appName, bundleId: rule.bundleId)
+                        },
+                        onDelete: {
+                            categorizer?.removeUserRule(appName: rule.appName, bundleId: rule.bundleId)
+                        }
+                    )
                     .listRowInsets(EdgeInsets(top: 0, leading: Theme.horizontalPadding, bottom: 0, trailing: Theme.horizontalPadding))
                 }
             }
             .listStyle(PlainListStyle())
+
+            Divider()
+            HStack {
+                Text(String(format: NSLocalizedString("共 %d 个应用（内置规则按 Bundle ID 匹配，兼容中英文系统名）", comment: ""), filteredRules.count))
+                    .font(.system(size: 11))
+                    .foregroundColor(.secondary)
+                Spacer()
+            }
+            .padding(.horizontal, Theme.horizontalPadding)
+            .padding(.vertical, 8)
+            .background(Theme.backgroundColor)
         }
         .background(Theme.backgroundColor)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -168,71 +185,64 @@ struct AppRulesSettingsView: View {
             addRuleSheet
         }
     }
-    
+
     var addRuleSheet: some View {
         VStack(spacing: 20) {
-            Text(editingRule == nil ? NSLocalizedString("Add Custom Rule", comment: "") : NSLocalizedString("Edit Rule", comment: ""))
+            Text(NSLocalizedString("添加自定义应用规则", comment: ""))
                 .font(.headline)
-            
+
             Form {
-                // App Selection Row
                 HStack {
-                    Text(NSLocalizedString("Application:", comment: ""))
+                    Text(NSLocalizedString("应用:", comment: ""))
                         .frame(width: 80, alignment: .trailing)
-                    
+
                     if !newRuleAppName.isEmpty {
-                        // Show selected app info
                         HStack {
                             Image(nsImage: AppIconUtils.getAppIcon(bundleId: newRuleBundleId, appName: newRuleAppName, category: .uncategorized))
                                 .resizable()
                                 .frame(width: 24, height: 24)
                             Text(newRuleAppName)
                             Spacer()
-                            if editingRule == nil {
-                                Button(action: {
-                                    newRuleAppName = ""
-                                    newRuleBundleId = nil
-                                }) {
-                                    Image(systemName: "xmark.circle.fill")
-                                        .foregroundColor(.secondary)
-                                }
-                                .buttonStyle(PlainButtonStyle())
+                            Button(action: {
+                                newRuleAppName = ""
+                                newRuleBundleId = nil
+                            }) {
+                                Image(systemName: "xmark.circle.fill")
+                                    .foregroundColor(.secondary)
                             }
+                            .buttonStyle(PlainButtonStyle())
                         }
                         .padding(4)
                         .background(Color(NSColor.controlBackgroundColor))
                         .cornerRadius(6)
                     } else {
-                        Button(NSLocalizedString("Select App...", comment: "")) {
+                        Button(NSLocalizedString("选择应用...", comment: "")) {
                             selectAppFromFile()
                         }
                     }
                 }
-                
-                Picker(NSLocalizedString("Category", comment: ""), selection: $newRuleCategory) {
-                    ForEach(AppCategory.allCases) { category in
-                        HStack {
-                            Image(systemName: category.iconName)
-                            Text(category.displayName)
-                        }.tag(category)
+
+                Picker(NSLocalizedString("类别", comment: ""), selection: $newRuleCategory) {
+                    ForEach(AppCategory.assignable) { category in
+                        Text(category.displayName).tag(category)
                     }
                 }
             }
             .padding()
-            
+
             HStack {
-                Button(NSLocalizedString("Cancel", comment: "")) {
+                Button(NSLocalizedString("取消", comment: "")) {
                     showingAddRuleSheet = false
                     newRuleAppName = ""
                     newRuleBundleId = nil
-                    editingRule = nil
                 }
                 .keyboardShortcut(.cancelAction)
-                
-                Button(editingRule == nil ? NSLocalizedString("Add", comment: "") : NSLocalizedString("Save", comment: "")) {
-                    addRule()
+
+                Button(NSLocalizedString("添加", comment: "")) {
+                    categorizer?.addUserRule(appName: newRuleAppName, bundleId: newRuleBundleId, category: newRuleCategory)
+                    newRuleAppName = ""
+                    newRuleBundleId = nil
                     showingAddRuleSheet = false
-                    editingRule = nil
                 }
                 .keyboardShortcut(.defaultAction)
                 .disabled(newRuleAppName.isEmpty)
@@ -242,7 +252,7 @@ struct AppRulesSettingsView: View {
         .frame(width: 400)
         .padding()
     }
-    
+
     func selectAppFromFile() {
         let panel = NSOpenPanel()
         panel.allowedContentTypes = [.application]
@@ -250,39 +260,28 @@ struct AppRulesSettingsView: View {
         panel.canChooseDirectories = false
         panel.canChooseFiles = true
         panel.directoryURL = URL(fileURLWithPath: "/Applications")
-        
+
         panel.begin { response in
             if response == .OK, let url = panel.url {
                 if let bundle = Bundle(url: url) {
-                    self.newRuleAppName = bundle.localizedInfoDictionary?["CFBundleDisplayName"] as? String 
-                                        ?? bundle.infoDictionary?["CFBundleDisplayName"] as? String 
-                                        ?? bundle.infoDictionary?["CFBundleName"] as? String 
-                                        ?? url.deletingPathExtension().lastPathComponent
+                    self.newRuleAppName = bundle.localizedInfoDictionary?["CFBundleDisplayName"] as? String
+                        ?? bundle.infoDictionary?["CFBundleDisplayName"] as? String
+                        ?? bundle.infoDictionary?["CFBundleName"] as? String
+                        ?? url.deletingPathExtension().lastPathComponent
                     self.newRuleBundleId = bundle.bundleIdentifier
                 } else {
-                    // Fallback for apps that might not be bundles (rare)
                     self.newRuleAppName = url.deletingPathExtension().lastPathComponent
                     self.newRuleBundleId = nil
                 }
             }
         }
     }
-    
-    func addRule() {
-        categorizer?.addUserRule(appName: newRuleAppName, bundleId: newRuleBundleId, category: newRuleCategory)
-        newRuleAppName = ""
-        newRuleBundleId = nil
-    }
-    
-    func deleteRule(appName: String, bundleId: String?) {
-        categorizer?.removeUserRule(appName: appName, bundleId: bundleId)
-    }
 }
 
 struct CategoryTag: View {
     let category: AppCategory
     var showIcon: Bool = true
-    
+
     var body: some View {
         HStack(spacing: 4) {
             if showIcon {
@@ -304,49 +303,70 @@ struct CategoryTag: View {
     }
 }
 
+struct ProductivityLevelBadge: View {
+    let level: ProductivityLevel
+
+    var body: some View {
+        Text(level.shortName)
+            .font(.system(size: 10, weight: .bold).monospacedDigit())
+            .padding(.horizontal, 6)
+            .padding(.vertical, 3)
+            .background(level.color.opacity(0.18))
+            .foregroundColor(level.color)
+            .clipShape(RoundedRectangle(cornerRadius: 5))
+    }
+}
+
 struct AppRuleRow: View {
     let appName: String
     let bundleId: String?
     let category: AppCategory
+    let level: ProductivityLevel
+    let duration: TimeInterval
     let isUserRule: Bool
     let onCategoryChange: (AppCategory) -> Void
+    let onLevelChange: (ProductivityLevel?) -> Void
     let onDelete: () -> Void
-    
+
     var body: some View {
-        HStack(spacing: 12) {
-            // App Icon
+        HStack(spacing: 10) {
             Image(nsImage: AppIconUtils.getAppIcon(bundleId: bundleId, appName: appName, category: category))
                 .resizable()
-                .frame(width: 28, height: 28)
-            
+                .frame(width: 26, height: 26)
+
             VStack(alignment: .leading, spacing: 2) {
                 HStack(spacing: 6) {
                     Text(appName)
-                        .font(.system(size: 13, weight: .regular))
-                    
+                        .font(.system(size: 13))
+                        .lineLimit(1)
                     if isUserRule {
                         Image(systemName: "person.fill")
-                            .font(.system(size: 10))
-                            .foregroundColor(.secondary.opacity(0.7))
-                            .help(NSLocalizedString("Custom User Rule", comment: ""))
+                            .font(.system(size: 9))
+                            .foregroundColor(.accentColor)
+                            .help(NSLocalizedString("自定义规则", comment: ""))
                     }
                 }
-                
-                if let bid = bundleId {
-                    Text(bid)
-                        .font(.system(size: 10))
-                        .foregroundColor(.secondary.opacity(0.6))
-                        .lineLimit(1)
+                HStack(spacing: 6) {
+                    if let bid = bundleId {
+                        Text(bid)
+                            .font(.system(size: 10))
+                            .foregroundColor(.secondary.opacity(0.7))
+                            .lineLimit(1)
+                    }
+                    if duration >= 60 {
+                        Text("· \(ProductivityMetricsCalculator.formatDuration(duration))")
+                            .font(.system(size: 10).monospacedDigit())
+                            .foregroundColor(.secondary)
+                    }
                 }
             }
-            
+
             Spacer()
-            
-            // Category Menu Tag
+
             Menu {
-                ForEach(AppCategory.allCases) { cat in
+                ForEach(AppCategory.assignable) { cat in
                     Button(action: { onCategoryChange(cat) }) {
-                        Label(cat.displayName, systemImage: cat.iconName)
+                        Text(cat == category ? "\(cat.displayName)    ✓" : cat.displayName)
                     }
                 }
             } label: {
@@ -354,18 +374,32 @@ struct AppRuleRow: View {
             }
             .menuStyle(.borderlessButton)
             .fixedSize()
-            
+
+            Menu {
+                ForEach(ProductivityLevel.allCases.reversed()) { lv in
+                    Button(action: { onLevelChange(lv) }) {
+                        Text(lv == level ? "\(lv.shortName) \(lv.displayName)    ✓" : "\(lv.shortName) \(lv.displayName)")
+                    }
+                }
+                Divider()
+                Button(NSLocalizedString("恢复类别默认", comment: "")) { onLevelChange(nil) }
+            } label: {
+                ProductivityLevelBadge(level: level)
+            }
+            .menuStyle(.borderlessButton)
+            .fixedSize()
+
             if isUserRule {
                 Button(action: onDelete) {
                     Image(systemName: "trash")
                         .font(.system(size: 12))
-                        .foregroundColor(.secondary.opacity(0.6))
+                        .foregroundColor(.secondary.opacity(0.7))
                 }
                 .buttonStyle(PlainButtonStyle())
-                .padding(.leading, 4)
+                .help(NSLocalizedString("重置为默认规则", comment: ""))
             }
         }
-        .padding(.vertical, 6)
+        .padding(.vertical, 5)
         .padding(.horizontal, 4)
     }
 }
