@@ -193,6 +193,7 @@ final class DesktopPetWindowController {
     func hide() {
         endNativeDrag()
         stopEyeTracking()
+        HoverSettingsShortcut.shared.setHovering(false, source: "desktopPet")
         panel.orderOut(nil)
     }
 
@@ -331,9 +332,16 @@ final class DesktopPetWindowController {
             repeats: true
         ) { [weak self] _ in
             Task { @MainActor [weak self] in
+                self?.updateHoverShortcut()
                 self?.updateEyeTracking()
             }
         }
+    }
+
+    /// 鼠标在宠物上时启用「⌘, 打开设置」（复用眼球追踪的定时器，无需额外权限）
+    private func updateHoverShortcut() {
+        let hovering = panel.isVisible && panel.frame.contains(NSEvent.mouseLocation)
+        HoverSettingsShortcut.shared.setHovering(hovering, source: "desktopPet")
     }
 
     private func stopEyeTracking() {

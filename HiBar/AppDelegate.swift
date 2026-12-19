@@ -59,6 +59,13 @@ class AppDelegate: NSObject, NSApplicationDelegate {
 
         // 0.2 注册全局快捷键（Option+W，可在设置里修改）
         registerYunxiaoHotkey()
+
+        // 0.3 主菜单：accessory App 不显示菜单栏，但 ⌘, / ⌘Q / ⌘C ⌘V 等快捷键靠它分发
+        setupMainMenu()
+        // 悬停在菜单栏图标 / 详情浮窗 / 桌面宠物上时，⌘, 打开设置
+        HoverSettingsShortcut.shared.onTrigger = { [weak self] in
+            self?.openSettings()
+        }
         
         // 1. Create Status Item
         statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
@@ -211,6 +218,9 @@ class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     @objc func openSettings() {
+        // 云效面板层级更高，先收起，避免设置窗口被挡住
+        YunxiaoPanel.shared.close()
+        if !isDetailPersistent { detailPanel?.orderOut(nil) }
         if settingsWindow == nil {
             let settingsView = SettingsView(appState: appState)
             let window = NSWindow(
@@ -235,6 +245,54 @@ class AppDelegate: NSObject, NSApplicationDelegate {
 
     @objc func quitApp() {
         NSApplication.shared.terminate(nil)
+    }
+
+    // MARK: - 主菜单
+
+    /// accessory App 没有可见的菜单栏，但 AppKit 仍通过 mainMenu 分发菜单快捷键。
+    /// 之前没有 mainMenu，所以在云效面板、设置窗口里按 ⌘, 无响应，输入框里 ⌘C/⌘V 也可能失效。
+    private func setupMainMenu() {
+        let mainMenu = NSMenu()
+
+        // App 菜单
+        let appItem = NSMenuItem()
+        let appMenu = NSMenu()
+        let settingsItem = NSMenuItem(title: NSLocalizedString("Settings", comment: "Settings") + "…",
+                                      action: #selector(openSettings), keyEquivalent: ",")
+        settingsItem.target = self
+        appMenu.addItem(settingsItem)
+        appMenu.addItem(.separator())
+        // 不给 ⌘Q：唤出云效面板时 HiBar 会成为前台，避免顺手 ⌘Q 把常驻的菜单栏 App 退出
+        let quitItem = NSMenuItem(title: NSLocalizedString("Quit", comment: "Quit"),
+                                  action: #selector(quitApp), keyEquivalent: "")
+        quitItem.target = self
+        appMenu.addItem(quitItem)
+        appItem.submenu = appMenu
+        mainMenu.addItem(appItem)
+
+        // Edit 菜单：标准选择器发给第一响应者（输入框）
+        let editItem = NSMenuItem()
+        let editMenu = NSMenu(title: "Edit")
+        editMenu.addItem(withTitle: "Undo", action: Selector(("undo:")), keyEquivalent: "z")
+        let redo = editMenu.addItem(withTitle: "Redo", action: Selector(("redo:")), keyEquivalent: "z")
+        redo.keyEquivalentModifierMask = [.command, .shift]
+        editMenu.addItem(.separator())
+        editMenu.addItem(withTitle: "Cut", action: #selector(NSText.cut(_:)), keyEquivalent: "x")
+        editMenu.addItem(withTitle: "Copy", action: #selector(NSText.copy(_:)), keyEquivalent: "c")
+        editMenu.addItem(withTitle: "Paste", action: #selector(NSText.paste(_:)), keyEquivalent: "v")
+        editMenu.addItem(withTitle: "Select All", action: #selector(NSText.selectAll(_:)), keyEquivalent: "a")
+        editItem.submenu = editMenu
+        mainMenu.addItem(editItem)
+
+        // Window 菜单
+        let windowItem = NSMenuItem()
+        let windowMenu = NSMenu(title: "Window")
+        windowMenu.addItem(withTitle: "Close", action: #selector(NSWindow.performClose(_:)), keyEquivalent: "w")
+        windowMenu.addItem(withTitle: "Minimize", action: #selector(NSWindow.performMiniaturize(_:)), keyEquivalent: "m")
+        windowItem.submenu = windowMenu
+        mainMenu.addItem(windowItem)
+
+        NSApp.mainMenu = mainMenu
     }
 
     // MARK: - 云效快捷键
@@ -273,8 +331,10 @@ class AppDelegate: NSObject, NSApplicationDelegate {
                 if status == noErr && hotKeyID.signature == OSType(0x48425958) && hotKeyID.id == 1 {
                     NSLog("[HiBar][YunxiaoHotkey] triggered")
                     DispatchQueue.main.async { YunxiaoPanel.shared.toggle() }
+                    return noErr
                 }
-                return noErr
+                // 不是自己的热键（如悬停 ⌘,），继续传给其他处理器
+                return OSStatus(eventNotHandledErr)
             },
             1,
             &eventType,
@@ -338,6 +398,7 @@ class AppDelegate: NSObject, NSApplicationDelegate {
         // Background blur effect
         let contentView = DetailView(appState: appState, onHoverChange: { [weak self] isHovering in
             self?.isHoveringPanel = isHovering
+            HoverSettingsShortcut.shared.setHovering(isHovering, source: "detailPanel")
             self?.updateDetailVisibility()
         })
             .background(VisualEffectView(material: .hudWindow, blendingMode: .behindWindow))
@@ -372,6 +433,8 @@ class AppDelegate: NSObject, NSApplicationDelegate {
         isDetailPersistent = false
         isHoveringIcon = false
         isHoveringPanel = false
+        HoverSettingsShortcut.shared.setHovering(false, source: "statusItem")
+        HoverSettingsShortcut.shared.setHovering(false, source: "detailPanel")
         removeClickMonitor()
         detailPanel.orderOut(nil)
     }
@@ -436,6 +499,7 @@ class AppDelegate: NSObject, NSApplicationDelegate {
     
     func handleHover(_ isHovering: Bool) {
         isHoveringIcon = isHovering
+        HoverSettingsShortcut.shared.setHovering(isHovering, source: "statusItem")
         updateDetailVisibility()
     }
 
