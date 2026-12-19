@@ -51,7 +51,6 @@
 		AD3383CF2EFAAB2300B5A7F0 /* AppIconUtils.swift in Sources */ = {isa = PBXBuildFile; fileRef = AD3383CD2EFAAB2300B5A7F0 /* AppIconUtils.swift */; };
 		AD3383D12EFB9B5300B5A7F0 /* WebRule.swift in Sources */ = {isa = PBXBuildFile; fileRef = AD3383D02EFB9B5300B5A7F0 /* WebRule.swift */; };
 		AD3383D32EFB9B6900B5A7F0 /* WebRulesSettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = AD3383D22EFB9B6900B5A7F0 /* WebRulesSettingsView.swift */; };
-		AD3383D52EFBA1AF00B5A7F0 /* TargetSettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = AD3383D42EFBA1AF00B5A7F0 /* TargetSettingsView.swift */; };
 		AD3383D72EFBFF3400B5A7F0 /* Theme.swift in Sources */ = {isa = PBXBuildFile; fileRef = AD3383D62EFBFF3400B5A7F0 /* Theme.swift */; };
 		AD910B132F0B912A005FC386 /* DotContributionGraphView.swift in Sources */ = {isa = PBXBuildFile; fileRef = AD910B102F0B912A005FC386 /* DotContributionGraphView.swift */; };
 		AD910B142F0B912A005FC386 /* DotDailyStatsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = AD910B112F0B912A005FC386 /* DotDailyStatsView.swift */; };
@@ -162,7 +161,6 @@
 		AD3383CD2EFAAB2300B5A7F0 /* AppIconUtils.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = AppIconUtils.swift; sourceTree = "<group>"; };
 		AD3383D02EFB9B5300B5A7F0 /* WebRule.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = WebRule.swift; sourceTree = "<group>"; };
 		AD3383D22EFB9B6900B5A7F0 /* WebRulesSettingsView.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = WebRulesSettingsView.swift; sourceTree = "<group>"; };
-		AD3383D42EFBA1AF00B5A7F0 /* TargetSettingsView.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = TargetSettingsView.swift; sourceTree = "<group>"; };
 		AD3383D62EFBFF3400B5A7F0 /* Theme.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = Theme.swift; sourceTree = "<group>"; };
 		AD910B102F0B912A005FC386 /* DotContributionGraphView.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = DotContributionGraphView.swift; sourceTree = "<group>"; };
 		AD910B112F0B912A005FC386 /* DotDailyStatsView.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = DotDailyStatsView.swift; sourceTree = "<group>"; };
@@ -308,7 +306,6 @@
 				FE0000922F990000DEADBEEF /* Stats */,
 				ADFA541F2EFE73DE004E8DFA /* WhiteNoiseView.swift */,
 				AD3383D62EFBFF3400B5A7F0 /* Theme.swift */,
-				AD3383D42EFBA1AF00B5A7F0 /* TargetSettingsView.swift */,
 				AD3383D22EFB9B6900B5A7F0 /* WebRulesSettingsView.swift */,
 				AD3383C92EFA9AC400B5A7F0 /* AppRulesSettingsView.swift */,
 				AD3383C72EFA765300B5A7F0 /* MenuBarHostingView.swift */,
@@ -657,7 +654,6 @@
 				AD3383C32EFA5CAA00B5A7F0 /* WebCategory.swift in Sources */,
 				AD910B142F0B912A005FC386 /* DotDailyStatsView.swift in Sources */,
 				AD3383B62EFA3FCB00B5A7F0 /* AppCategory.swift in Sources */,
-				AD3383D52EFBA1AF00B5A7F0 /* TargetSettingsView.swift in Sources */,
 				ADFA54202EFE73DE004E8DFA /* WhiteNoiseView.swift in Sources */,
 				AD3383632EF90E2200B5A7F0 /* HiBarApp.swift in Sources */,
 				ADDD58A82F0242F00061DB98 /* SessionMonitor.swift in Sources */,

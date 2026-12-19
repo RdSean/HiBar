@@ -5,7 +5,6 @@ import AppKit
 enum SettingsPage: String, CaseIterable, Identifiable {
     case general = "General"
     case menuBar = "Menu Bar"
-    case targetSettings = "Target Settings"
     case statsStrategy = "Stats Strategy"
     case appRules = "App Rules"
     case webRules = "Web Rules"
@@ -28,7 +27,6 @@ enum SettingsPage: String, CaseIterable, Identifiable {
         switch self {
         case .general: return "gear"
         case .menuBar: return "menubar.rectangle"
-        case .targetSettings: return "target"
         case .statsStrategy: return "chart.bar"
         case .appRules: return "square.grid.2x2"
         case .webRules: return "globe"
@@ -62,10 +60,6 @@ struct SettingsView: View {
                         NavigationLink(value: SettingsPage.menuBar) {
                             Label(SettingsPage.menuBar.displayName, systemImage: SettingsPage.menuBar.icon)
                         }
-                        NavigationLink(value: SettingsPage.targetSettings) {
-                            Label(SettingsPage.targetSettings.displayName, systemImage: SettingsPage.targetSettings.icon)
-                        }
-
                         NavigationLink(value: SettingsPage.statsStrategy) {
                             Label(SettingsPage.statsStrategy.displayName, systemImage: SettingsPage.statsStrategy.icon)
                         }
@@ -98,7 +92,6 @@ struct SettingsView: View {
                 switch page {
                 case .general: GeneralSettingsView(appState: appState)
                 case .menuBar: MenuBarSettingsView(appState: appState)
-                case .targetSettings: TargetSettingsView(usageTracker: appState.usageTracker, appState: appState)
                 case .statsStrategy: StatsStrategySettingsView(usageTracker: appState.usageTracker)
                 case .appRules: AppRulesSettingsView(appState: appState)
                 case .webRules: WebRulesSettingsView(webCategorizer: appState.webCategorizer)
