@@ -60,7 +60,14 @@ final class YunxiaoPanel: NSObject {
         // Esc 关闭；⌘T / ⇧⌘T 轮换 Tab；⌘1 / ⌘2 / ⌘3 直达（保证输入框聚焦时也能触发）
         if let m = escMonitor { NSEvent.removeMonitor(m); escMonitor = nil }
         escMonitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { [weak self] event in
-            if event.keyCode == 53 { self?.close(); return nil }
+            if event.keyCode == 53 {
+                // 输入法正在组字时，让 Esc 先取消候选词，不关闭整个面板
+                if let tv = self?.panel?.firstResponder as? NSTextView, tv.hasMarkedText() {
+                    return event
+                }
+                self?.close()
+                return nil
+            }
             let mods = event.modifierFlags.intersection(.deviceIndependentFlagsMask)
             if mods == .command || mods == [.command, .shift] {
                 if let chars = event.charactersIgnoringModifiers?.lowercased() {

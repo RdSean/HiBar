@@ -10,6 +10,8 @@ struct QuickNotesView: View {
     @State private var filter: QuickNoteFilter = .todo
     @State private var selectedId: UUID?
     @State private var hoveredId: UUID?
+    /// 备注框当前是否有内容（含输入法组字中），仅用于即时显隐占位提示
+    @State private var detailHasText: Bool = false
     /// 正在写入日历的记事
     @State private var savingId: UUID?
     /// 日历写入失败信息（按记事区分）
@@ -417,16 +419,22 @@ struct QuickNotesView: View {
                     .foregroundColor(.secondary)
 
                 ZStack(alignment: .topLeading) {
-                    TextEditor(text: detailBinding(for: note))
-                        .font(.system(size: 13))
-                        .scrollContentBackground(.hidden)
-                        .padding(6)
-                    if note.detail.isEmpty {
+                    NoteDetailTextView(
+                        noteId: note.id,
+                        text: note.detail,
+                        onTextChange: { newText in
+                            store.update(id: note.id, detail: newText)
+                        },
+                        onHasContentChange: { hasContent in
+                            if detailHasText != hasContent { detailHasText = hasContent }
+                        }
+                    )
+                    if !detailHasText {
                         Text(NSLocalizedString("补充更多细节…", comment: ""))
                             .font(.system(size: 13))
                             .foregroundColor(.secondary.opacity(0.7))
                             .padding(.horizontal, 11)
-                            .padding(.vertical, 6)
+                            .padding(.vertical, 8)
                             .allowsHitTesting(false)
                     }
                 }
@@ -437,6 +445,8 @@ struct QuickNotesView: View {
                     RoundedRectangle(cornerRadius: 8).stroke(Color.primary.opacity(0.08), lineWidth: 1)
                 )
                 .frame(height: 140)
+                .onAppear { detailHasText = !note.detail.isEmpty }
+                .onChange(of: note.id) { _ in detailHasText = !note.detail.isEmpty }
             }
             .padding(16)
             }
@@ -971,5 +981,92 @@ struct QuickNotesView: View {
             day = shortDateFormatter.string(from: s.start)
         }
         return s.isAllDay ? "\(day) \(NSLocalizedString("全天", comment: ""))" : "\(day) \(timeFormatter.string(from: s.start))"
+    }
+}
+
+/// 原生 AppKit 多行输入框：解决 SwiftUI `TextEditor` 在中文输入法组字期间被 `@Published` 重绘打断的问题。
+/// 核心做法：
+/// 1) `hasMarkedText()` 为 true 时绝不向外部 Store 回写（避免触发视图重绘打断拼音）；
+/// 2) `updateNSView` 在 `hasMarkedText()` 为 true 或内容未变化时绝不覆盖 `textView.string`。
+private struct NoteDetailTextView: NSViewRepresentable {
+    let noteId: UUID
+    let text: String
+    let onTextChange: (String) -> Void
+    let onHasContentChange: (Bool) -> Void
+
+    func makeCoordinator() -> Coordinator {
+        Coordinator(self)
+    }
+
+    func makeNSView(context: Context) -> NSScrollView {
+        let scrollView = NSScrollView()
+        scrollView.hasVerticalScroller = true
+        scrollView.hasHorizontalScroller = false
+        scrollView.autohidesScrollers = true
+        scrollView.drawsBackground = false
+        scrollView.borderType = .noBorder
+
+        let textView = NSTextView()
+        textView.delegate = context.coordinator
+        textView.isRichText = false
+        textView.importsGraphics = false
+        textView.allowsUndo = true
+        textView.isAutomaticQuoteSubstitutionEnabled = false
+        textView.isAutomaticDashSubstitutionEnabled = false
+        textView.drawsBackground = false
+        textView.font = .systemFont(ofSize: 13)
+        textView.textColor = .labelColor
+        textView.textContainerInset = NSSize(width: 6, height: 8)
+        textView.isHorizontallyResizable = false
+        textView.isVerticallyResizable = true
+        textView.autoresizingMask = [.width]
+        textView.textContainer?.widthTracksTextView = true
+        textView.textContainer?.containerSize = NSSize(width: 0, height: CGFloat.greatestFiniteMagnitude)
+        textView.string = text
+
+        scrollView.documentView = textView
+        context.coordinator.loadedNoteId = noteId
+        return scrollView
+    }
+
+    func updateNSView(_ scrollView: NSScrollView, context: Context) {
+        context.coordinator.parent = self
+        guard let textView = scrollView.documentView as? NSTextView else { return }
+
+        // 输入法正在组字时绝对不要覆盖 textView 内容，否则会直接取消输入法候选
+        if textView.hasMarkedText() { return }
+
+        let noteChanged = context.coordinator.loadedNoteId != noteId
+        if noteChanged {
+            context.coordinator.loadedNoteId = noteId
+            if textView.string != text {
+                textView.string = text
+            }
+            return
+        }
+
+        // 同一条记事仅在外部内容确实不同于编辑器且不在编辑态时同步
+        if textView.window?.firstResponder !== textView && textView.string != text {
+            textView.string = text
+        }
+    }
+
+    final class Coordinator: NSObject, NSTextViewDelegate {
+        var parent: NoteDetailTextView
+        var loadedNoteId: UUID?
+
+        init(_ parent: NoteDetailTextView) {
+            self.parent = parent
+        }
+
+        func textDidChange(_ notification: Notification) {
+            guard let textView = notification.object as? NSTextView else { return }
+            let hasContent = !textView.string.isEmpty || textView.hasMarkedText()
+            parent.onHasContentChange(hasContent)
+
+            // 组字期间跳过 Store 更新，避免触发 SwiftUI 重绘打断输入法；候选上屏后会再次回调并落盘
+            guard !textView.hasMarkedText() else { return }
+            parent.onTextChange(textView.string)
+        }
     }
 }
