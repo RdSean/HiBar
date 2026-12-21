@@ -2,36 +2,26 @@ import SwiftUI
 
 struct WaveVisualizerView: View {
     var isPlaying: Bool
-    
-    @State private var phase: Double = 0.0
-    
-    // Timer to drive animation
-    let timer = Timer.publish(every: 0.05, on: .main, in: .common).autoconnect()
-    
+
     var body: some View {
-        GeometryReader { geometry in
-            ZStack {
-                // Layer 1
-                AudioWaveShape(phase: phase, amplitude: isPlaying ? 10 : 0, frequency: 1.5)
-                    .stroke(Color.primary.opacity(0.1), lineWidth: 2)
-                
-                // Layer 2
-                AudioWaveShape(phase: phase * 1.5 + 2, amplitude: isPlaying ? 15 : 0, frequency: 1.0)
-                    .stroke(Color.primary.opacity(0.2), lineWidth: 2)
-                
-                // Layer 3 (Main)
-                AudioWaveShape(phase: phase * 2 + 4, amplitude: isPlaying ? 8 : 0, frequency: 2.0)
-                    .stroke(Color.primary.opacity(0.3), lineWidth: 2)
-            }
-            .opacity(isPlaying ? 1 : 0)
-            .animation(.easeInOut(duration: 0.5), value: isPlaying)
-        }
-        .onReceive(timer) { _ in
-            if isPlaying {
-                withAnimation(.linear(duration: 0.05)) {
-                    phase += 0.1
+        if isPlaying {
+            // 仅在播放时驱动帧更新，暂停时完全零 CPU 开销
+            TimelineView(.animation(minimumInterval: 0.05, paused: false)) { timeline in
+                let phase = timeline.date.timeIntervalSinceReferenceDate * 2.0
+                ZStack {
+                    AudioWaveShape(phase: phase, amplitude: 10, frequency: 1.5)
+                        .stroke(Color.primary.opacity(0.1), lineWidth: 2)
+
+                    AudioWaveShape(phase: phase * 1.5 + 2, amplitude: 15, frequency: 1.0)
+                        .stroke(Color.primary.opacity(0.2), lineWidth: 2)
+
+                    AudioWaveShape(phase: phase * 2 + 4, amplitude: 8, frequency: 2.0)
+                        .stroke(Color.primary.opacity(0.3), lineWidth: 2)
                 }
             }
+            .transition(.opacity)
+        } else {
+            Color.clear
         }
     }
 }

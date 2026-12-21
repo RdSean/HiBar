@@ -19,8 +19,21 @@ class AppDelegate: NSObject, NSApplicationDelegate {
     var contextMenu: NSMenu!
     var settingsWindow: NSWindow?
     var desktopPetWindowController: DesktopPetWindowController?
+    var petToggleMenuItem: NSMenuItem?
+    var petSizeMenuItem: NSMenuItem?
     var petSizeMenu: NSMenu?
     var permissionBubbleManager: PermissionBubbleManager?
+
+    private static let desktopPetEnabledKey = "desktopPet.enabled"
+    private var isDesktopPetEnabled: Bool {
+        get {
+            if UserDefaults.standard.object(forKey: Self.desktopPetEnabledKey) == nil { return true }
+            return UserDefaults.standard.bool(forKey: Self.desktopPetEnabledKey)
+        }
+        set {
+            UserDefaults.standard.set(newValue, forKey: Self.desktopPetEnabledKey)
+        }
+    }
     
     // Dot Device Integration
     var dotManager = DotDeviceManager()
@@ -86,21 +99,8 @@ class AppDelegate: NSObject, NSApplicationDelegate {
         createDetailPanel()
         observeDetailPanelLayoutChanges()
 
-        // 4.5 Setup Desktop Pet
-        desktopPetWindowController = DesktopPetWindowController(
-            appState: appState,
-            menu: contextMenu
-        )
-        desktopPetWindowController?.onSizeChange = { [weak self] _ in
-            self?.refreshPetSizeMenuState()
-        }
-        desktopPetWindowController?.onFrameChange = { [weak self] in
-            self?.syncPermissionBubbles(
-                self?.appState.agentStatusStore.pendingPermissionRequests ?? []
-            )
-        }
-        refreshPetSizeMenuState()
-        desktopPetWindowController?.show()
+        // 4.5 Setup Desktop Pet（按开关决定是否创建，关闭时不创建 WKWebView，零后台开销）
+        syncDesktopPetLifecycle()
 
         permissionBubbleManager = PermissionBubbleManager(
             onDecision: { [weak self] requestID, isAllowed in
@@ -168,6 +168,16 @@ class AppDelegate: NSObject, NSApplicationDelegate {
         let settingsItem = NSMenuItem(title: NSLocalizedString("Settings", comment: "Settings"), action: #selector(openSettings), keyEquivalent: ",")
         contextMenu.addItem(settingsItem)
 
+        let petToggleItem = NSMenuItem(
+            title: NSLocalizedString("桌面宠物", comment: "Toggle Desktop Pet"),
+            action: #selector(toggleDesktopPet),
+            keyEquivalent: ""
+        )
+        petToggleItem.target = self
+        petToggleItem.state = isDesktopPetEnabled ? .on : .off
+        contextMenu.addItem(petToggleItem)
+        self.petToggleMenuItem = petToggleItem
+
         let petSizeTitle = NSLocalizedString("Pet Size", comment: "Pet Size")
         let petSizeItem = NSMenuItem(title: petSizeTitle, action: nil, keyEquivalent: "")
         let petSizeMenu = NSMenu(title: petSizeTitle)
@@ -182,7 +192,9 @@ class AppDelegate: NSObject, NSApplicationDelegate {
             petSizeMenu.addItem(item)
         }
         petSizeItem.submenu = petSizeMenu
+        petSizeItem.isEnabled = isDesktopPetEnabled
         contextMenu.addItem(petSizeItem)
+        self.petSizeMenuItem = petSizeItem
         self.petSizeMenu = petSizeMenu
         
         contextMenu.addItem(NSMenuItem.separator())
@@ -190,6 +202,40 @@ class AppDelegate: NSObject, NSApplicationDelegate {
         // Quit
         let quitItem = NSMenuItem(title: NSLocalizedString("Quit", comment: "Quit"), action: #selector(quitApp), keyEquivalent: "q")
         contextMenu.addItem(quitItem)
+    }
+
+    @objc func toggleDesktopPet() {
+        isDesktopPetEnabled.toggle()
+        syncDesktopPetLifecycle()
+    }
+
+    private func syncDesktopPetLifecycle() {
+        let enabled = isDesktopPetEnabled
+        petToggleMenuItem?.state = enabled ? .on : .off
+        petSizeMenuItem?.isEnabled = enabled
+
+        if enabled {
+            if desktopPetWindowController == nil {
+                let controller = DesktopPetWindowController(
+                    appState: appState,
+                    menu: contextMenu
+                )
+                controller.onSizeChange = { [weak self] _ in
+                    self?.refreshPetSizeMenuState()
+                }
+                controller.onFrameChange = { [weak self] in
+                    self?.syncPermissionBubbles(
+                        self?.appState.agentStatusStore.pendingPermissionRequests ?? []
+                    )
+                }
+                desktopPetWindowController = controller
+            }
+            refreshPetSizeMenuState()
+            desktopPetWindowController?.show()
+        } else {
+            desktopPetWindowController?.teardown()
+            desktopPetWindowController = nil
+        }
     }
 
     @objc func selectPetSize(_ sender: NSMenuItem) {
@@ -222,7 +268,7 @@ class AppDelegate: NSObject, NSApplicationDelegate {
     @objc func openSettings() {
         // 云效面板层级更高，先收起，避免设置窗口被挡住
         YunxiaoPanel.shared.close()
-        if !isDetailPersistent { detailPanel?.orderOut(nil) }
+        if !isDetailPersistent { detachDetailContent() }
         if settingsWindow == nil {
             let settingsView = SettingsView(appState: appState)
             let window = NSWindow(
@@ -379,14 +425,15 @@ class AppDelegate: NSObject, NSApplicationDelegate {
     func applicationWillTerminate(_ notification: Notification) {
         unregisterYunxiaoHotkey()
         permissionBubbleManager?.closeAll()
-        desktopPetWindowController?.hide()
+        desktopPetWindowController?.teardown()
+        desktopPetWindowController = nil
         stopAgentBridge()
     }
     
     func createDetailPanel() {
         // Create a borderless, floating panel
         detailPanel = NSPanel(
-            contentRect: NSRect(x: 0, y: 0, width: 250, height: 100),
+            contentRect: NSRect(x: 0, y: 0, width: 300, height: 100),
             styleMask: [.nonactivatingPanel, .fullSizeContentView], 
             backing: .buffered,
             defer: false
@@ -396,8 +443,12 @@ class AppDelegate: NSObject, NSApplicationDelegate {
         detailPanel.collectionBehavior = [.canJoinAllSpaces, .transient]
         detailPanel.backgroundColor = .clear
         detailPanel.hasShadow = true
-        
-        // Background blur effect
+        // 隐藏时不挂载 SwiftUI 视图树，杜绝后台空转重绘
+        detailPanel.contentView = nil
+    }
+
+    private func attachDetailContentIfNeeded() {
+        guard detailPanel.contentView == nil else { return }
         let contentView = DetailView(appState: appState, onHoverChange: { [weak self] isHovering in
             self?.isHoveringPanel = isHovering
             HoverSettingsShortcut.shared.setHovering(isHovering, source: "detailPanel")
@@ -405,8 +456,12 @@ class AppDelegate: NSObject, NSApplicationDelegate {
         })
             .background(VisualEffectView(material: .hudWindow, blendingMode: .behindWindow))
             .cornerRadius(8)
-            
         detailPanel.contentView = NSHostingView(rootView: contentView)
+    }
+
+    private func detachDetailContent() {
+        detailPanel.orderOut(nil)
+        detailPanel.contentView = nil
     }
 
     private func observeDetailPanelLayoutChanges() {
@@ -468,7 +523,7 @@ class AppDelegate: NSObject, NSApplicationDelegate {
         HoverSettingsShortcut.shared.setHovering(false, source: "statusItem")
         HoverSettingsShortcut.shared.setHovering(false, source: "detailPanel")
         removeClickMonitor()
-        detailPanel.orderOut(nil)
+        detachDetailContent()
     }
     
     private func setupClickMonitor() {
@@ -546,6 +601,8 @@ class AppDelegate: NSObject, NSApplicationDelegate {
             
             if !detailPanel.isVisible {
                 if let button = statusItem.button, let window = button.window {
+                    attachDetailContentIfNeeded()
+                    detailPanel.contentView?.layoutSubtreeIfNeeded()
                     let buttonRect = window.convertToScreen(button.frame)
                     let panelSize = detailPanel.contentView?.fittingSize ?? CGSize(width: 300, height: 100)
                     detailPanel.setContentSize(panelSize)
@@ -565,7 +622,7 @@ class AppDelegate: NSObject, NSApplicationDelegate {
                     Task { @MainActor [weak self] in
                         guard let self = self else { return }
                         if !self.isDetailPersistent && !self.isHoveringIcon && !self.isHoveringPanel {
-                            self.detailPanel.orderOut(nil)
+                            self.detachDetailContent()
                         }
                         self.closeTimer = nil
                     }

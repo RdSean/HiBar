@@ -197,6 +197,17 @@ final class DesktopPetWindowController {
         panel.orderOut(nil)
     }
 
+    /// 关闭桌面宠物时调用：停掉所有定时器、事件监听、Combine 订阅并释放 WKWebView
+    func teardown() {
+        hide()
+        subscriptions.removeAll()
+        onSizeChange = nil
+        onFrameChange = nil
+        petView.teardown()
+        panel.contentView = nil
+        panel.close()
+    }
+
     func refreshLayout() {
         positionPanel()
     }
@@ -328,7 +339,7 @@ final class DesktopPetWindowController {
         }
 
         eyeTrackingTimer = Timer.scheduledTimer(
-            withTimeInterval: 0.05,
+            withTimeInterval: 1.0 / 15.0, // 15Hz 兼顾流畅度与低 CPU 占用
             repeats: true
         ) { [weak self] _ in
             Task { @MainActor [weak self] in

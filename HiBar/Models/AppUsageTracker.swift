@@ -22,11 +22,12 @@ enum TrackingMode: String, CaseIterable, Identifiable {
 }
 
 class AppUsageTracker: ObservableObject {
-    @Published var dailyStats: [String: AppUsageStats] = [:]
-    @Published var totalSwitches: Int = 0
+    // 这 4 个属性每秒都会在采样循环里更新；去掉 @Published，改为随 ActivityStore.revision（5 秒一次）或显式操作统一刷新 UI，避免每秒全应用重绘
+    var dailyStats: [String: AppUsageStats] = [:]
+    var totalSwitches: Int = 0
     @Published var historyUsageStats: [DailySummary] = []
-    @Published var currentHourlyActivity: [Int: Double] = [:]
-    @Published var currentIdleHourlyActivity: [Int: Double] = [:] // 今日小时分布
+    var currentHourlyActivity: [Int: Double] = [:]
+    var currentIdleHourlyActivity: [Int: Double] = [:] // 今日小时分布
     
     // 目标设定
     @Published var dailyTargetDuration: TimeInterval = 8 * 3600 { // 默认 8 小时
@@ -86,6 +87,30 @@ class AppUsageTracker: ObservableObject {
     var appCategorizer: AppCategorizer? { statsEngine.appCategorizer } // Expose for UI
     @Published private(set) var lastBackupURL: URL? = nil
     @Published private(set) var cleanedMockDaysCount: Int = UserDefaults.standard.integer(forKey: "cleanedMockDaysCount")
+
+    // MARK: - 指标缓存与历史文件存储
+
+    private struct MetricsCacheKey: Equatable {
+        let revision: Int
+        let rulesVersion: Int
+        let isTodayFallback: Bool
+        let summaryCount: Int
+    }
+    private var rulesVersion: Int = 0
+    private var metricsCache: [String: (key: MetricsCacheKey, metrics: DayProductivityMetrics)] = [:]
+    private var historyDirty = false
+    private let historyFileURL: URL = {
+        let base = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first
+            ?? URL(fileURLWithPath: NSTemporaryDirectory())
+        let dir = base.appendingPathComponent("HiBar", isDirectory: true)
+        try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        return dir.appendingPathComponent("history.json")
+    }()
+    private static let shortDayLabelFormatter: DateFormatter = {
+        let f = DateFormatter()
+        f.dateFormat = "M/d"
+        return f
+    }()
     
     private var categorizerCancellables = Set<AnyCancellable>()
     
@@ -94,6 +119,7 @@ class AppUsageTracker: ObservableObject {
         if let appCat = appCategorizer {
             appCat.objectWillChange
                 .sink { [weak self] _ in
+                    self?.invalidateMetricsCache()
                     self?.objectWillChange.send()
                     // Mark recalculation as needed when rules change
                     self?.isRecalculationNeeded = true
@@ -104,11 +130,17 @@ class AppUsageTracker: ObservableObject {
         // Observe webCategorizer
         webCategorizer.objectWillChange
             .sink { [weak self] _ in
+                self?.invalidateMetricsCache()
                 self?.objectWillChange.send()
                 // Mark recalculation as needed when rules change
                 self?.isRecalculationNeeded = true
             }
             .store(in: &categorizerCancellables)
+    }
+
+    private func invalidateMetricsCache() {
+        rulesVersion &+= 1
+        metricsCache.removeAll(keepingCapacity: true)
     }
     
     /// 获取从指定开始时间起的 24 小时活动数据
@@ -197,13 +229,22 @@ class AppUsageTracker: ObservableObject {
         // 清理早期版本自动生成的 Mock 数据（2025-12-21 及以前且没有 appStats 的条目；先备份）
         cleanupLegacyMockDataIfNeeded()
 
-        // 监听时间线刷新，驱动仪表盘更新
+        // 监听时间线刷新（每 5 秒最多一次），驱动仪表盘与菜单栏更新
         activityStore.$revision
             .receive(on: DispatchQueue.main)
             .sink { [weak self] _ in
+                self?.metricsCache.removeValue(forKey: self?.lastSaveDate ?? "")
                 self?.objectWillChange.send()
             }
             .store(in: &cancellables)
+
+        NotificationCenter.default.addObserver(
+            forName: NSApplication.willTerminateNotification,
+            object: nil,
+            queue: .main
+        ) { [weak self] _ in
+            self?.saveStats()
+        }
 
         // Setup new tracking logic
         setupTracking()
@@ -212,14 +253,26 @@ class AppUsageTracker: ObservableObject {
     // MARK: - 效率指标查询
 
     func metrics(for date: String) -> DayProductivityMetrics {
-        if let day = activityStore.day(for: date), !day.segments.isEmpty {
-            return ProductivityMetricsCalculator.compute(
+        let day = activityStore.day(for: date)
+        let hasSegments = !(day?.segments.isEmpty ?? true)
+        let key = MetricsCacheKey(
+            revision: date == lastSaveDate ? activityStore.revision : 0,
+            rulesVersion: rulesVersion,
+            isTodayFallback: !hasSegments && date == lastSaveDate,
+            summaryCount: historyUsageStats.count
+        )
+        if let cached = metricsCache[date], cached.key == key {
+            return cached.metrics
+        }
+
+        let computed: DayProductivityMetrics
+        if let day, !day.segments.isEmpty {
+            computed = ProductivityMetricsCalculator.compute(
                 day: day,
                 appCategorizer: appCategorizer,
                 webCategorizer: webCategorizer
             )
-        }
-        if date == lastSaveDate {
+        } else if date == lastSaveDate {
             let todaySummary = statsEngine.createSummary(
                 date: date,
                 dailyStats: dailyStats,
@@ -227,20 +280,24 @@ class AppUsageTracker: ObservableObject {
                 hourlyActivity: currentHourlyActivity,
                 hourlyIdleDuration: currentIdleHourlyActivity
             )
-            return ProductivityMetricsCalculator.compute(
+            computed = ProductivityMetricsCalculator.compute(
                 summary: todaySummary,
                 appCategorizer: appCategorizer,
                 webCategorizer: webCategorizer
             )
-        }
-        if let summary = historyUsageStats.first(where: { $0.date == date }) {
-            return ProductivityMetricsCalculator.compute(
+        } else if let summary = historyUsageStats.first(where: { $0.date == date }) {
+            computed = ProductivityMetricsCalculator.compute(
                 summary: summary,
                 appCategorizer: appCategorizer,
                 webCategorizer: webCategorizer
             )
+        } else {
+            computed = .empty(date: date)
         }
-        return .empty(date: date)
+
+        if metricsCache.count > 64 { metricsCache.removeAll(keepingCapacity: true) }
+        metricsCache[date] = (key, computed)
+        return computed
     }
 
     /// 包含今天和所有历史日期的可用日期列表（倒序）
@@ -254,15 +311,13 @@ class AppUsageTracker: ObservableObject {
     func weeklyTrend(endingOn endDate: String) -> [DailyTrendPoint] {
         guard let end = Self.dateFormatter.date(from: endDate) else { return [] }
         let cal = Calendar.current
-        let labelFmt = DateFormatter()
-        labelFmt.dateFormat = "M/d"
         var points: [DailyTrendPoint] = []
         for offset in stride(from: -6, through: 0, by: 1) {
             guard let d = cal.date(byAdding: .day, value: offset, to: end) else { continue }
             let ds = Self.dateFormatter.string(from: d)
             let m = metrics(for: ds)
             points.append(DailyTrendPoint(
-                id: ds, date: ds, label: labelFmt.string(from: d),
+                id: ds, date: ds, label: Self.shortDayLabelFormatter.string(from: d),
                 activeDuration: m.activeDuration,
                 productiveDuration: m.productiveDuration,
                 distractingDuration: m.distractingDuration,
@@ -325,6 +380,8 @@ class AppUsageTracker: ObservableObject {
             lastBackupURL = backupURL
         }
         historyUsageStats.removeAll { $0.date <= "2025-12-21" && $0.appStats.isEmpty }
+        historyDirty = true
+        invalidateMetricsCache()
         cleanedMockDaysCount = mockCandidates.count
         UserDefaults.standard.set(cleanedMockDaysCount, forKey: "cleanedMockDaysCount")
         UserDefaults.standard.set(true, forKey: key)
@@ -390,6 +447,8 @@ class AppUsageTracker: ObservableObject {
             DispatchQueue.main.async {
                 self.historyUsageStats = updatedHistory
                 self.dailyStats = updatedDaily
+                self.historyDirty = true
+                self.invalidateMetricsCache()
                 
                 // 3. Save and reset flag
                 self.saveStats()
@@ -422,6 +481,8 @@ class AppUsageTracker: ObservableObject {
         }
         
         if historyUsageStats.count != originalCount || (today >= startDate && today <= endDate) {
+            if historyUsageStats.count != originalCount { historyDirty = true }
+            invalidateMetricsCache()
             saveStats()
             objectWillChange.send()
             print("Cleared history data from \(startDate) to \(endDate)")
@@ -733,6 +794,7 @@ class AppUsageTracker: ObservableObject {
             
             if !historyUsageStats.contains(where: { $0.date == lastSaveDate }) {
                 historyUsageStats.append(summary)
+                historyDirty = true
             }
             
             dailyStats = [:]
@@ -740,7 +802,9 @@ class AppUsageTracker: ObservableObject {
             currentHourlyActivity = [:]
             currentIdleHourlyActivity = [:]
             lastSaveDate = today
+            invalidateMetricsCache()
             saveStats()
+            objectWillChange.send()
         }
     }
     
@@ -748,8 +812,14 @@ class AppUsageTracker: ObservableObject {
         if let encoded = try? JSONEncoder().encode(dailyStats) {
             UserDefaults.standard.set(encoded, forKey: "dailyAppUsageStats")
         }
-        if let encodedHistory = try? JSONEncoder().encode(historyUsageStats) {
-            UserDefaults.standard.set(encodedHistory, forKey: "historyUsageStats")
+        // 历史汇总存独立 JSON 文件，且仅在数据变化时（跨天/重算/清理）落盘，避免每 60 秒全量写 UserDefaults
+        if historyDirty, let encodedHistory = try? JSONEncoder().encode(historyUsageStats) {
+            do {
+                try encodedHistory.write(to: historyFileURL, options: .atomic)
+                historyDirty = false
+            } catch {
+                NSLog("[HiBar][UsageTracker] Failed to save history.json: \(error)")
+            }
         }
         if let encodedHourly = try? JSONEncoder().encode(currentHourlyActivity) {
             UserDefaults.standard.set(encodedHourly, forKey: "currentHourlyActivity")
@@ -766,10 +836,17 @@ class AppUsageTracker: ObservableObject {
             self.lastSaveDate = savedDate
         }
         
-        // Load history first
-        if let data = UserDefaults.standard.data(forKey: "historyUsageStats"),
+        // 优先从 history.json 读取；若不存在则从旧的 UserDefaults 一次性迁移并清理大字段
+        if let data = try? Data(contentsOf: historyFileURL),
            let decoded = try? JSONDecoder().decode([DailySummary].self, from: data) {
             self.historyUsageStats = decoded
+        } else if let data = UserDefaults.standard.data(forKey: "historyUsageStats"),
+                  let decoded = try? JSONDecoder().decode([DailySummary].self, from: data) {
+            self.historyUsageStats = decoded
+            if (try? data.write(to: historyFileURL, options: .atomic)) != nil {
+                UserDefaults.standard.removeObject(forKey: "historyUsageStats")
+                NSLog("[HiBar][UsageTracker] Migrated historyUsageStats to \(historyFileURL.path)")
+            }
         }
         
         if let data = UserDefaults.standard.data(forKey: "currentHourlyActivity"),

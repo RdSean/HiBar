@@ -20,7 +20,10 @@ final class DesktopPetView: NSView {
     var onEndNativeDrag: (() -> Void)?
     var onDebugLog: ((String) -> Void)?
 
+    private var hasCreatedWebView = false
+
     private lazy var webView: WKWebView = {
+        hasCreatedWebView = true
         let userContentController = WKUserContentController()
         userContentController.add(scriptBridge, name: "desktopPet")
 
@@ -33,6 +36,17 @@ final class DesktopPetView: NSView {
         webView.translatesAutoresizingMaskIntoConstraints = false
         return webView
     }()
+
+    /// 彻底释放 WKWebView 与 scriptMessageHandler 循环引用，确保 WebKit 子进程退出、无残留 CPU/内存占用
+    func teardown() {
+        guard hasCreatedWebView else { return }
+        hasLoadedRenderer = false
+        webView.stopLoading()
+        webView.navigationDelegate = nil
+        webView.configuration.userContentController.removeScriptMessageHandler(forName: "desktopPet")
+        webView.removeFromSuperview()
+        webView.loadHTMLString("", baseURL: nil)
+    }
 
     private lazy var scriptBridge = DesktopPetScriptBridge(owner: self)
     private let resourceRoot: URL?

@@ -172,10 +172,14 @@ struct ContributionGraphView: View {
         return blockColor.opacity(0.2 + (intensity * 0.8))
     }
 
-    private func tooltipText(for value: Double, date: Date) -> String {
+    private static let tooltipDateFormatter: DateFormatter = {
         let formatter = DateFormatter()
         formatter.dateStyle = .medium
-        let dateString = formatter.string(from: date)
+        return formatter
+    }()
+
+    private func tooltipText(for value: Double, date: Date) -> String {
+        let dateString = Self.tooltipDateFormatter.string(from: date)
         
         if value == 0 { return "\(dateString): \(NSLocalizedString("No activity", comment: ""))" }
         
