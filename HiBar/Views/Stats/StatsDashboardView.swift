@@ -27,6 +27,8 @@ struct StatsDashboardView: View {
     @State private var selectedDate: String = AppUsageTracker.dateFormatter.string(from: Date())
     @State private var subTab: StatsSubTab = .overview
     @State private var hoveredBlock: TimelineBlock?
+    @State private var selectedSiteDomains = Set<String>()
+    @State private var lastClickedSiteDomain: String?
 
     private var isToday: Bool { selectedDate == usageTracker.lastSaveDate }
 
@@ -70,6 +72,14 @@ struct StatsDashboardView: View {
             }
         }
         .background(.clear)
+        .onChange(of: selectedDate) { _ in
+            selectedSiteDomains.removeAll()
+            lastClickedSiteDomain = nil
+        }
+        .onChange(of: subTab) { _ in
+            selectedSiteDomains.removeAll()
+            lastClickedSiteDomain = nil
+        }
     }
 
     // MARK: - Top bar
@@ -536,28 +546,136 @@ struct StatsDashboardView: View {
                     emptyHint(NSLocalizedString("暂无网站记录。请确认「设置 → 统计策略」中已为浏览器授予自动化权限。", comment: ""))
                 }
             } else {
-                VStack(spacing: 2) {
-                    ForEach(m.topSites) { item in
-                        siteRow(item)
-                        Divider().opacity(0.4)
+                siteListWithBatchBar(m.topSites)
+            }
+        }
+    }
+
+    /// 带多选与批量操作工具栏的网站列表（「网站」与「待分类」共用）
+    private func siteListWithBatchBar(_ items: [SiteMetricItem]) -> some View {
+        let domains = items.map(\.domain)
+        let activeSelection = selectedSiteDomains.intersection(domains)
+        let allSelected = !domains.isEmpty && activeSelection.count == domains.count
+        let orderedSelection = domains.filter { activeSelection.contains($0) }
+
+        return VStack(spacing: 6) {
+            // 批量操作栏
+            HStack(spacing: 10) {
+                Button {
+                    if allSelected {
+                        selectedSiteDomains.subtract(domains)
+                    } else {
+                        selectedSiteDomains.formUnion(domains)
+                    }
+                } label: {
+                    HStack(spacing: 5) {
+                        Image(systemName: allSelected ? "checkmark.square.fill" : (activeSelection.isEmpty ? "square" : "minus.square.fill"))
+                            .foregroundColor(activeSelection.isEmpty ? .secondary : .accentColor)
+                        Text(allSelected ? NSLocalizedString("取消全选", comment: "") : NSLocalizedString("全选", comment: ""))
+                            .font(.system(size: 11, weight: .medium))
+                    }
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+
+                if activeSelection.isEmpty {
+                    Text(NSLocalizedString("点击勾选或 Shift+点击连选以批量分类", comment: ""))
+                        .font(.system(size: 10))
+                        .foregroundColor(.secondary)
+                    Spacer()
+                } else {
+                    Text(String(format: NSLocalizedString("已选 %d 项", comment: ""), activeSelection.count))
+                        .font(.system(size: 11, weight: .semibold).monospacedDigit())
+                        .foregroundColor(.accentColor)
+
+                    Spacer()
+
+                    batchCategoryMenu { newCat in
+                        usageTracker.webCategorizer.setDomains(orderedSelection, category: newCat)
+                        selectedSiteDomains.subtract(orderedSelection)
+                    }
+
+                    batchLevelMenu { newLv in
+                        usageTracker.webCategorizer.setDomains(orderedSelection, level: .some(newLv))
+                        selectedSiteDomains.subtract(orderedSelection)
+                    }
+
+                    Button {
+                        usageTracker.webCategorizer.ignoreDomains(orderedSelection)
+                        selectedSiteDomains.subtract(orderedSelection)
+                    } label: {
+                        Text(NSLocalizedString("忽略", comment: ""))
+                            .font(.system(size: 11))
+                            .foregroundColor(.secondary)
+                    }
+                    .buttonStyle(.bordered)
+                    .controlSize(.small)
+
+                    Button {
+                        selectedSiteDomains.subtract(domains)
+                    } label: {
+                        Image(systemName: "xmark")
+                            .font(.system(size: 10, weight: .semibold))
+                            .foregroundColor(.secondary)
+                    }
+                    .buttonStyle(.plain)
+                    .help(NSLocalizedString("清空选择", comment: ""))
+                }
+            }
+            .padding(.horizontal, 6)
+            .padding(.vertical, 6)
+            .background(
+                RoundedRectangle(cornerRadius: 7)
+                    .fill(activeSelection.isEmpty ? Color.primary.opacity(0.03) : Color.accentColor.opacity(0.08))
+            )
+
+            VStack(spacing: 1) {
+                ForEach(items) { item in
+                    let isSelected = activeSelection.contains(item.domain)
+                    siteRow(item, isSelected: isSelected, allDomains: domains, activeSelection: orderedSelection)
+                    if item.id != items.last?.id {
+                        Divider().opacity(0.35)
                     }
                 }
             }
         }
     }
 
-    private func siteRow(_ item: SiteMetricItem) -> some View {
+    private func toggleSiteSelection(_ domain: String, in allDomains: [String]) {
+        let shiftDown = NSApp.currentEvent?.modifierFlags.contains(.shift) == true
+        if shiftDown,
+           let anchor = lastClickedSiteDomain,
+           let i1 = allDomains.firstIndex(of: anchor),
+           let i2 = allDomains.firstIndex(of: domain) {
+            let range = min(i1, i2)...max(i1, i2)
+            selectedSiteDomains.formUnion(allDomains[range])
+        } else {
+            if selectedSiteDomains.contains(domain) {
+                selectedSiteDomains.remove(domain)
+            } else {
+                selectedSiteDomains.insert(domain)
+            }
+        }
+        lastClickedSiteDomain = domain
+    }
+
+    private func siteRow(_ item: SiteMetricItem, isSelected: Bool, allDomains: [String], activeSelection: [String]) -> some View {
         HStack(spacing: 10) {
+            Image(systemName: isSelected ? "checkmark.square.fill" : "square")
+                .font(.system(size: 13))
+                .foregroundColor(isSelected ? .accentColor : .secondary.opacity(0.55))
+                .frame(width: 16)
             Image(systemName: "globe")
                 .font(.system(size: 14))
                 .foregroundColor(item.category.color)
-                .frame(width: 20)
+                .frame(width: 18)
             Text(item.domain)
                 .font(.system(size: 12, weight: .medium))
                 .lineLimit(1)
             Spacer()
             categoryMenu(current: item.category) { newCat in
                 usageTracker.webCategorizer.setDomain(item.domain, category: newCat)
+                selectedSiteDomains.remove(item.domain)
             }
             levelMenu(current: item.level) { newLv in
                 usageTracker.webCategorizer.setDomain(item.domain, level: .some(newLv))
@@ -570,12 +688,67 @@ struct StatsDashboardView: View {
                 .font(.system(size: 11, weight: .semibold).monospacedDigit())
                 .frame(width: 48, alignment: .trailing)
         }
-        .padding(.vertical, 4)
+        .padding(.horizontal, 6)
+        .padding(.vertical, 5)
+        .background(
+            RoundedRectangle(cornerRadius: 6)
+                .fill(isSelected ? Color.accentColor.opacity(0.12) : Color.clear)
+        )
+        .contentShape(Rectangle())
+        .onTapGesture {
+            toggleSiteSelection(item.domain, in: allDomains)
+        }
         .contextMenu {
-            Button(NSLocalizedString("忽略该域名", comment: "")) {
-                usageTracker.webCategorizer.ignoreDomain(item.domain)
+            if isSelected && activeSelection.count > 1 {
+                Button(String(format: NSLocalizedString("忽略所选 (%d)", comment: ""), activeSelection.count)) {
+                    usageTracker.webCategorizer.ignoreDomains(activeSelection)
+                    selectedSiteDomains.subtract(activeSelection)
+                }
+            } else {
+                Button(NSLocalizedString("忽略该域名", comment: "")) {
+                    usageTracker.webCategorizer.ignoreDomain(item.domain)
+                    selectedSiteDomains.remove(item.domain)
+                }
             }
         }
+    }
+
+    private func batchCategoryMenu(onSelect: @escaping (AppCategory) -> Void) -> some View {
+        Menu {
+            let groups = Dictionary(grouping: AppCategory.assignable, by: \.group)
+            let order = ["创造", "协作", "学习", "工具", "分心", "其他"].map { NSLocalizedString($0, comment: "") }
+            ForEach(order, id: \.self) { g in
+                if let list = groups[g] {
+                    Section(g) {
+                        ForEach(list) { cat in
+                            Button(cat.displayName) { onSelect(cat) }
+                        }
+                    }
+                }
+            }
+        } label: {
+            Text(NSLocalizedString("设为类别", comment: ""))
+                .font(.system(size: 11, weight: .medium))
+        }
+        .menuStyle(.borderedButton)
+        .controlSize(.small)
+        .fixedSize()
+    }
+
+    private func batchLevelMenu(onSelect: @escaping (ProductivityLevel?) -> Void) -> some View {
+        Menu {
+            ForEach(ProductivityLevel.allCases.reversed()) { lv in
+                Button("\(lv.shortName) \(lv.displayName)") { onSelect(lv) }
+            }
+            Divider()
+            Button(NSLocalizedString("恢复类别默认", comment: "")) { onSelect(nil) }
+        } label: {
+            Text(NSLocalizedString("设为等级", comment: ""))
+                .font(.system(size: 11, weight: .medium))
+        }
+        .menuStyle(.borderedButton)
+        .controlSize(.small)
+        .fixedSize()
     }
 
     // MARK: - Uncategorized queue
@@ -602,9 +775,7 @@ struct StatsDashboardView: View {
             }
             if !m.uncategorizedSites.isEmpty {
                 card(title: NSLocalizedString("未分类网站", comment: "")) {
-                    ForEach(m.uncategorizedSites) { item in
-                        siteRow(item)
-                    }
+                    siteListWithBatchBar(m.uncategorizedSites)
                 }
             }
         }

@@ -181,10 +181,24 @@ class WebCategorizer: ObservableObject {
     /// 仪表盘快捷操作：给某个域名设置类别 / 等级（以域名后缀规则保存）。
     /// level 传 `.some(nil)` 表示恢复为类别默认等级；不传则保持原样。
     func setDomain(_ domain: String, category: AppCategory? = nil, level: ProductivityLevel?? = nil) {
-        let existing = userRules.first(where: { $0.pattern == domain && $0.type == .domainSuffix })
-        let newCategory = category ?? existing?.category ?? classify(url: "https://\(domain)/").category
-        let newLevel: ProductivityLevel? = level ?? existing?.level
-        addUserRule(pattern: domain, type: .domainSuffix, category: newCategory, level: newLevel)
+        setDomains([domain], category: category, level: level)
+    }
+
+    /// 批量设置多个域名的类别 / 等级，只触发一次缓存清理与落盘。
+    func setDomains(_ domains: [String], category: AppCategory? = nil, level: ProductivityLevel?? = nil) {
+        guard !domains.isEmpty else { return }
+        for domain in domains {
+            let existing = userRules.first(where: { $0.pattern == domain && $0.type == .domainSuffix })
+            let newCategory = category ?? existing?.category ?? classify(url: "https://\(domain)/").category
+            let newLevel: ProductivityLevel? = level ?? existing?.level
+            if let index = userRules.firstIndex(where: { $0.pattern == domain && $0.type == .domainSuffix }) {
+                userRules[index].category = newCategory
+                userRules[index].level = newLevel
+            } else {
+                userRules.insert(WebRule(pattern: domain, type: .domainSuffix, category: newCategory, level: newLevel), at: 0)
+            }
+        }
+        saveUserRules()
     }
 
     func updateRule(_ rule: WebRule) {
@@ -201,6 +215,12 @@ class WebCategorizer: ObservableObject {
 
     func ignoreDomain(_ domain: String) {
         ignoredDomains.insert(domain)
+        saveIgnoredDomains()
+    }
+
+    func ignoreDomains(_ domains: [String]) {
+        guard !domains.isEmpty else { return }
+        ignoredDomains.formUnion(domains)
         saveIgnoredDomains()
     }
 

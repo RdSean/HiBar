@@ -4,6 +4,13 @@
 
 ## 2026-12-21
 
+### 网站多选批量分类 (`46354da`)
+- `StatsDashboardView` 的「网站」与「待分类 → 未分类网站」子视图支持多选：
+  - 新增复选框、整行点击勾选、`Shift + 点击` 连续区间选择、全选 / 取消全选。
+  - 新增批量操作工具栏：批量设为类别、批量设为效率等级（含恢复类别默认）、批量忽略、清空选择；多选时右键菜单同步支持「忽略所选」。
+  - 切换日期或子 Tab 时自动清空选择。
+- `WebCategorizer` 新增 `setDomains(_:category:level:)` 与 `ignoreDomains(_:)` 批量接口，一次操作只触发一次缓存清理与落盘。
+
 ### 性能优化 & 桌面宠物开关 (`5080019`)
 - **消除热力图头号 CPU 热点**：`ContributionGraphView.tooltipText()` 改为复用 `static let DateFormatter`，避免每个格子重复创建格式化器。
 - **图标内存缓存**：`AppIconUtils.getAppIcon()` 增加 `NSCache`（按 `bundleId` / 系统符号缓存），避免重复调用 `NSWorkspace.icon(forFile:)`。
